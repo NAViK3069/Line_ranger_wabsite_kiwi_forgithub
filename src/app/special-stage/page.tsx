@@ -290,7 +290,7 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
   return (
     <div className="border-t border-white/10 bg-black/25">
       {/* ── หัวด่าน: ฉากต่อสู้ของเกม + ป้อมศัตรู ── */}
-      <div className="relative overflow-hidden min-h-[150px] sm:min-h-[190px] flex flex-col justify-end bg-[#120a20]">
+      <div className="relative overflow-hidden min-h-[150px] sm:min-h-[190px] lg:min-h-0 flex flex-col justify-end bg-[#120a20]">
         <StageScene bg={s.bg} field={SCENE_FIELD} seed={s.bg} />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/25 to-transparent" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/60 to-transparent" />
@@ -313,8 +313,8 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
             </span>
           </p>
         )}
-        <div className="relative flex flex-1 items-end gap-3 px-3 pt-11 pb-3 sm:px-4 sm:pt-12 sm:pb-4">
-          <div className="min-w-0 flex-1 self-stretch flex flex-col sm:justify-end">
+        <div className="relative flex flex-1 items-end gap-3 px-3 pt-11 pb-3 sm:px-4 sm:pt-12 sm:pb-4 lg:pt-3 lg:pb-3">
+          <div className="min-w-0 flex-1 self-stretch flex flex-col sm:justify-end lg:pt-9">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60">{tx(a.name, lang)} · {s.code}</p>
             <p className="font-[family-name:var(--font-line)] text-[22px] sm:text-[26px] leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
               {tx(s.name, lang)}

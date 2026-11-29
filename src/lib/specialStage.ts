@@ -67,6 +67,13 @@ export interface SpArea {
   element: string
   /** 0 ในเกม = ปิดอยู่ตอนนี้ (ดาวเก่า/อีเวนต์ที่จบแล้ว) */
   useable: boolean
+  /**
+   * จุดวางในหน้าต่างดาวของเกม (pt จากกลางดาว, y ขึ้นบน — เดียวกับ SpStage.pt)
+   * name = ป้ายชื่อ ml_specialstage_star_<sa>_txt (name_point) · flag = ธงอีเวนต์ (evt_flag_point, แสดงเมื่อ eventBadge)
+   */
+  namePt: [number, number]
+  flagPt: [number, number]
+  eventBadge: boolean
   stages: SpStage[]
 }
 export interface SpecialStageIndex {
@@ -154,6 +161,9 @@ export function specialStageIndex(): SpecialStageIndex {
         period: st != null && en != null ? [st, en] : null,
         element: str(a.element_type) || 'none',
         useable: num(a.useable) === 1,
+        namePt: [num(a.name_point_x) ?? 0, num(a.name_point_y) ?? 0],
+        flagPt: [num(a.evt_flag_point_x) ?? 0, num(a.evt_flag_point_y) ?? 0],
+        eventBadge: num(a.exps_evt_badge) === 1,
         stages: list.map((s, i): SpStage => {
           const sc = str(s.stageCode)
           const first: TReward[] = []

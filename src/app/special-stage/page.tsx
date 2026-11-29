@@ -14,7 +14,7 @@
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
-import { apiFetch } from '@/lib/staticApi'
+import { apiFetch, LERICO_ORIGIN } from '@/lib/staticApi'
 import type { TEnemy, TIcon } from '@/lib/infinityTower'
 import type { MainStageDetail } from '@/lib/mainStage'
 import type { SpArea, SpecialStageIndex, SpStage } from '@/lib/specialStage'
@@ -26,6 +26,7 @@ import { Chip, EnemyList, fmt, H, RewardGrid, RewardList, triggerText, TRIGGER_T
 
 // canvas → ฝั่ง browser เท่านั้น
 const StageScene = dynamic(() => import('../main-stage/StageScene'), { ssr: false })
+const PlanetLayer = dynamic(() => import('./PlanetLayer'), { ssr: false })
 
 /** ความยาวสนามที่ใช้วาดฉากหัวด่าน (pt) — เท่ากันทุกด่าน */
 const SCENE_FIELD = 1600
@@ -118,7 +119,10 @@ export default function SpecialStagePage() {
   }
 
   return (
-    <div className="min-h-screen pb-10">
+    <div className="relative min-h-screen pb-10">
+      {/* พื้นอวกาศของหน้าสเตจพิเศษในเกม (special_area_ui/specialstage_common_bg.png) */}
+      <div aria-hidden className="fixed inset-0 -z-10 bg-[#0d0618] bg-cover bg-center"
+        style={{ backgroundImage: `url(${LERICO_ORIGIN}/res/special_area_ui/specialstage_common_bg.png)` }} />
       <SiteHeader icon="/home-icons/mission-special-stage.webp" title="Special Stage">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 pb-2.5 overflow-x-auto">
           <div role="tablist" aria-label={T('ตัวกรอง', 'Filter')} className="flex w-max items-center gap-1 rounded-2xl bg-black/35 p-1 ring-1 ring-white/10">
@@ -176,10 +180,13 @@ function AreaCard({ a, data, lang, T, now, open, onToggle, onEnemy }: {
 
   return (
     <li>
-      <article id={`area-${a.code}`} className={`overflow-hidden rounded-2xl border bg-gradient-to-b from-[#1d1036] to-[#120a20] ${open ? 'border-sky-300/50' : 'border-white/10'} ${st === 'closed' || st === 'ended' ? 'opacity-90' : ''}`}>
+      <article id={`area-${a.code}`} className={`overflow-hidden rounded-2xl border bg-gradient-to-r from-black/45 via-[#120a20]/70 to-[#120a20]/85 backdrop-blur-[2px] ${open ? 'border-sky-300/50' : 'border-white/10'} ${st === 'closed' || st === 'ended' ? 'opacity-90' : ''}`}>
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 sm:p-4">
-          {/* ดาว + ปุ่มด่าน 6 ปุ่มรอบดาว (ตำแหน่งตามเกม) */}
-          <Planet a={a} open={open} onToggle={onToggle} />
+          {/* ดาว + ปุ่มด่าน 6 ปุ่ม + ป้ายชื่อ + ธงอีเวนต์ — วางตามพิกัดของเกม (PlanetLayer.tsx) */}
+          {/* 1.25 px ต่อ pt ของเกม (220 × 188 pt → 275 × 235 px) */}
+          <div className="shrink-0 mx-auto" style={{ width: 275, height: 235 }}>
+            <PlanetLayer a={a} lang={lang} open={open} onToggle={onToggle} scale={1.25} />
+          </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -227,30 +234,6 @@ function AreaCard({ a, data, lang, T, now, open, onToggle, onEnemy }: {
         {sel && <StageDetail s={sel} a={a} data={data} lang={lang} T={T} onEnemy={onEnemy} />}
       </article>
     </li>
-  )
-}
-
-/** ดาว + ปุ่มด่านรอบดาว — buttonPointX/Y เป็น pt จากกลางดาว (y ขึ้นบน) · กล่อง 230×210 = ขนาดแบบในเกม */
-function Planet({ a, open, onToggle }: { a: SpArea; open: string | null; onToggle: (code: string) => void }) {
-  const W = 230, Hh = 210
-  return (
-    <div className="relative mx-auto shrink-0" style={{ width: W, height: Hh }}>
-      <SamLoop base={`${a.code}/sp_planet_${a.code}`} clip="idle" className="absolute inset-[16px_30px] pointer-events-none" />
-      {a.stages.map(s => {
-        const on = open === s.code
-        return (
-          <button key={s.code} id={`st-${s.code}`} onClick={() => onToggle(s.code)}
-            aria-label={`${tx(s.name, 'en')}`} aria-expanded={on}
-            className={`absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full w-10 h-10 text-[15px] font-bold transition-transform
-              ${s.boss ? 'bg-gradient-to-b from-rose-500 to-red-800 text-white ring-2 ring-rose-300/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]'
-                : 'bg-[#1a0d33] text-lime-300 ring-2 ring-fuchsia-400/80 shadow-[0_0_12px_rgba(192,132,252,0.6)]'}
-              ${on ? 'scale-125 z-10 ring-white' : 'hover:scale-110'}`}
-            style={{ left: W / 2 + s.pt[0], top: Hh / 2 - s.pt[1] }}>
-            {s.boss ? <span className="material-icons-round text-[20px]">pets</span> : s.idx}
-          </button>
-        )
-      })}
-    </div>
   )
 }
 

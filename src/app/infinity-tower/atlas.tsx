@@ -39,6 +39,10 @@ const ATLAS: Record<AtlasKey, string> = {
   // สมบัติของพื้นที่: กรอบไม้ treasure_detail_item_bg + ป้าย ml_treasure_stage_<ภาษา> · ดาว/เลขด่าน/ลูกศร (.16)
   treasure: localResUrl('hd/area/area_treasure'),
   treasure16: localResUrl('hd/area/area_treasure.16'),
+  // Special Stage: ปุ่มด่าน (specialstage_btn_normal / final / lock) · เลขกด (press_num_0N) · ธงอีเวนต์ · ระดับความยาก
+  //   .16 = เลขด่านสีม่วง/เทา (specialstage_btn_normal_num_0N / normal01_num_0N)
+  specialui: lericoProxy(`${LERICO_ORIGIN}/res/special_area_ui/special_stage_area_ui`),
+  specialui16: lericoProxy(`${LERICO_ORIGIN}/res/special_area_ui/special_stage_area_ui.16`),
 }
 
 interface Loaded { img: HTMLImageElement; pieces: Map<string, Piece> }

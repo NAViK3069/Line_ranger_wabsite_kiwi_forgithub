@@ -10,7 +10,7 @@ import { pickAutoSwitchable, effectKey, type RangerContext } from '@/lib/switcha
 import { skillPlusHits, hasSkillPlusRows, type SkillGame } from '@/lib/rangerGameCalc'
 import { aggregateGearBonuses } from '@/lib/gearEffectParser'
 import { useLanguage } from '@/contexts/LanguageContext'
-import { useSound } from '@/contexts/SoundContext'
+import { useSound, SFX } from '@/contexts/SoundContext'
 import GearSpecSection from '@/components/GearSpecSection'
 import {
   splitSliderLevel, recalcGearEffects, effectAmount,
@@ -214,7 +214,7 @@ function fmtSkillPlusValue(value: string): string {
 }
 
 export default function GearDetailPopup({ gearName, gearIconUrl, gearGrade, gearSlot, league, onClose, onInstall, onRemove, onReplace, hideRangerUsage, effectLevel, rangerCtx, otherSlotsLockedNames, lockedAutoSelectionName, switchableInactiveReason, rangerSkills, skillPlusOverriddenBy, occupiedSwitchableTypes, existingSkillPlus, compareBasicEffects, selectedSwitchableOverride, onSwitchableSelect, zIndex, showLevelSlider, sliderLevel: sliderLevelProp, onSliderLevelChange, specLevel, onSpecLevelChange }: Props) {
-  const { t, tGear, tRanger, tUnit, tStat } = useLanguage()
+  const { t, tGear, tRanger, tUnit, tStat, lang } = useLanguage()
   const { play, tick } = useSound()
   const handleClose = () => { play('click_collect_cancel.ogg'); onClose() }
   const displayGearName = tGear(gearIconUrl, gearName)
@@ -476,12 +476,20 @@ export default function GearDetailPopup({ gearName, gearIconUrl, gearGrade, gear
 
                 return (
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-400">{tStat('Gear value at level')}</span>
-                      <span className="text-yellow-300 font-semibold font-mono">
-                        +{clampedSlider}
-                        {clampedSlider === sliderMax && ` (Max)`}
-                        {clampedSlider === 0 && ` (${tStat('Initial')})`}
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-gray-400">
+                        {tStat('Gear value at level')}{' '}
+                        <span className="text-yellow-300 font-semibold font-mono">
+                          +{clampedSlider}
+                          {clampedSlider === sliderMax && ` (Max)`}
+                          {clampedSlider === 0 && ` (${tStat('Initial')})`}
+                        </span>
+                      </span>
+                      {/* MAX / รีเซ็ต — แบบเดียวกับ Potential / Talents */}
+                      <span className="flex items-center gap-2 text-[11px] text-gray-500 shrink-0">
+                        <button type="button" onClick={() => { play(SFX.max); setSliderLevel(sliderMax) }} className="hover:text-white font-semibold">MAX</button>
+                        <span className="text-gray-700">·</span>
+                        <button type="button" onClick={() => { play(SFX.reset); setSliderLevel(0) }} className="hover:text-white font-semibold">{lang === 'th' ? 'รีเซ็ต' : 'Reset'}</button>
                       </span>
                     </div>
                     <input

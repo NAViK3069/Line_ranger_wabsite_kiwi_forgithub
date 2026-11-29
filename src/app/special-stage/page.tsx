@@ -246,16 +246,6 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
           </div>
         </div>
 
-        {/* ด่านของดาวนี้ (เลือกจากแถวนี้ได้ด้วย) */}
-        <div className="flex flex-wrap gap-1.5 border-t border-white/10 px-3 py-2.5 sm:px-4">
-          {a.stages.map((x, i) => (
-            <button key={x.code} onClick={() => onToggle(x.code)} aria-pressed={open === x.code}
-              className={`h-8 rounded-lg px-3 text-[13px] transition-colors ${open === x.code ? 'bg-fuchsia-500/35 text-white ring-1 ring-fuchsia-300/50' : 'bg-white/[0.06] text-gray-300 hover:bg-white/10'}`}>
-              {i === a.stages.length - 1 ? T('บอส', 'Boss') : `${T('ด่าน', 'Stage')} ${i + 1}`}
-            </button>
-          ))}
-        </div>
-
         {sel && <StageDetail s={sel} a={a} data={data} lang={lang} T={T} onEnemy={onEnemy} />}
       </article>
     </>

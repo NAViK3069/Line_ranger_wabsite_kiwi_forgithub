@@ -374,7 +374,7 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
             <H>{T('ป้อมในด่าน', 'Towers in this stage')}</H>
           )}
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-            <MiniMap towers={STAGE_TOWERS[s.code] ?? null} distance={s.distance ?? 1} className="w-full max-w-[440px] shrink-0" />
+            <MiniMap towers={STAGE_TOWERS[s.code] ?? null} distance={s.distance ?? 1} className="w-full max-w-[440px] sm:max-w-[320px] shrink-0" />
             {STAGE_TOWERS[s.code]?.length ? (towerList && (
               <ol className="flex flex-wrap gap-1.5 text-[12.5px]">
                 {[...STAGE_TOWERS[s.code]].sort((x, y) => x.loc - y.loc).map((t, i) => (

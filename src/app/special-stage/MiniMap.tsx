@@ -20,6 +20,8 @@ const SKIP = new Set(['ui-minimap_67x29_2.png', 'ui-minimap_67x29.png', 'ui-mini
 /** พื้นที่วาด (พิกเซล .sam) = แค่แถบตาราง 272×35 ที่ x 64–336, y −1.5–33.5 (เผื่อขอบ 1 px) */
 const X0 = 63, W = 274, Y0 = -2.5, H = 37
 const ALLY_X = 86.5, ENEMY_X = 312.5, ROW_Y = 15.5
+/** ไอคอนป้อมกลางสนาม 12×14 px ในไฟล์ — ขยาย 1.5 เท่าให้สูงพอๆ กับป้อมเรา/ศัตรู (21 px) อ่านง่ายบนเว็บ */
+const TOWER_W = 18
 /** ไอคอนมินิแมพของแต่ละชนิดป้อม */
 export const MINIMAP_ICON: Record<number, number> = { 1: 2, 2: 1, 3: 3 }
 
@@ -59,7 +61,7 @@ export default function MiniMap({ towers, distance, className = '' }: { towers: 
       <canvas ref={ref} aria-hidden="true" className="absolute inset-0 block w-full h-full" style={{ opacity: ready ? 1 : 0, transition: 'opacity .3s' }} />
       {ready && towers?.map((t, i) => (
         <span key={i} className="absolute -translate-x-1/2 -translate-y-1/2"
-          style={{ left: `${((ALLY_X + (ENEMY_X - ALLY_X) * Math.min(1, t.loc / Math.max(1, distance)) - X0) / W) * 100}%`, top: `${((ROW_Y - Y0) / H) * 100}%`, width: `${(12 / W) * 100}%`, aspectRatio: '12 / 14' }}>
+          style={{ left: `${((ALLY_X + (ENEMY_X - ALLY_X) * Math.min(1, t.loc / Math.max(1, distance)) - X0) / W) * 100}%`, top: `${((ROW_Y - Y0) / H) * 100}%`, width: `${(TOWER_W / W) * 100}%`, aspectRatio: '12 / 14' }}>
           <GameIcon icon={{ atlas: 'specialentry', frame: `specialstage_minimap_icon_0${MINIMAP_ICON[t.type] ?? t.type}.png` }} className="absolute inset-0 w-full h-full" />
         </span>
       ))}

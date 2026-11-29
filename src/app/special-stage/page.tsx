@@ -79,9 +79,7 @@ export default function SpecialStagePage() {
   const [enemy, setEnemy] = useState<TEnemy | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [now] = useState(() => Date.now())
-  /** ดาวที่เลือก (รายละเอียดอยู่ใต้แถวดาว) */
-  const [pick, setPick] = useState<string | null>(null)
-  /** ขนาดหน้าดาว: px ต่อ pt ของเกม — มือถือ 1.4 (ดาวเต็มจอ + เห็นดวงถัดไปนิดหน่อย) · จอใหญ่ 1.35 */
+  /** ขนาดหน้าดาว: px ต่อ pt ของเกม — มือถือ 1.4 · จอใหญ่ 1.35 */
   const [scale, setScale] = useState(1)
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 640px)')
@@ -109,19 +107,15 @@ export default function SpecialStagePage() {
     if (!data || !first.current) return
     first.current = false
     const s = new URLSearchParams(location.search).get('s')
-    const area = s ? data.areas.find(a => a.stages.some(st => st.code === s)) : null
-    if (s && area) {
-      setOpen(s); setPick(area.code)
-      requestAnimationFrame(() => document.getElementById(`st-${s}`)?.closest('[data-page]')?.scrollIntoView({ inline: 'center', block: 'nearest' }))
+    if (s && data.areas.some(a => a.stages.some(st => st.code === s))) {
+      setOpen(s)
+      requestAnimationFrame(() => document.getElementById(`st-${s}`)?.closest('article')?.scrollIntoView({ block: 'start' }))
     }
   }, [data])
 
   const toggle = (code: string) => {
     const next = open === code ? null : code
     setOpen(next)
-    const area = data?.areas.find(a => a.stages.some(st => st.code === code))
-    if (area) setPick(area.code)
-    if (next) requestAnimationFrame(() => document.getElementById('sp-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
     const url = new URL(location.href)
     if (next) url.searchParams.set('s', next); else url.searchParams.delete('s')
     history.replaceState(null, '', url)
@@ -161,40 +155,17 @@ export default function SpecialStagePage() {
         {!data && !failed && <p className="mt-10 text-center text-gray-400">{T('กำลังโหลด…', 'Loading…')}</p>}
         {data && areas.length === 0 && <p className="mt-10 text-center text-gray-400">{T('ไม่มีดาวในหมวดนี้', 'No planets here')}</p>}
 
-      </main>
-
-      {/* ── แถวดาวแบบในเกม: หน้าละดวง เรียงต่อกันในแนวนอน (เลื่อนซ้าย-ขวา) ── */}
-      {data && areas.length > 0 && (
-        <div className="relative mt-2">
-          <ol className="flex overflow-x-auto snap-x snap-mandatory px-[max(12px,calc(50vw-560px))] pb-2 [scrollbar-width:thin]">
-            {areas.map(a => {
-              const lit = statusOf(a, now) === 'open'
-              const lv = LEVEL_KEY[a.level]
-              return (
-                <li key={a.code} data-page className="snap-center shrink-0 relative">
-                  {/* แตะที่ว่างของหน้า = เลือกดาวนี้ */}
-                  <button aria-label={tx(a.name, lang)} onClick={() => setPick(a.code)}
-                    className={`absolute inset-x-2 bottom-0 top-6 rounded-3xl transition-colors ${pick === a.code ? 'bg-white/[0.06] ring-1 ring-fuchsia-300/40' : 'hover:bg-white/[0.03]'}`} />
-                  <PlanetLayer a={a} lang={lang} open={a.stages.some(s => s.code === open) ? open : null} onToggle={toggle}
-                    scale={scale} lit={lit} levelName={lv ? data.ui[lv] : null} />
-                </li>
-              )
-            })}
+        {data && (
+          <ol className="space-y-3 sm:space-y-4">
+            {areas.map(a => (
+              <li key={a.code}>
+                <AreaCard a={a} data={data} lang={lang} T={T} now={now} scale={scale}
+                  open={a.stages.some(s => s.code === open) ? open : null} onToggle={toggle} onEnemy={setEnemy} />
+              </li>
+            ))}
           </ol>
-        </div>
-      )}
-
-      {/* ── ดาวที่เลือก + ด่านที่เปิด ── */}
-      {data && (() => {
-        const a = areas.find(x => x.code === pick)
-        if (!a) return <p className="mt-4 text-center text-[13px] text-gray-400">{T('แตะปุ่มด่านหรือดาวเพื่อดูรายละเอียด', 'Tap a stage button or planet for details')}</p>
-        return (
-          <div id="sp-detail" className="max-w-6xl mx-auto px-3 sm:px-4 mt-3 scroll-mt-24">
-            <AreaCard a={a} data={data} lang={lang} T={T} now={now}
-              open={a.stages.some(s => s.code === open) ? open : null} onToggle={toggle} onEnemy={setEnemy} />
-          </div>
-        )
-      })()}
+        )}
+      </main>
 
       {enemy && (
         <TowerEnemyPopup enemy={enemy} name={tx(enemy.name, lang)} bossLabel={T('บอส', 'Boss')} T={T} onClose={() => setEnemy(null)} />
@@ -205,8 +176,8 @@ export default function SpecialStagePage() {
 
 // ── การ์ดดาว ──
 
-function AreaCard({ a, data, lang, T, now, open, onToggle, onEnemy }: {
-  a: SpArea; data: SpecialStageIndex; lang: L; T: Tfn; now: number
+function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
+  a: SpArea; data: SpecialStageIndex; lang: L; T: Tfn; now: number; scale: number
   open: string | null; onToggle: (code: string) => void; onEnemy: (e: TEnemy) => void
 }) {
   const st = statusOf(a, now)
@@ -225,8 +196,13 @@ function AreaCard({ a, data, lang, T, now, open, onToggle, onEnemy }: {
 
   return (
     <>
-      <article id={`area-${a.code}`} className="overflow-hidden rounded-2xl border border-white/10 bg-[#120a20]/85 backdrop-blur-[2px]">
+      <article id={`area-${a.code}`} className={`overflow-hidden rounded-2xl border bg-gradient-to-r from-black/30 via-[#120a20]/70 to-[#120a20]/85 backdrop-blur-[2px] ${open ? 'border-fuchsia-300/45' : 'border-white/10'}`}>
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 sm:p-4">
+          {/* หน้าดาวแบบในเกม — ดาว ปุ่มด่าน ป้ายชื่อ ป้ายระดับ วางตามพิกัดเกม (PlanetLayer.tsx) */}
+          <div className="shrink-0 mx-auto">
+            <PlanetLayer a={a} lang={lang} open={open} onToggle={onToggle} scale={scale}
+              lit={st === 'open'} levelName={LEVEL_KEY[a.level] ? data.ui[LEVEL_KEY[a.level]] : null} />
+          </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-[family-name:var(--font-line)] text-[20px] sm:text-[22px] leading-tight text-white">{tx(a.name, lang)}</h2>

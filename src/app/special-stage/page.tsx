@@ -271,6 +271,8 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
 function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; data: SpecialStageIndex; lang: L; T: Tfn; onEnemy: (e: TEnemy) => void }) {
   const [detail, setDetail] = useState<MainStageDetail | null>(null)
   const [err, setErr] = useState(false)
+  /** รายชื่อป้อม (ชนิด/ระดับ/ระยะ) — ซ่อนไว้ กดหัวข้อเพื่อกางลง */
+  const [towerList, setTowerList] = useState(false)
   useEffect(() => {
     let live = true
     setDetail(null); setErr(false)
@@ -292,8 +294,13 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
         <StageScene bg={s.bg} field={SCENE_FIELD} seed={s.bg} />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/25 to-transparent" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/60 to-transparent" />
-        <span className="absolute right-2 top-2 sm:right-auto sm:left-4 sm:top-3 z-10 flex gap-1.5">
+        {/* มือถือ: หัวใจ / เข้าได้ / เลเวล ซ้อนกันมุมขวาบน · คอม: หัวใจมุมซ้ายบน (เข้าได้/เลเวลอยู่แถวล่าง) */}
+        <span className="absolute right-2 top-2 sm:right-auto sm:left-4 sm:top-3 z-10 flex flex-col items-end gap-1.5">
           <Chip icon={IC.heart} label={T('ใช้หัวใจ', 'Hearts')}>×{s.needHeart}</Chip>
+          <span className="sm:hidden contents">
+            <Chip label={T('เข้าได้ต่อวัน', 'Entries per day')}><span className="pl-1.5 text-[11px] text-gray-300">{T('เข้าได้', 'Entries')}</span>{s.entries}{T(' ครั้ง/วัน', '/day')}</Chip>
+            <Chip label={T('เลเวลผู้เล่นขั้นต่ำ', 'Min player level')}><span className="pl-1.5 text-[11px] text-gray-300">Lv.</span>{s.minLevel}+</Chip>
+          </span>
         </span>
         <div className="relative flex flex-1 items-end gap-3 px-3 py-3 sm:px-4 sm:py-4">
           <div className="min-w-0 flex-1 self-stretch flex flex-col sm:justify-end">
@@ -312,15 +319,18 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
               {tx(s.name, lang)}
               {s.boss && <span className="ml-2 align-middle rounded-md bg-rose-500/90 px-1.5 py-0.5 text-[11px] font-bold text-white">{T('บอส', 'BOSS')}</span>}
             </p>
-            <div className="mt-auto pt-1.5 sm:mt-1.5 sm:pt-0 flex flex-wrap items-center gap-1.5">
+            {/* มือถือ: HP / ระยะ / ธาตุ คนละบรรทัด · คอม: แถวเดียว */}
+            <div className="mt-auto pt-1.5 sm:mt-1.5 sm:pt-0 flex flex-col items-start sm:flex-row sm:flex-wrap sm:items-center gap-1.5">
               {s.enemyTowerHp != null && (
                 <Chip label={T('HP ป้อมศัตรู', 'Enemy castle HP')}><span className="pl-1.5 text-[11px] font-bold text-rose-300">HP</span>{fmt(s.enemyTowerHp)}</Chip>
               )}
               {s.distance != null && (
                 <Chip label={T('ระยะสนาม', 'Field length')}><span className="pl-1.5 text-[11px] text-gray-300">{T('ระยะ', 'Distance')}</span>{fmt(s.distance)}<span className="text-[11px] text-gray-300">pt</span></Chip>
               )}
-              <Chip label={T('เข้าได้ต่อวัน', 'Entries per day')}><span className="pl-1.5 text-[11px] text-gray-300">{T('เข้าได้', 'Entries')}</span>{s.entries}{T(' ครั้ง/วัน', '/day')}</Chip>
-              <Chip label={T('เลเวลผู้เล่นขั้นต่ำ', 'Min player level')}><span className="pl-1.5 text-[11px] text-gray-300">Lv.</span>{s.minLevel}+</Chip>
+              <span className="hidden sm:contents">
+                <Chip label={T('เข้าได้ต่อวัน', 'Entries per day')}><span className="pl-1.5 text-[11px] text-gray-300">{T('เข้าได้', 'Entries')}</span>{s.entries}{T(' ครั้ง/วัน', '/day')}</Chip>
+                <Chip label={T('เลเวลผู้เล่นขั้นต่ำ', 'Min player level')}><span className="pl-1.5 text-[11px] text-gray-300">Lv.</span>{s.minLevel}+</Chip>
+              </span>
               {EL_IMG[s.element] && (
                 <Chip label={T('ธาตุของด่าน', 'Stage element')}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -340,10 +350,18 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
       <div className="p-3 sm:p-4 space-y-4">
         {/* ป้อมกลางสนามของด่าน — มินิแมพแบบหน้าต่างเข้าด่านของเกม (ข้อมูลบันทึกจากภาพเกม: towers.ts) */}
         <section>
-          <H>{T('ป้อมในด่าน', 'Towers in this stage')}</H>
+          {STAGE_TOWERS[s.code]?.length ? (
+            <button onClick={() => setTowerList(v => !v)} aria-expanded={towerList}
+              className="mb-2 flex items-center gap-1 text-[12px] font-semibold uppercase tracking-wider text-gray-300 hover:text-white">
+              {T('ป้อมในด่าน', 'Towers in this stage')}
+              <span className={`material-icons-round text-[20px] transition-transform ${towerList ? 'rotate-90' : ''}`}>chevron_right</span>
+            </button>
+          ) : (
+            <H>{T('ป้อมในด่าน', 'Towers in this stage')}</H>
+          )}
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
             <MiniMap towers={STAGE_TOWERS[s.code] ?? null} distance={s.distance ?? 1} className="w-full max-w-[440px] shrink-0" />
-            {STAGE_TOWERS[s.code]?.length ? (
+            {STAGE_TOWERS[s.code]?.length ? (towerList && (
               <ol className="flex flex-wrap gap-1.5 text-[12.5px]">
                 {[...STAGE_TOWERS[s.code]].sort((x, y) => x.loc - y.loc).map((t, i) => (
                   <li key={i} className="flex items-center gap-1 rounded-full bg-white/[0.06] pl-1.5 pr-2.5 h-7 ring-1 ring-white/10">
@@ -354,7 +372,7 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
                   </li>
                 ))}
               </ol>
-            ) : (
+            )) : (
               <p className="text-[12.5px] text-gray-400">{STAGE_TOWERS[s.code] ? T('ด่านนี้ไม่มีป้อมกลางสนาม', 'This stage has no middle towers') : T('ยังไม่มีข้อมูลป้อมของด่านนี้', 'No tower data for this stage yet')}</p>
             )}
           </div>

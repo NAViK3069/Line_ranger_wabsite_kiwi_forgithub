@@ -293,13 +293,19 @@ export function mainStageIndex(): MainStageIndex {
 }
 
 /** ศัตรูของด่าน แบ่งตามช่วง (stage_ai → stage_productline) · ไม่มีด่านนี้ = null */
-export function mainStageDetail(stageCode: string): MainStageDetail | null {
+export const mainStageDetail = (stageCode: string) => stageWaves('stage_ai', 'stage_productline', stageCode)
+
+/**
+ * ศัตรูแบ่งตามช่วงจากตาราง <x>_ai → <x>_productline (โครงเดียวกันทุกโหมด: Main Stage / Special Stage)
+ * ไม่มีด่านนี้ = null
+ */
+export function stageWaves(aiTable: string, lineTable: string, stageCode: string): MainStageDetail | null {
   const c = ctx(), { rates } = stats()
-  const ai = gameTable('stage_ai').filter(a => str(a.stageCode) === stageCode)
+  const ai = gameTable(aiTable).filter(a => str(a.stageCode) === stageCode)
   if (!ai.length) return null
   const lines = new Map<number, Row[]>()
   const want = new Set(ai.map(a => num(a.productionLine) ?? -1))
-  for (const p of gameTable('stage_productline')) {
+  for (const p of gameTable(lineTable)) {
     const l = num(p.productionLine) ?? -1
     if (!want.has(l)) continue
     if (!lines.has(l)) lines.set(l, [])

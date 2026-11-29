@@ -30,8 +30,11 @@ export function SamLoop({ base, clip, className = '' }: { base: string; clip: st
     let live = true, raf = 0
     loadSam(base).then(({ sam, sprites }) => {
       const cv = ref.current
-      const frames = sam.animations[clip]
-      const box = animBBox(sam, sprites, clip)
+      // ไม่มีท่านี้ (เช่นดาวของสเตจพิเศษ ชื่อท่าไม่แน่นอน) → ใช้ท่าแรกที่มีเฟรม
+      const name = sam.animations[clip]?.length ? clip
+        : Object.keys(sam.animations).find(k => !k.startsWith('_') && sam.animations[k]?.length) ?? clip
+      const frames = sam.animations[name]
+      const box = animBBox(sam, sprites, name)
       if (!live || !cv || !frames?.length || !box) return
       setReady(true)
       const bw = box.x1 - box.x0, bh = box.y1 - box.y0

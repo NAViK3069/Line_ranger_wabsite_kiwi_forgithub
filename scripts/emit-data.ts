@@ -23,6 +23,7 @@ import { NextRequest } from 'next/server'
 import { dataFile, emptyFallback, gearEffectsFile, gearUsersFile, itemCodeFromIconUrl, resRootFile, resRootUnitsFile } from '../src/lib/staticApi'
 import { towerFloorCodes } from '../src/lib/infinityTower'
 import { mainStageCodes } from '../src/lib/mainStage'
+import { specialStageCodes } from '../src/lib/specialStage'
 import { isHiddenRanger } from '../src/lib/hiddenRangers'
 
 const ROOT = process.cwd()
@@ -151,6 +152,12 @@ async function emitGameData() {
   let stageCodes: string[] = []
   try { stageCodes = mainStageCodes() } catch (e) { console.warn('  ! main-stage: ไม่มีตารางด่าน —', e instanceof Error ? e.message : e) }
   for (const stage of stageCodes) await emit(mainStage, `/api/main-stage/${stage}`, { stage })
+  // Special Stage: ดาว/ด่านทั้งหมด + ศัตรูรายด่าน (ข้อมูลเกม special_*) — ยังไม่มีตาราง = ข้าม
+  await emit(await route('special-stage'), '/api/special-stage')
+  const specialStage = await route('special-stage/[stage]')
+  let spCodes: string[] = []
+  try { spCodes = specialStageCodes() } catch (e) { console.warn('  ! special-stage: ไม่มีตารางด่าน —', e instanceof Error ? e.message : e) }
+  for (const stage of spCodes) await emit(specialStage, `/api/special-stage/${stage}`, { stage })
   await emit(await route('lerico/ranger-names'), '/api/lerico/ranger-names')
   await emit(await route('lerico/equip-names'), '/api/lerico/equip-names')
   const tr = await route('translations/[lang]')

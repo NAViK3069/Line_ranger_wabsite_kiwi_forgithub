@@ -1,0 +1,202 @@
+// ====================================================
+// Special Stage (สเตจพิเศษ) — สร้างจากข้อมูลเกมของเราทั้งหมด (Node-only, ใช้ตอน build)
+//
+// ตารางเกม:
+//   special_area        ดาว (พื้นที่) sa01–sa22: ลำดับ (order), ชนิดเปิด (DAILY ทุกวัน · DAY_WEEK ตามวัน · PERIOD ช่วงเวลา),
+//                       วันที่เปิด (evt_dayw_rept 7 หลัก จันทร์→อาทิตย์), ช่วงเวลาในวัน (evt_time_range),
+//                       ช่วงวันที่ (start_ymdt / end_ymdt), ธาตุ, useable (0 = ปิดในเกมตอนนี้)
+//   special_stage       ด่าน 6 ด่านต่อดาว: หัวใจ, จำนวนครั้งที่เข้าได้ (admissionRestrictionCount), เลเวลขั้นต่ำ,
+//                       ความยาก (difficulty: 1–6 แบบเก่า · 2 หลัก = ระดับ×10 + ดาว), ระยะสนาม, ป้อมศัตรู + HP,
+//                       ฉาก (bgRsourceId), ตำแหน่งปุ่มรอบดาว (buttonPointX/Y), รางวัลเคลียร์ครั้งแรก 8 ช่อง
+//   special_stage_reward  ของที่อาจได้รับ (ไม่มีจำนวนในตาราง)
+//   special_stage_ai / special_stage_productline  ศัตรูตามช่วง (โครงเดียวกับ Main Stage — mainStage.stageWaves)
+// ข้อความ = lang_area SPECIAL_AREA (<sa>_nm) / SPECIAL_STAGE (<sp>_nm_nl, SPECIAL_AREA_DIFF_TEXT_*)
+// รูป: res/<sa>/sp_planet_<sa>.sam (ดาว) · res/<sa>/ml_specialstage_star_<sa>_txt_<ภาษา>.png (ป้ายชื่อ)
+//      res/spbattleNN (ฉากต่อสู้) · res/twsNN/twsNN-body.sam (ป้อมศัตรู)
+// ====================================================
+
+import { gameTable } from './gameData'
+import { ctx, makeItem, pick, texts, type TItem, type TReward, type TText } from './infinityTower'
+import { stageWaves, type MainStageDetail } from './mainStage'
+
+type Row = Record<string, unknown>
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const str = (v: unknown): string => (v == null ? '' : String(v))
+const HANGUL = /[ㄱ-힝]/
+
+export type SpOpen = 'DAILY' | 'DAY_WEEK' | 'PERIOD'
+
+export interface SpStage {
+  code: string
+  /** ลำดับในดาว 1–6 */
+  idx: number
+  name: TText
+  /** ระดับ (difficulty 2 หลัก: หลักสิบ 1 ง่าย · 2 ปกติ · 3 ยาก · 4 นรก) · ไม่มี = ตารางแบบเก่า */
+  tier: number | null
+  /** ค่า difficulty ดิบของเกม */
+  difficulty: number
+  boss: boolean
+  needHeart: number
+  /** เข้าได้กี่ครั้งต่อวัน */
+  entries: number
+  minLevel: number
+  element: string
+  distance: number | null
+  enemyTowerHp: number | null
+  tower: string
+  bg: string
+  /** ตำแหน่งปุ่มด่านรอบดาว (pt จากกลางดาว, y ขึ้นบน) */
+  pt: [number, number]
+  reward: { exp: number; coin: number; unitExp: number }
+  drops: TReward[]
+  first: TReward[]
+  enemyCount: number
+  waveCount: number
+}
+export interface SpArea {
+  code: string
+  order: number
+  name: TText
+  open: SpOpen
+  /** วันที่เปิด จันทร์→อาทิตย์ (DAY_WEEK) */
+  days: boolean[] | null
+  /** ช่วงเวลาในวันที่เปิด ["08:00","09:00"] (เวลาเซิร์ฟเวอร์เกม) */
+  hours: [string, string][]
+  /** ช่วงวันที่ (PERIOD) — ms */
+  period: [number, number] | null
+  element: string
+  /** 0 ในเกม = ปิดอยู่ตอนนี้ (ดาวเก่า/อีเวนต์ที่จบแล้ว) */
+  useable: boolean
+  stages: SpStage[]
+}
+export interface SpecialStageIndex {
+  areas: SpArea[]
+  items: Record<string, TItem>
+  ui: Record<string, TText>
+}
+
+const hhmm = (v: string) => (/^\d{6}$/.test(v) ? `${v.slice(0, 2)}:${v.slice(2, 4)}` : v)
+
+export function specialStageIndex(): SpecialStageIndex {
+  const c = ctx()
+  const areaTx = texts('SPECIAL_AREA'), stageTx = texts('SPECIAL_STAGE')
+
+  const items: Record<string, TItem> = {}
+  const reward = (type: string, code: string, amount: number): TReward => {
+    const key = `${type}:${code}`
+    items[key] ??= makeItem(type, code, c)
+    return { item: key, amount }
+  }
+
+  const aiOf = new Map<string, Row[]>()
+  for (const a of gameTable('special_stage_ai')) {
+    const k = str(a.stageCode)
+    if (!aiOf.has(k)) aiOf.set(k, [])
+    aiOf.get(k)!.push(a)
+  }
+  const slotsOf = new Map<number, number>()
+  for (const p of gameTable('special_stage_productline')) {
+    const l = num(p.productionLine) ?? 0
+    slotsOf.set(l, (slotsOf.get(l) ?? 0) + 1)
+  }
+  const dropsOf = new Map<string, Row[]>()
+  for (const r of gameTable('special_stage_reward')) {
+    const k = str(r.stageCode)
+    if (!dropsOf.has(k)) dropsOf.set(k, [])
+    dropsOf.get(k)!.push(r)
+  }
+  const stagesOf = new Map<string, Row[]>()
+  for (const s of gameTable('special_stage')) {
+    const k = str(s.areaCode)
+    if (!stagesOf.has(k)) stagesOf.set(k, [])
+    stagesOf.get(k)!.push(s)
+  }
+
+  /** ชื่อด่าน "<ชื่อดาว> N" — ข้อความเกมตัดบรรทัดไว้ (\n) */
+  const stageName = (sc: string) => {
+    const t = pick(stageTx, `${sc}_nm_nl`, sc)
+    const join = (v: string) => v.replace(/(\p{Script=Thai})\s*\n\s*(?=\p{Script=Thai})/gu, '$1').replace(/\s*\n\s*/g, ' ').trim()
+    return { en: join(t.en), th: join(t.th) }
+  }
+  /** ชื่อดาว: ข้อความเกม <sa>_nm — บางดาวยังเป็นภาษาเกาหลี → ใช้ชื่อด่านแรกตัดเลขท้ายออก */
+  const areaName = (code: string, first: string | undefined): TText => {
+    const t = pick(areaTx, `${code}_nm`, code)
+    const fromStage = first ? stageName(first) : null
+    const strip = (v: string) => v.replace(/\s*\d+$/, '')
+    const fix = (v: string, alt: string | undefined) => {
+      const one = v.replace(/(\p{Script=Thai})\s*\n\s*(?=\p{Script=Thai})/gu, '$1').replace(/\s*\n\s*/g, ' ').trim()
+      return (!one || HANGUL.test(one)) && alt ? strip(alt) : one
+    }
+    return { en: fix(t.en, fromStage?.en), th: fix(t.th, fromStage?.th) }
+  }
+
+  const areas: SpArea[] = gameTable('special_area')
+    .slice()
+    .sort((a, b) => (num(a.order) ?? 0) - (num(b.order) ?? 0))
+    .flatMap((a): SpArea[] => {
+      const code = str(a.spcl_area_cd)
+      const list = (stagesOf.get(code) ?? []).sort((x, y) => str(x.stageCode).localeCompare(str(y.stageCode)))
+      if (!list.length) return []
+      const open = (str(a.spcl_area_tp) || 'DAILY') as SpOpen
+      const rept = str(a.evt_dayw_rept)
+      let hours: [string, string][] = []
+      try {
+        hours = (JSON.parse(str(a.evt_time_range) || '[]') as { first: string; second: string }[])
+          .map(h => [hhmm(h.first), hhmm(h.second)] as [string, string])
+      } catch { hours = [] }
+      const st = num(a.start_ymdt), en = num(a.end_ymdt)
+      return [{
+        code, order: num(a.order) ?? 0,
+        name: areaName(code, str(list[0]?.stageCode)),
+        open,
+        days: /^[01]{7}$/.test(rept) ? [...rept].map(ch => ch === '1') : null,
+        hours,
+        period: st != null && en != null ? [st, en] : null,
+        element: str(a.element_type) || 'none',
+        useable: num(a.useable) === 1,
+        stages: list.map((s, i): SpStage => {
+          const sc = str(s.stageCode)
+          const first: TReward[] = []
+          for (let k = 1; k <= 8; k++) {
+            const t = str(s[`firstRewardType${k}`]), cd = str(s[`firstRewardCode${k}`])
+            if (t && cd) first.push(reward(t, cd, num(s[`firstRewardAmount${k}`]) ?? 1))
+          }
+          const drops = (dropsOf.get(sc) ?? [])
+            .sort((x, y) => (num(x.sequence) ?? 0) - (num(y.sequence) ?? 0))
+            .filter(r => str(r.rewardType) && str(r.rewardCode))
+            .map(r => reward(str(r.rewardType), str(r.rewardCode), 1))
+          const ai = aiOf.get(sc) ?? []
+          const d = num(s.difficulty) ?? 0
+          return {
+            code: sc, idx: i + 1, name: stageName(sc),
+            tier: d >= 10 ? Math.floor(d / 10) : null, difficulty: d,
+            boss: (num(s.bossType) ?? 0) > 0,
+            needHeart: num(s.needHeart) ?? 0,
+            entries: num(s.admissionRestrictionCount) ?? 0,
+            minLevel: num(s.restrictionLevel) ?? 0,
+            element: str(s.element) || 'none',
+            distance: num(s.distance), enemyTowerHp: num(s.enemyTowerHp),
+            tower: str(s.enemyTowerCode), bg: str(s.bgRsourceId),
+            pt: [num(s.buttonPointX) ?? 0, num(s.buttonPointY) ?? 0],
+            reward: { exp: num(s.rewardExp) ?? 0, coin: num(s.rewardCoin) ?? 0, unitExp: num(s.rewardUnitExp) ?? 0 },
+            drops, first,
+            enemyCount: ai.reduce((n, a2) => n + (slotsOf.get(num(a2.productionLine) ?? -1) ?? 0), 0),
+            waveCount: ai.length,
+          }
+        }),
+      }]
+    })
+
+  const ui: Record<string, TText> = {}
+  for (const k of ['SPECIAL_AREA_DIFF_TEXT_EASY', 'SPECIAL_AREA_DIFF_TEXT_NORMAL', 'SPECIAL_AREA_DIFF_TEXT_HARD',
+    'SPECIAL_AREA_DIFF_TEXT_SUPERHARD', 'ADDITIONAL_ADMISSION'])
+    ui[k] = pick(stageTx, k)
+  return { areas, items, ui }
+}
+
+/** ศัตรูของด่านพิเศษ แบ่งตามช่วง · ไม่มีด่านนี้ = null */
+export const specialStageDetail = (stageCode: string): MainStageDetail | null =>
+  stageWaves('special_stage_ai', 'special_stage_productline', stageCode)
+
+/** รหัสด่านทั้งหมดที่มีศัตรู (สำหรับ emit ไฟล์รายด่าน) */
+export const specialStageCodes = () => [...new Set(gameTable('special_stage_ai').map(a => str(a.stageCode)))]

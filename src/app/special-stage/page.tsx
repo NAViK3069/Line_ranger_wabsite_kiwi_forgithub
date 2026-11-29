@@ -294,12 +294,12 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
         <StageScene bg={s.bg} field={SCENE_FIELD} seed={s.bg} />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/25 to-transparent" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/60 to-transparent" />
-        {/* มือถือ: หัวใจ / เข้าได้ / เลเวล ซ้อนกันมุมขวาบน · คอม: หัวใจมุมขวาบน (มุมซ้ายเป็นแถวระดับความยาก · เข้าได้/เลเวลอยู่แถวล่าง) */}
+        {/* มุมขวาบน: หัวใจ + เลเวลขั้นต่ำใต้หัวใจ (+ เข้าได้ บนมือถือ) · คอม: เข้าได้อยู่แถวล่าง */}
         <span className="absolute right-2 top-2 sm:right-3 sm:top-3 z-10 flex flex-col items-end gap-1.5">
           <Chip icon={IC.heart} label={T('ใช้หัวใจ', 'Hearts')}>×{s.needHeart}</Chip>
+          <Chip label={T('เลเวลผู้เล่นขั้นต่ำ', 'Min player level')}><span className="pl-1.5 text-[11px] text-gray-300">Lv.</span>{s.minLevel}+</Chip>
           <span className="sm:hidden contents">
             <Chip label={T('เข้าได้ต่อวัน', 'Entries per day')}><span className="pl-1.5 text-[11px] text-gray-300">{T('เข้าได้', 'Entries')}</span>{s.entries}{T(' ครั้ง/วัน', '/day')}</Chip>
-            <Chip label={T('เลเวลผู้เล่นขั้นต่ำ', 'Min player level')}><span className="pl-1.5 text-[11px] text-gray-300">Lv.</span>{s.minLevel}+</Chip>
           </span>
         </span>
         {/* ระดับความยาก — มุมซ้ายบนของฉาก (แบบหน้าต่างเข้าด่านของเกม) */}
@@ -340,7 +340,6 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
               )}
               <span className="hidden sm:contents">
                 <Chip label={T('เข้าได้ต่อวัน', 'Entries per day')}><span className="pl-1.5 text-[11px] text-gray-300">{T('เข้าได้', 'Entries')}</span>{s.entries}{T(' ครั้ง/วัน', '/day')}</Chip>
-                <Chip label={T('เลเวลผู้เล่นขั้นต่ำ', 'Min player level')}><span className="pl-1.5 text-[11px] text-gray-300">Lv.</span>{s.minLevel}+</Chip>
               </span>
             </div>
           </div>

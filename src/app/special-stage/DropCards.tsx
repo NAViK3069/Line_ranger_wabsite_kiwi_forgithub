@@ -4,7 +4,7 @@
 // DropCards — ของที่อาจได้รับแบบการ์ดในหน้าต่างเข้าด่านพิเศษของเกม
 //   กรอบ = hd/special/special_stage_entry_ui specialstage_item_bg.png (100×120 px)
 //   ดาวใต้ไอคอน = hd/common/star_layer com_level0<ชุด>_star01 × จำนวน (≤ 5) · ≥ 6 = ภาพดาวมีปีก com_level0<ชุด>_star0<n>
-//   เหรียญ / ขนนก = แสดงจำนวนแทนดาว
+//   เหรียญ / ขนนก = ตัวเลขจำนวน (ไม่มีคอมมา) แทนดาว · ไอเทมที่ไม่มีเกรด (กาชาย่อย) = ไม่มีดาว
 // ====================================================
 
 import type { TItem, TReward } from '@/lib/infinityTower'
@@ -49,7 +49,9 @@ export default function DropCards({ list, items, lang }: { list: TReward[]; item
             {/* ดาว / จำนวน — ล่างของกรอบ */}
             <span className="absolute inset-x-1 bottom-[9%] flex justify-center">
               {r.amount > 1
-                ? <span className="font-[family-name:var(--font-line)] text-[12.5px] leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">×{fmt(r.amount)}</span>
+                // เหรียญ / ขนนก: ตัวเลขใหญ่ไม่มีคอมมาแบบในเกม — ย่อขนาดตามจำนวนหลัก ไม่ให้ล้นกรอบ
+                ? <span className="font-[family-name:var(--font-line)] leading-none text-amber-100 [text-shadow:0_0_2px_#4a2a00,0_1px_2px_#000,0_0_1px_#000]"
+                    style={{ fontSize: String(r.amount).length > 8 ? 11 : String(r.amount).length > 6 ? 13 : 15 }}>{r.amount}</span>
                 : it?.stars ? <Stars s={it.stars} /> : null}
             </span>
           </li>

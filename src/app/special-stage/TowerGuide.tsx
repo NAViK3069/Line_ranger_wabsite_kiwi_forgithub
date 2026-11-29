@@ -13,14 +13,14 @@ import type { SpecialStageIndex, SpTower } from '@/lib/specialStage'
 import { GameIcon } from '../infinity-tower/atlas'
 import { SamLoop } from '../infinity-tower/TowerLoading'
 import { fmt, tx, type L, type Tfn } from '../main-stage/StageParts'
+// ไอคอนมินิแมพไม่เรียงตามเลขชนิด: ธนู = 02 (เขียว) · น้ำ = 01 (ส้ม) · แร่ = 03 (ฟ้า)
+import { MINIMAP_ICON as MINIMAP } from './MiniMap'
 
 /** ชื่อป้อม (ตารางเกมมีแต่ภาษาเกาหลี: 애로우 타워 / 워터 타워 / 미네랄 타워) */
-const NAME: Record<number, [string, string]> = { 1: ['ป้อมธนู', 'Arrow Tower'], 2: ['ป้อมน้ำ', 'Water Tower'], 3: ['ป้อมแร่', 'Mineral Tower'] }
+export const NAME: Record<number, [string, string]> = { 1: ['ป้อมธนู', 'Arrow Tower'], 2: ['ป้อมน้ำ', 'Water Tower'], 3: ['ป้อมแร่', 'Mineral Tower'] }
 const TONE: Record<number, string> = {
   1: 'from-amber-500/20 border-amber-300/25', 2: 'from-sky-500/20 border-sky-300/25', 3: 'from-cyan-400/20 border-cyan-200/25',
 }
-/** ไอคอนมินิแมพของแต่ละชนิด — ไม่เรียงตามเลขชนิด: ธนู = 02 (เขียว) · น้ำ = 01 (ส้ม) · แร่ = 03 (ฟ้า) */
-const MINIMAP: Record<number, number> = { 1: 2, 2: 1, 3: 3 }
 /** ตัด [[ ]] ที่เกมใช้เน้นสี */
 const plain = (s: string) => s.replace(/\[\[|\]\]/g, '').replace(/\s*\\n\s*/g, ' ')
 

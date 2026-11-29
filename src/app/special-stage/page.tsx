@@ -22,12 +22,16 @@ import { GameIcon } from '../infinity-tower/atlas'
 import TowerEnemyPopup from '../infinity-tower/TowerEnemyPopup'
 import { EnemySkeleton, SamLoop } from '../infinity-tower/TowerLoading'
 import SiteHeader from '@/components/SiteHeader'
-import TowerGuide from './TowerGuide'
+import TowerGuide, { NAME as TOWER_NAME } from './TowerGuide'
+import { STAGE_TOWERS } from './towers'
 import { Chip, EnemyList, fmt, H, RewardGrid, RewardList, triggerText, TRIGGER_TONE, tx, type L, type Tfn } from '../main-stage/StageParts'
 
 // canvas → ฝั่ง browser เท่านั้น
 const StageScene = dynamic(() => import('../main-stage/StageScene'), { ssr: false })
 const PlanetLayer = dynamic(() => import('./PlanetLayer'), { ssr: false })
+const MiniMap = dynamic(() => import('./MiniMap'), { ssr: false })
+// ค่าคงที่ (ไม่ดึง canvas)
+const MINIMAP_ICON: Record<number, number> = { 1: 2, 2: 1, 3: 3 }
 // ไฟล์เล็ก (ค่าคงที่) — นำเข้าตรงได้ ไม่ดึง canvas ตอน build
 import { LEVEL_COLOR, LEVEL_RING, LEVEL_TEXT } from './levels'
 
@@ -335,6 +339,26 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
       </div>
 
       <div className="p-3 sm:p-4 space-y-4">
+        {/* ป้อมกลางสนามของด่าน — มินิแมพแบบหน้าต่างเข้าด่านของเกม (ข้อมูลบันทึกจากภาพเกม: towers.ts) */}
+        <section>
+          <H>{T('ป้อมในด่าน', 'Towers in this stage')}</H>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+            <MiniMap towers={STAGE_TOWERS[s.code] ?? null} className="w-full max-w-[440px] shrink-0" />
+            {STAGE_TOWERS[s.code] ? (
+              <ol className="flex flex-wrap gap-1.5 text-[12.5px]">
+                {STAGE_TOWERS[s.code].map((t, i) => (
+                  <li key={i} className="flex items-center gap-1 rounded-full bg-white/[0.06] pl-1.5 pr-2.5 h-7 ring-1 ring-white/10">
+                    <GameIcon icon={{ atlas: 'specialentry', frame: `specialstage_minimap_icon_0${MINIMAP_ICON[t.type]}.png` }} size={14} />
+                    <span className="text-gray-200">{lang === 'th' ? TOWER_NAME[t.type][0] : TOWER_NAME[t.type][1]}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-[12.5px] text-gray-400">{T('ยังไม่มีข้อมูลป้อมของด่านนี้ — เกมส่งมาจากเซิร์ฟเวอร์ตอนเปิดด่าน ไม่อยู่ในไฟล์เกม', 'No tower data for this stage yet — the game sends it from its server when the stage opens')}</p>
+            )}
+          </div>
+        </section>
+
         {/* รางวัล */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {s.first.length > 0 && (

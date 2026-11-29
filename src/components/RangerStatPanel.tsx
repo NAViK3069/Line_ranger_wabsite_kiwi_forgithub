@@ -18,7 +18,7 @@ import { recalcGearEffects, splitSliderLevel, effectAmount } from '@/lib/gearLev
 import {
   levelStats, totalsOf, typedValues, finalStats, switchableConditionMet, skillUseChance,
   skillPlusHits, skillPlusPower, hasAttackFactorSkill,
-  potentialValues,
+  potentialValues, inGameMineral,
   type SkillGame, type AbilityGame, type LevelRules, type PotentialSlot, type UnitBase, type FinalStats, type StatTotals,
 } from '@/lib/rangerGameCalc'
 import GearPickerModal, { type GearBookItem } from '@/components/GearPickerModal'
@@ -1167,6 +1167,7 @@ export default function RangerStatPanel({
             <InfoBox
               iconUrl="/gacha/images/mineral.png"
               value={fmtRaw(fin.summonEnergy)}
+              extra={`(${fmtRaw(inGameMineral(baseForCalc.summonEnergy, totals))})`}
             />
           </div>}
           {!isTower && <div className="order-2 sm:order-3 sm:col-span-3">

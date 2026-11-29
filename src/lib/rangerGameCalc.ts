@@ -183,6 +183,8 @@ export interface StatTotals {
   sum: Record<string, number>
   /** ตัวคูณต่อชนิด (ชนิดคูณ) — ไม่มี = 1 */
   mult: Record<string, number>
+  /** ชนิดคูณ: ค่า |ลด| แต่ละชิ้นที่ใช้ (basic ทุกชิ้น + switchable สูงสุด) — ใช้คิดค่าแร่ในสนามรบ */
+  parts?: Record<string, number[]>
 }
 
 /**
@@ -199,6 +201,7 @@ export function totalsOf(basic: { type: string; value: number }[], switchable: {
   }
   const sum: Record<string, number> = {}
   const mult: Record<string, number> = {}
+  const parts: Record<string, number[]> = {}
   for (const t of new Set([...basicBy.keys(), ...swBy.keys()])) {
     const bs = basicBy.get(t) ?? []
     const sw = swBy.get(t)
@@ -207,11 +210,24 @@ export function totalsOf(basic: { type: string; value: number }[], switchable: {
       for (const v of bs) r *= 1 - Math.abs(v)
       if (sw !== undefined) r *= 1 - Math.abs(sw)
       mult[t] = r
+      parts[t] = [...bs, ...(sw !== undefined ? [sw] : [])].map(v => Math.abs(v))
     } else {
       sum[t] = bs.reduce((a, v) => a + v, 0) + (sw ?? 0)
     }
   }
-  return { sum, mult }
+  return { sum, mult, parts }
+}
+
+/**
+ * ค่าแร่จริงตอนลงสนามรบ (ต่างจากตัวเลขในเมนู)
+ *  1. สมบัติลดค่าแร่ = floor((ฐาน + 60) / 110) × 10 — คิดจากฐาน
+ *  2. เกียร์: ลดจากฐานทีละชิ้น ปัดเศษทีละชิ้น แล้วค่อยรวม (ไม่ใช่คูณต่อกันแบบเมนู)
+ *  รวม = ฐาน − สมบัติ − Σ round(ฐาน × ชิ้นที่ i)
+ */
+export function inGameMineral(base: number, t: StatTotals): number {
+  const treasure = Math.floor((base + 60) / 110) * 10
+  const gear = (t.parts?.SUMMON_ENGY_MUL ?? []).reduce((a, p) => a + Math.round(base * p), 0)
+  return Math.max(0, base - treasure - gear)
 }
 
 /** basic effects ของเกียร์ → รายการ { ชนิด, ค่า } */

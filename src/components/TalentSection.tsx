@@ -9,6 +9,7 @@
 import { apiFetch } from '@/lib/staticApi'
 import { useEffect, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { useSound, SFX } from '@/contexts/SoundContext'
 
 /** ข้อความทางการสองภาษา — ภาษาที่เกมไม่มีจะไม่มีฟิลด์นั้น */
 interface Localized { en?: string; th?: string }
@@ -52,6 +53,7 @@ interface TalentSectionProps {
 
 export default function TalentSection({ rangerId, showLevelSlider, talentLevel = 0, onTalentLevelChange }: TalentSectionProps) {
   const { lang, tStat } = useLanguage()
+  const { play } = useSound()
   const [data, setData] = useState<TalentData | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -109,12 +111,20 @@ export default function TalentSection({ rangerId, showLevelSlider, talentLevel =
       {/* ── Level slider (Ranger Book เท่านั้น) — ปรับ 0-4, ระดับ 2-4 เพิ่มค่าพลังเรนเจอร์เหมือนเกียร์ ── */}
       {showLevelSlider && (
         <div className="space-y-1.5 mb-3">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-yellow-200">{tStat('Talent level')}</span>
-            <span className="text-yellow-200 font-semibold font-mono">
-              {talentLevel === 0
-                ? tStat('Not Unlocked')
-                : `${talentLevel} / 4${talentLevel === 4 ? ` (${tStat('Max')})` : ''}`}
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-yellow-200">
+              {tStat('Talent level')}{' '}
+              <span className="font-semibold font-mono">
+                {talentLevel === 0
+                  ? tStat('Not Unlocked')
+                  : `${talentLevel} / 4${talentLevel === 4 ? ` (${tStat('Max')})` : ''}`}
+              </span>
+            </span>
+            {/* MAX / รีเซ็ต — แบบเดียวกับ Potential */}
+            <span className="flex items-center gap-2 text-[11px] text-gray-500 shrink-0">
+              <button type="button" onClick={() => { play(SFX.max); onTalentLevelChange?.(4) }} className="hover:text-white font-semibold">MAX</button>
+              <span className="text-gray-700">·</span>
+              <button type="button" onClick={() => { play(SFX.reset); onTalentLevelChange?.(0) }} className="hover:text-white font-semibold">{lang === 'th' ? 'รีเซ็ต' : 'Reset'}</button>
             </span>
           </div>
           <input

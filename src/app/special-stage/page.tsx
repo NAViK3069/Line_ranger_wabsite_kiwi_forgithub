@@ -27,6 +27,8 @@ import { Chip, EnemyList, fmt, H, RewardGrid, RewardList, triggerText, TRIGGER_T
 // canvas → ฝั่ง browser เท่านั้น
 const StageScene = dynamic(() => import('../main-stage/StageScene'), { ssr: false })
 const PlanetLayer = dynamic(() => import('./PlanetLayer'), { ssr: false })
+// ไฟล์เล็ก (ค่าคงที่) — นำเข้าตรงได้ ไม่ดึง canvas ตอน build
+import { LEVEL_COLOR } from './levels'
 
 /** ความยาวสนามที่ใช้วาดฉากหัวด่าน (pt) — เท่ากันทุกด่าน */
 const SCENE_FIELD = 1600
@@ -40,11 +42,10 @@ const EL_IMG: Record<string, string> = { fire: 'fire', water: 'water', tree: 'wo
 const DAY_TH = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา']
 const DAY_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 /** ระดับความยาก (difficulty หลักสิบ) → ข้อความเกม + สี */
-const TIER: Record<number, { key: string; cls: string }> = {
-  1: { key: 'SPECIAL_AREA_DIFF_TEXT_EASY', cls: 'bg-emerald-500/85' },
-  2: { key: 'SPECIAL_AREA_DIFF_TEXT_NORMAL', cls: 'bg-amber-500/85' },
-  3: { key: 'SPECIAL_AREA_DIFF_TEXT_HARD', cls: 'bg-orange-600/90' },
-  4: { key: 'SPECIAL_AREA_DIFF_TEXT_SUPERHARD', cls: 'bg-rose-600/90' },
+const BAR: Record<string, string> = { gr: 'bg-emerald-400', yl: 'bg-amber-300', or: 'bg-orange-400', red: 'bg-rose-500' }
+const TIER: Record<number, { key: string }> = {
+  1: { key: 'SPECIAL_AREA_DIFF_TEXT_EASY' }, 2: { key: 'SPECIAL_AREA_DIFF_TEXT_NORMAL' },
+  3: { key: 'SPECIAL_AREA_DIFF_TEXT_HARD' }, 4: { key: 'SPECIAL_AREA_DIFF_TEXT_SUPERHARD' },
 }
 
 type Status = 'open' | 'today-off' | 'upcoming' | 'ended' | 'closed'
@@ -57,6 +58,11 @@ function statusOf(a: SpArea, now: number): Status {
   }
   if (a.open === 'DAY_WEEK' && a.days) return a.days[(new Date(now).getDay() + 6) % 7] ? 'open' : 'today-off'
   return 'open'
+}
+
+/** ระดับความยาก (special_area.difficulty / หลักสิบของ special_stage.difficulty) → ข้อความเกม */
+const LEVEL_KEY: Record<number, string> = {
+  1: 'SPECIAL_AREA_DIFF_TEXT_EASY', 2: 'SPECIAL_AREA_DIFF_TEXT_NORMAL', 3: 'SPECIAL_AREA_DIFF_TEXT_HARD', 4: 'SPECIAL_AREA_DIFF_TEXT_SUPERHARD',
 }
 
 type Filter = 'all' | 'today' | 'DAILY' | 'DAY_WEEK' | 'PERIOD'
@@ -73,6 +79,16 @@ export default function SpecialStagePage() {
   const [enemy, setEnemy] = useState<TEnemy | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [now] = useState(() => Date.now())
+  /** ดาวที่เลือก (รายละเอียดอยู่ใต้แถวดาว) */
+  const [pick, setPick] = useState<string | null>(null)
+  /** ขนาดหน้าดาว: px ต่อ pt ของเกม — มือถือ 1.4 (ดาวเต็มจอ + เห็นดวงถัดไปนิดหน่อย) · จอใหญ่ 1.35 */
+  const [scale, setScale] = useState(1)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 640px)')
+    const on = () => setScale(mq.matches ? 1.35 : 1.4)
+    on(); mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
 
   useEffect(() => {
     apiFetch('/api/special-stage').then(r => (r.ok ? r.json() : Promise.reject(r.status)))
@@ -93,15 +109,19 @@ export default function SpecialStagePage() {
     if (!data || !first.current) return
     first.current = false
     const s = new URLSearchParams(location.search).get('s')
-    if (s && data.areas.some(a => a.stages.some(st => st.code === s))) {
-      setOpen(s)
-      requestAnimationFrame(() => document.getElementById(`st-${s}`)?.closest('article')?.scrollIntoView({ block: 'start' }))
+    const area = s ? data.areas.find(a => a.stages.some(st => st.code === s)) : null
+    if (s && area) {
+      setOpen(s); setPick(area.code)
+      requestAnimationFrame(() => document.getElementById(`st-${s}`)?.closest('[data-page]')?.scrollIntoView({ inline: 'center', block: 'nearest' }))
     }
   }, [data])
 
   const toggle = (code: string) => {
     const next = open === code ? null : code
     setOpen(next)
+    const area = data?.areas.find(a => a.stages.some(st => st.code === code))
+    if (area) setPick(area.code)
+    if (next) requestAnimationFrame(() => document.getElementById('sp-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
     const url = new URL(location.href)
     if (next) url.searchParams.set('s', next); else url.searchParams.delete('s')
     history.replaceState(null, '', url)
@@ -141,15 +161,40 @@ export default function SpecialStagePage() {
         {!data && !failed && <p className="mt-10 text-center text-gray-400">{T('กำลังโหลด…', 'Loading…')}</p>}
         {data && areas.length === 0 && <p className="mt-10 text-center text-gray-400">{T('ไม่มีดาวในหมวดนี้', 'No planets here')}</p>}
 
-        {data && (
-          <ol className="space-y-3 sm:space-y-4">
-            {areas.map(a => (
-              <AreaCard key={a.code} a={a} data={data} lang={lang} T={T} now={now}
-                open={a.stages.some(s => s.code === open) ? open : null} onToggle={toggle} onEnemy={setEnemy} />
-            ))}
-          </ol>
-        )}
       </main>
+
+      {/* ── แถวดาวแบบในเกม: หน้าละดวง เรียงต่อกันในแนวนอน (เลื่อนซ้าย-ขวา) ── */}
+      {data && areas.length > 0 && (
+        <div className="relative mt-2">
+          <ol className="flex overflow-x-auto snap-x snap-mandatory px-[max(12px,calc(50vw-560px))] pb-2 [scrollbar-width:thin]">
+            {areas.map(a => {
+              const lit = statusOf(a, now) === 'open'
+              const lv = LEVEL_KEY[a.level]
+              return (
+                <li key={a.code} data-page className="snap-center shrink-0 relative">
+                  {/* แตะที่ว่างของหน้า = เลือกดาวนี้ */}
+                  <button aria-label={tx(a.name, lang)} onClick={() => setPick(a.code)}
+                    className={`absolute inset-x-2 bottom-0 top-6 rounded-3xl transition-colors ${pick === a.code ? 'bg-white/[0.06] ring-1 ring-fuchsia-300/40' : 'hover:bg-white/[0.03]'}`} />
+                  <PlanetLayer a={a} lang={lang} open={a.stages.some(s => s.code === open) ? open : null} onToggle={toggle}
+                    scale={scale} lit={lit} levelName={lv ? data.ui[lv] : null} />
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      )}
+
+      {/* ── ดาวที่เลือก + ด่านที่เปิด ── */}
+      {data && (() => {
+        const a = areas.find(x => x.code === pick)
+        if (!a) return <p className="mt-4 text-center text-[13px] text-gray-400">{T('แตะปุ่มด่านหรือดาวเพื่อดูรายละเอียด', 'Tap a stage button or planet for details')}</p>
+        return (
+          <div id="sp-detail" className="max-w-6xl mx-auto px-3 sm:px-4 mt-3 scroll-mt-24">
+            <AreaCard a={a} data={data} lang={lang} T={T} now={now}
+              open={a.stages.some(s => s.code === open) ? open : null} onToggle={toggle} onEnemy={setEnemy} />
+          </div>
+        )
+      })()}
 
       {enemy && (
         <TowerEnemyPopup enemy={enemy} name={tx(enemy.name, lang)} bossLabel={T('บอส', 'Boss')} T={T} onClose={() => setEnemy(null)} />
@@ -179,15 +224,9 @@ function AreaCard({ a, data, lang, T, now, open, onToggle, onEnemy }: {
   }
 
   return (
-    <li>
-      <article id={`area-${a.code}`} className={`overflow-hidden rounded-2xl border bg-gradient-to-r from-black/45 via-[#120a20]/70 to-[#120a20]/85 backdrop-blur-[2px] ${open ? 'border-sky-300/50' : 'border-white/10'} ${st === 'closed' || st === 'ended' ? 'opacity-90' : ''}`}>
+    <>
+      <article id={`area-${a.code}`} className="overflow-hidden rounded-2xl border border-white/10 bg-[#120a20]/85 backdrop-blur-[2px]">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 sm:p-4">
-          {/* ดาว + ปุ่มด่าน 6 ปุ่ม + ป้ายชื่อ + ธงอีเวนต์ — วางตามพิกัดของเกม (PlanetLayer.tsx) */}
-          {/* 1.25 px ต่อ pt ของเกม (220 × 188 pt → 275 × 235 px) */}
-          <div className="shrink-0 mx-auto" style={{ width: 275, height: 235 }}>
-            <PlanetLayer a={a} lang={lang} open={open} onToggle={onToggle} scale={1.25} />
-          </div>
-
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-[family-name:var(--font-line)] text-[20px] sm:text-[22px] leading-tight text-white">{tx(a.name, lang)}</h2>
@@ -231,9 +270,19 @@ function AreaCard({ a, data, lang, T, now, open, onToggle, onEnemy }: {
           </div>
         </div>
 
+        {/* ด่านของดาวนี้ (เลือกจากแถวนี้ได้ด้วย) */}
+        <div className="flex flex-wrap gap-1.5 border-t border-white/10 px-3 py-2.5 sm:px-4">
+          {a.stages.map((x, i) => (
+            <button key={x.code} onClick={() => onToggle(x.code)} aria-pressed={open === x.code}
+              className={`h-8 rounded-lg px-3 text-[13px] transition-colors ${open === x.code ? 'bg-fuchsia-500/35 text-white ring-1 ring-fuchsia-300/50' : 'bg-white/[0.06] text-gray-300 hover:bg-white/10'}`}>
+              {i === a.stages.length - 1 ? T('บอส', 'Boss') : `${T('ด่าน', 'Stage')} ${i + 1}`}
+            </button>
+          ))}
+        </div>
+
         {sel && <StageDetail s={sel} a={a} data={data} lang={lang} T={T} onEnemy={onEnemy} />}
       </article>
-    </li>
+    </>
   )
 }
 
@@ -249,7 +298,12 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
       .then((d: MainStageDetail) => { if (live) setDetail(d) }).catch(() => { if (live) setErr(true) })
     return () => { live = false }
   }, [s.code])
-  const tier = s.tier != null ? TIER[s.tier] : null
+  // ระดับความยากแบบหน้าต่างเข้าด่านของเกม: "ระดับความยาก ยาก ▮▮▮▮▮▮"
+  //   ระดับ = หลักสิบของ difficulty (ดาวแบบใหม่) หรือระดับของดาว · จำนวนขีด = หลักหน่วย (1–6)
+  const tierNo = s.tier ?? a.level
+  const tier = TIER[tierNo] ?? null
+  const bars = Math.min(6, s.difficulty >= 10 ? s.difficulty % 10 : s.difficulty)
+  const color = LEVEL_COLOR[tierNo]
 
   return (
     <div className="border-t border-white/10 bg-black/25">
@@ -263,11 +317,20 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
         </span>
         <div className="relative flex flex-1 items-end gap-3 px-3 py-3 sm:px-4 sm:py-4">
           <div className="min-w-0 flex-1 self-stretch flex flex-col sm:justify-end">
+            {tier && color && (
+              <p className="mb-1.5 inline-flex w-max items-center gap-2 rounded-md border border-violet-300/50 bg-black/60 px-2.5 py-1 text-[12.5px]" title={`difficulty ${s.difficulty}`}>
+                <span className="text-violet-200">{T('ระดับความยาก', 'Difficulty')}</span>
+                <span className="font-semibold text-amber-300">{tx(data.ui[tier.key], lang)}</span>
+                {/* ขีดความยาก 6 ช่อง เต็มตามระดับ (ในเกมขีดทึบสีตามระดับ) */}
+                <span className="flex gap-[3px]" aria-label={`${bars}/6`}>
+                  {Array.from({ length: 6 }, (_, i) => <span key={i} className={`w-[6px] h-[14px] rounded-[1px] ${i < bars ? BAR[color] : 'bg-white/10'}`} />)}
+                </span>
+              </p>
+            )}
             <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60">{tx(a.name, lang)} · {s.code}</p>
             <p className="font-[family-name:var(--font-line)] text-[22px] sm:text-[26px] leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
               {tx(s.name, lang)}
               {s.boss && <span className="ml-2 align-middle rounded-md bg-rose-500/90 px-1.5 py-0.5 text-[11px] font-bold text-white">{T('บอส', 'BOSS')}</span>}
-              {tier && <span className={`ml-2 align-middle rounded-md px-1.5 py-0.5 text-[11px] font-bold text-white ${tier.cls}`} title={`difficulty ${s.difficulty}`}>{tx(data.ui[tier.key], lang)}</span>}
             </p>
             <div className="mt-auto pt-1.5 sm:mt-1.5 sm:pt-0 flex flex-wrap items-center gap-1.5">
               {s.enemyTowerHp != null && (

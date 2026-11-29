@@ -74,6 +74,10 @@ export interface SpArea {
   namePt: [number, number]
   flagPt: [number, number]
   eventBadge: boolean
+  /** ตำแหน่งกลางดาวในหน้าของดาว (pt จากมุมซ้ายล่างของหน้า 224×320 — special_area.point_x / point_y) */
+  pagePt: [number, number]
+  /** ระดับความยากของดาว (special_area.difficulty: 1 ง่าย · 2 ปกติ · 3 ยาก · 4 นรก · 0 = แต่ละด่านต่างกัน) */
+  level: number
   stages: SpStage[]
 }
 export interface SpecialStageIndex {
@@ -164,6 +168,8 @@ export function specialStageIndex(): SpecialStageIndex {
         namePt: [num(a.name_point_x) ?? 0, num(a.name_point_y) ?? 0],
         flagPt: [num(a.evt_flag_point_x) ?? 0, num(a.evt_flag_point_y) ?? 0],
         eventBadge: num(a.exps_evt_badge) === 1,
+        pagePt: [num(a.point_x) ?? 112, num(a.point_y) ?? 175],
+        level: num(a.difficulty) ?? 0,
         stages: list.map((s, i): SpStage => {
           const sc = str(s.stageCode)
           const first: TReward[] = []

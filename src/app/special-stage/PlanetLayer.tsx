@@ -1,92 +1,124 @@
 'use client'
 
 // ====================================================
-// PlanetLayer — หน้าต่างดาวของ Special Stage แบบในเกม (SpecialStagePlanetLayer · libgame 0x1770f00 / 0x177184c)
+// PlanetLayer — หน้าของดาวหนึ่งดวงในหน้าสเตจพิเศษของเกม (SpecialStagePlanetLayer · libgame 0x1770f00 / 0x177184c)
 //
-// พิกัดทั้งหมด = pt ของเกม จุดเริ่ม (0,0) = กลางดาว, y ขึ้นบน:
-//   ดาว        res/<sa>/sp_planet_<sa>.sam ท่า idle — กลางกรอบ .sam อยู่เหนือ (0,0) ขึ้นไป 14 pt
-//   ปุ่มด่าน   special_stage.buttonPointX/Y — anchor กลางปุ่ม (SpecialStageButton 0x1767080)
-//              ด่านปกติ = specialstage_btn_normal + เลขด่าน (หลักที่ 5–6 ของรหัส sp16|01 → 1) ตรงกลางปุ่ม
-//              ด่านสุดท้าย = specialstage_btn_final (ไม่มีเลข) · เข้าครบแล้วเกมใช้ *_01 (สีเทา)
-//   ป้ายชื่อ   res/<sa>/ml_specialstage_star_<sa>_txt_<ภาษา>.png ที่ special_area.name_point
-//   ธงอีเวนต์  specialstage_icon_event + ml_specialstage_icon_event_txt_<ภาษา> ที่ evt_flag_point (ดาวที่ exps_evt_badge = 1)
-// ขนาดภาพ: วัดจากภาพหน้าจอเกม (เหมืองแร่ลึกลับ — 1.46 px ต่อ pt) → ภาพทุกชิ้นในหน้าต่างนี้ = 0.36 pt ต่อพิกเซลของไฟล์
-//   (วงปุ่ม 27 pt · ป้ายชื่อกว้าง 110 pt) · ดาว .sam ใหญ่กว่า = 0.45 pt ต่อพิกเซล (กว้าง ~125 pt) ตำแหน่งปุ่ม/ป้ายชื่อตรงกับข้อมูลเกมทุกจุด
+// ดาวในเกมเรียงเป็นหน้าๆ ต่อกันในแนวนอน — หน้าละ 224 pt กว้าง × 320 pt สูง (สูงเต็มจอ)
+// พิกัด = pt จากมุมซ้ายล่างของหน้า (y ขึ้นบน) · ภาพทุกชิ้น 1 พิกเซลของไฟล์ = 0.5 pt (ภาพ HD)
+//   ดาว        res/<sa>/sp_planet_<sa>.sam ท่า idle — กลางกรอบ .sam ที่ special_area.point_x / point_y (= P)
+//   ปุ่มด่าน   P + special_stage.buttonPointX/Y — anchor กลางปุ่ม (SpecialStageButton 0x1767080)
+//              ปุ่มปกติ specialstage_btn_normal + เลขม่วง specialstage_btn_normal_num_0N (หลักที่ 5–6 ของรหัส sp16|01)
+//              ด่านสุดท้าย specialstage_btn_final (ไม่มีเลข) · ดาวที่ยังไม่เปิด = ชุดสีเทา *_01
+//   ป้ายชื่อ   ml_specialstage_star_<sa>_txt_<ภาษา>.png กลางภาพที่ (115, 92) ของหน้า (ไม่ใช้ name_point)
+//   ระดับดาว   specialstage_difficulty_icon_<สี> + ข้อความ ง่าย/ปกติ/ยาก ใต้ชื่อ (special_area.difficulty)
+//   ป้ายพิเศษ  res/<sa>/specialstage_badge_<sa>.png ที่ P + (30, −52) anchor กลางล่าง (มีบางดาว เช่น 100M)
+//   ธงอีเวนต์  specialstage_icon_event + ml_specialstage_icon_event_txt มุมซ้ายล่างที่ P + evt_flag_point (exps_evt_badge = 1)
+// ตรวจกับภาพหน้าจอเกมจริง (เหรียญทองยักษ์ / หอสมุดลึกลับ / ลูกบาศก์เวทมนตร์ / กะโหลกหินอมตะ):
+//   ปุ่ม ดาว ชื่อ และป้ายระดับ ตรงตำแหน่งข้างบนทุกจุด (คลาดไม่เกิน ~2 pt)
 // ====================================================
 
 import { useEffect, useRef, useState } from 'react'
 import { LERICO_ORIGIN } from '@/lib/staticApi'
-import type { TIcon } from '@/lib/infinityTower'
+import type { TIcon, TText } from '@/lib/infinityTower'
 import type { SpArea } from '@/lib/specialStage'
 import { renderSAMFrame } from '@/lib/animation/samRenderer'
 import { loadSam } from '../gear-options/tutorials/sam'
 import { GameIcon } from '../infinity-tower/atlas'
+import { LEVEL_COLOR } from './levels'
 
-/** pt ต่อพิกเซลของไฟล์ภาพ (วัดจากภาพหน้าจอเกม) */
-const PX = 0.36
-/** ดาว: pt ต่อพิกเซลของไฟล์ .sam (ในภาพเกม ดาวกว้าง ~0.78 เท่าของระยะปุ่ม 1→5) · อยู่สูงกว่าจุดกลางปุ่ม (pt) */
-const PLANET_PX = 0.45
-const PLANET_Y = 14
-/** กรอบของหน้าต่างดาว (pt) — ครอบปุ่ม (±88 + ครึ่งปุ่ม), ดาว, ป้ายชื่อ และธง */
-const BOX = { left: 110, right: 110, top: 104, bottom: 84 }
-export const PLANET_W = BOX.left + BOX.right
-export const PLANET_H = BOX.top + BOX.bottom
-/** ปุ่มของเกม 102×102 px · เลข 42×48 px · ธง 102×90 px */
+/** pt ต่อพิกเซลของไฟล์ภาพ */
+const PX = 0.5
+/** หน้าของดาว (pt) — ตัดขอบบน/ล่างที่ว่างออก: แสดง y ตั้งแต่ BOTTOM ถึง TOP */
+export const PAGE_W = 224
+const TOP = 292, BOTTOM = 36
+export const PAGE_H = TOP - BOTTOM
+/** ป้ายชื่อ / ป้ายระดับ (pt จากมุมซ้ายล่างของหน้า) */
+const NAME_AT: [number, number] = [115, 92]
+const LEVEL_AT: [number, number] = [115, 55]
 const BTN = 102 * PX
 
 const ui = (frame: string): TIcon => ({ atlas: 'specialui', frame })
-const BTN_IMG = { normal: ui('specialstage_btn_normal.png'), final: ui('specialstage_btn_final.png') }
-const num = (n: number): TIcon => ui(`specialstage_btn_press_num_0${Math.min(5, Math.max(1, n))}.png`)
+const ui16 = (frame: string): TIcon => ({ atlas: 'specialui16', frame })
+const LEVEL_RING: Record<string, string> = { gr: 'ring-emerald-400/70', yl: 'ring-amber-300/70', or: 'ring-orange-400/70', red: 'ring-rose-500/70' }
+const LEVEL_TEXT: Record<string, string> = { gr: 'text-emerald-300', yl: 'text-amber-200', or: 'text-orange-300', red: 'text-rose-300' }
 
-/** pt ของเกม → px บนหน้า (y กลับด้าน) */
-const at = (x: number, y: number, s: number) => ({ left: (BOX.left + x) * s, top: (BOX.top - y) * s })
+/** pt ของหน้า → px บนเว็บ (y กลับด้าน) */
+const at = (x: number, y: number, s: number) => ({ left: x * s, top: (TOP - y) * s })
 
-export default function PlanetLayer({ a, lang, open, onToggle, scale = 1 }: {
+export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit, levelName }: {
   a: SpArea; lang: 'th' | 'en'; open: string | null; onToggle: (code: string) => void; scale?: number
+  /** ดาวที่เปิดอยู่ตอนนี้ = ปุ่มม่วง · ไม่เปิด = ปุ่มเทา (แบบในเกม) */
+  lit: boolean
+  levelName: TText | null
 }) {
   const s = scale
+  const [px, py] = a.pagePt
   const [nameOk, setNameOk] = useState(true)
-  const nameImg = `${LERICO_ORIGIN}/res/${a.code}/ml_specialstage_star_${a.code}_txt_${lang === 'th' ? 'th' : 'en'}.png`
+  const [badgeOk, setBadgeOk] = useState(true)
+  const L = lang === 'th' ? 'th' : 'en'
+  const color = LEVEL_COLOR[a.level]
   const showFlag = a.eventBadge && a.open === 'PERIOD'
 
   return (
-    <div className="relative shrink-0 mx-auto select-none" style={{ width: PLANET_W * s, height: PLANET_H * s }}>
-      <PlanetSam code={a.code} s={s} />
+    <div className="relative shrink-0 select-none" style={{ width: PAGE_W * s, height: PAGE_H * s }}>
+      <PlanetSam code={a.code} s={s} cx={px} cy={py} dim={!lit} />
 
-      {/* ป้ายชื่อดาว (ภาพของเกม · โหลดไม่ได้ = ข้อความ) — ภาพ 2x → ครึ่งขนาดไฟล์ */}
-      <span className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={at(a.namePt[0], a.namePt[1], s)}>
-        {nameOk ? (
+      {/* ป้ายชื่อดาว (ภาพของเกม) */}
+      <span className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={at(NAME_AT[0], NAME_AT[1], s)}>
+        {nameOk && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={nameImg} alt="" draggable={false} onError={() => setNameOk(false)}
+          <img src={`${LERICO_ORIGIN}/res/${a.code}/ml_specialstage_star_${a.code}_txt_${L}.png`} alt="" draggable={false}
+            onError={() => setNameOk(false)}
             onLoad={e => { const im = e.currentTarget; im.style.width = `${im.naturalWidth * PX * s}px` }}
-            className="max-w-none drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]" />
-        ) : null}
+            className="max-w-none" />
+        )}
       </span>
+
+      {/* ระดับความยากของดาว */}
+      {color && levelName && (
+        <span className={`absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1 rounded-md bg-black/70 pr-2 ring-1 ${LEVEL_RING[color]}`}
+          style={{ ...at(LEVEL_AT[0], LEVEL_AT[1], s), height: 18 * s }}>
+          <GameIcon icon={ui(`specialstage_difficulty_icon_${color}.png`)} className="-ml-1.5 shrink-0" size={22 * s} />
+          <span className={`font-[family-name:var(--font-line)] leading-none whitespace-nowrap ${LEVEL_TEXT[color]}`} style={{ fontSize: 10.5 * s }}>{levelName[lang] || levelName.en}</span>
+        </span>
+      )}
+
+      {/* ป้ายพิเศษของดาว (บางดาว) */}
+      {badgeOk && (
+        <span className="absolute -translate-x-1/2 -translate-y-full pointer-events-none" style={at(px + 30, py - 52, s)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`${LERICO_ORIGIN}/res/${a.code}/specialstage_badge_${a.code}.png`} alt="" draggable={false}
+            onError={() => setBadgeOk(false)}
+            onLoad={e => { const im = e.currentTarget; im.style.width = `${im.naturalWidth * PX * s}px` }}
+            className="max-w-none" />
+        </span>
+      )}
 
       {/* ธงอีเวนต์ */}
       {showFlag && (
-        <span className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={{ ...at(a.flagPt[0], a.flagPt[1], s), width: 102 * PX * s, height: 90 * PX * s }}>
+        // anchor มุมซ้ายล่างของธง (ภาพเกม เหรียญทองยักษ์: จุด (−54, −67) → กลางธงอยู่ (−29, −37))
+        <span className="absolute -translate-y-full pointer-events-none" style={{ ...at(px + a.flagPt[0], py + a.flagPt[1], s), width: 102 * PX * s, height: 90 * PX * s }}>
           <GameIcon icon={ui('specialstage_icon_event.png')} className="absolute inset-0 w-full h-full" />
-          <GameIcon icon={ui(`ml_specialstage_icon_event_txt_${lang === 'th' ? 'th' : 'en'}.png`)}
-            className="absolute left-1/2 top-[58%] -translate-x-1/2 -translate-y-1/2" size={56 * PX * s} />
+          <GameIcon icon={ui(`ml_specialstage_icon_event_txt_${L}.png`)}
+            className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 -rotate-12" size={58 * PX * s} />
         </span>
       )}
 
       {/* ปุ่มด่าน */}
       {a.stages.map((st, i) => {
-        // ปุ่มหัวกะโหลก = ด่านสุดท้ายของดาว (ภาพเกม: เหมืองแร่ลึกลับ bossType ด่าน 5 = 1 แต่ปุ่ม 5 ยังเป็นปุ่มปกติ)
+        // ปุ่มหัวกะโหลก = ด่านสุดท้ายของดาว (ข้อมูลบางดาวตั้ง bossType ด่าน 5 ด้วย แต่ในเกมปุ่ม 5 ยังเป็นเลข)
         const final = i === a.stages.length - 1
         const on = open === st.code
-        const dim = open != null && !on
+        const n = Math.min(5, Math.max(1, Number(st.code.slice(4, 6)) || st.idx))
         return (
           <button key={st.code} id={`st-${st.code}`} onClick={() => onToggle(st.code)}
-            aria-label={`${final ? 'BOSS' : st.idx}`} aria-pressed={on}
+            aria-label={`${final ? 'BOSS' : n}`} aria-pressed={on}
             className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-[transform,filter] duration-200
-              ${on ? 'z-10 scale-[1.18] brightness-125 drop-shadow-[0_0_10px_rgba(232,121,249,0.9)]' : dim ? 'brightness-[.55] hover:brightness-90' : 'hover:scale-110'}`}
-            style={{ ...at(st.pt[0], st.pt[1], s), width: BTN * s, height: BTN * s }}>
-            <GameIcon icon={final ? BTN_IMG.final : BTN_IMG.normal} className="absolute inset-0 w-full h-full" />
+              ${on ? 'z-10 scale-[1.15] brightness-125 drop-shadow-[0_0_10px_rgba(232,121,249,0.95)]' : 'hover:scale-110 hover:brightness-110'}`}
+            style={{ ...at(px + st.pt[0], py + st.pt[1], s), width: BTN * s, height: BTN * s }}>
+            <GameIcon icon={ui(`specialstage_btn_${final ? 'final' : 'normal'}${lit ? '' : '01'}.png`)} className="absolute inset-0 w-full h-full" />
             {!final && (
-              <GameIcon icon={num(Number(st.code.slice(4, 6)) || st.idx)}
+              <GameIcon icon={ui16(`specialstage_btn_normal${lit ? '' : '01'}_num_0${n}.png`)}
                 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" size={48 * PX * s} />
             )}
           </button>
@@ -96,15 +128,15 @@ export default function PlanetLayer({ a, lang, open, onToggle, scale = 1 }: {
   )
 }
 
-/** อนิเมชันดาว — วางกลางกรอบ .sam ที่ (0,0) ขนาดตามเกม (ไม่ย่อให้พอดีกรอบ) · เล่นเฉพาะตอนอยู่บนจอ */
-function PlanetSam({ code, s }: { code: string; s: number }) {
+/** อนิเมชันดาว — กลางกรอบ .sam ที่ (cx, cy) ของหน้า ขนาดตามเกม · เล่นเฉพาะตอนอยู่บนจอ */
+function PlanetSam({ code, s, cx, cy, dim }: { code: string; s: number; cx: number; cy: number; dim: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = useState(false)
   const [visible, setVisible] = useState(false)
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: '200px 0px' })
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: '100px' })
     io.observe(el)
     return () => io.disconnect()
   }, [])
@@ -121,13 +153,13 @@ function PlanetSam({ code, s }: { code: string; s: number }) {
       let shown = false
       const draw = () => {
         const dpr = Math.min(2, window.devicePixelRatio || 1)
-        const W = Math.round(PLANET_W * s * dpr), H = Math.round(PLANET_H * s * dpr)
+        const W = Math.round(PAGE_W * s * dpr), H = Math.round(PAGE_H * s * dpr)
         if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H }
         const k = s * dpr                     // pt → px ของ canvas
-        const zoom = PLANET_PX * k            // 1 px ของไฟล์ = PLANET_PX pt
+        const zoom = PX * k                   // 1 px ของไฟล์ = PX pt
         const { w, h, x, y } = sam.canvas
-        const ox = (BOX.left - (w * PLANET_PX) / 2) * k - x * zoom
-        const oy = (BOX.top - PLANET_Y - (h * PLANET_PX) / 2) * k - y * zoom
+        const ox = (cx - (w * PX) / 2) * k - x * zoom
+        const oy = (TOP - cy - (h * PX) / 2) * k - y * zoom
         const i = still ? 0 : Math.floor(((performance.now() - t0) / 1000) * 30) % frames.length
         const ctx = cv.getContext('2d')!
         ctx.setTransform(1, 0, 0, 1, 0, 0)
@@ -139,9 +171,9 @@ function PlanetSam({ code, s }: { code: string; s: number }) {
       draw()
     }).catch(() => {})
     return () => { live = false; cancelAnimationFrame(raf) }
-  }, [code, s, visible])
+  }, [code, s, cx, cy, visible])
   return (
-    <canvas ref={ref} aria-hidden="true" className="absolute inset-0 block w-full h-full pointer-events-none"
+    <canvas ref={ref} aria-hidden="true" className={`absolute inset-0 block w-full h-full pointer-events-none ${dim ? 'brightness-75 saturate-50' : ''}`}
       style={{ opacity: ready ? 1 : 0, transition: 'opacity .3s' }} />
   )
 }

@@ -5,7 +5,7 @@
 //   แถบตาราง + ป้อมเรา (เหลือง) / ป้อมศัตรู (แดง) = hd/special/effect/ui-minimap.sam (ท่า loop) — ไม่วาดกรอบโลหะรอบแถบ
 //   พิกัดในไฟล์ (พิกเซล .sam, กรอบ 400×80): ป้อมเรา x 86.5 · ป้อมศัตรู x 312.5 · แถวไอคอน y 15.5
 //   ป้อมกลางสนาม = hd/special/special_stage_entry_ui specialstage_minimap_icon_0N (ธนู 02 · น้ำ 01 · แร่ 03)
-//   at = ตำแหน่งบนแถบ 0 (ป้อมเรา) → 1 (ป้อมศัตรู)
+//   ตำแหน่งบนแถบ = ระยะของป้อม ÷ ระยะสนาม (0 = ป้อมเรา → 1 = ป้อมศัตรู) — ตรงกับภาพเกม
 // ====================================================
 
 import { useEffect, useRef, useState } from 'react'
@@ -23,7 +23,7 @@ const ALLY_X = 86.5, ENEMY_X = 312.5, ROW_Y = 15.5
 /** ไอคอนมินิแมพของแต่ละชนิดป้อม */
 export const MINIMAP_ICON: Record<number, number> = { 1: 2, 2: 1, 3: 3 }
 
-export default function MiniMap({ towers, className = '' }: { towers: StageTower[] | null; className?: string }) {
+export default function MiniMap({ towers, distance, className = '' }: { towers: StageTower[] | null; distance: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -59,7 +59,7 @@ export default function MiniMap({ towers, className = '' }: { towers: StageTower
       <canvas ref={ref} aria-hidden="true" className="absolute inset-0 block w-full h-full" style={{ opacity: ready ? 1 : 0, transition: 'opacity .3s' }} />
       {ready && towers?.map((t, i) => (
         <span key={i} className="absolute -translate-x-1/2 -translate-y-1/2"
-          style={{ left: `${((ALLY_X + (ENEMY_X - ALLY_X) * t.at - X0) / W) * 100}%`, top: `${((ROW_Y - Y0) / H) * 100}%`, width: `${(12 / W) * 100}%`, aspectRatio: '12 / 14' }}>
+          style={{ left: `${((ALLY_X + (ENEMY_X - ALLY_X) * Math.min(1, t.loc / Math.max(1, distance)) - X0) / W) * 100}%`, top: `${((ROW_Y - Y0) / H) * 100}%`, width: `${(12 / W) * 100}%`, aspectRatio: '12 / 14' }}>
           <GameIcon icon={{ atlas: 'specialentry', frame: `specialstage_minimap_icon_0${MINIMAP_ICON[t.type] ?? t.type}.png` }} className="absolute inset-0 w-full h-full" />
         </span>
       ))}

@@ -227,7 +227,6 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-[11px] text-gray-500">{a.code}</p>
 
             {/* ตารางเปิด */}
             <div className="mt-2 space-y-1.5 text-[12.5px] text-gray-300">
@@ -343,18 +342,20 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
         <section>
           <H>{T('ป้อมในด่าน', 'Towers in this stage')}</H>
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-            <MiniMap towers={STAGE_TOWERS[s.code] ?? null} className="w-full max-w-[440px] shrink-0" />
-            {STAGE_TOWERS[s.code] ? (
+            <MiniMap towers={STAGE_TOWERS[s.code] ?? null} distance={s.distance ?? 1} className="w-full max-w-[440px] shrink-0" />
+            {STAGE_TOWERS[s.code]?.length ? (
               <ol className="flex flex-wrap gap-1.5 text-[12.5px]">
-                {STAGE_TOWERS[s.code].map((t, i) => (
+                {[...STAGE_TOWERS[s.code]].sort((x, y) => x.loc - y.loc).map((t, i) => (
                   <li key={i} className="flex items-center gap-1 rounded-full bg-white/[0.06] pl-1.5 pr-2.5 h-7 ring-1 ring-white/10">
                     <GameIcon icon={{ atlas: 'specialentry', frame: `specialstage_minimap_icon_0${MINIMAP_ICON[t.type]}.png` }} size={14} />
                     <span className="text-gray-200">{lang === 'th' ? TOWER_NAME[t.type][0] : TOWER_NAME[t.type][1]}</span>
+                    <span className="font-semibold text-amber-200">Lv.{t.lv}</span>
+                    <span className="text-[11px] text-gray-500">{t.loc}pt</span>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p className="text-[12.5px] text-gray-400">{T('ยังไม่มีข้อมูลป้อมของด่านนี้ — เกมส่งมาจากเซิร์ฟเวอร์ตอนเปิดด่าน ไม่อยู่ในไฟล์เกม', 'No tower data for this stage yet — the game sends it from its server when the stage opens')}</p>
+              <p className="text-[12.5px] text-gray-400">{STAGE_TOWERS[s.code] ? T('ด่านนี้ไม่มีป้อมกลางสนาม', 'This stage has no middle towers') : T('ยังไม่มีข้อมูลป้อมของด่านนี้', 'No tower data for this stage yet')}</p>
             )}
           </div>
         </section>

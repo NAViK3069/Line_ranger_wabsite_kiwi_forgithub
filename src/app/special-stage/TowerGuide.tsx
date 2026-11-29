@@ -5,7 +5,7 @@
 //   ภาพ: res/special_middle_tower/twm0<ชนิด>-body.sam ท่า idle (libgame 0x74bb68: ชนิด 1–3 → twm01–03)
 //   ไอคอนบนมินิแมพของหน้าต่างเข้าด่าน: hd/special/special_stage_entry_ui specialstage_minimap_icon_0N (ธนู 02 · น้ำ 01 · แร่ 03)
 //   ข้อความ = lang_prop (MIDDLETOWER_MESSAGE_* / SPECIAL_LOSE_POPUP_DESC)
-// ด่านไหนมีป้อมอะไร ระดับไหน = เซิร์ฟเวอร์เกมส่งมาตอนเปิดด่าน (structureList) — ไม่อยู่ในไฟล์เกม จึงแสดงเป็นคู่มือรวม
+// ป้อมของแต่ละด่าน = towers.ts (แสดงในรายละเอียดด่าน: MiniMap)
 // ====================================================
 
 import { useState } from 'react'
@@ -46,7 +46,7 @@ export default function TowerGuide({ data, lang, T }: { data: SpecialStageIndex;
         <div className="border-t border-white/10 p-3 sm:p-4 space-y-3">
           <ul className="text-[12.5px] text-gray-300 space-y-1">
             <li>• {plain(tx(ui.MIDDLETOWER_MESSAGE_TUTORIAL_CONQUEST, lang))} — {T('ป้อมกลางสนามยึดได้ทั้งสองฝ่าย ทำลายแล้วจะกลายเป็นของฝ่ายที่ยึด', 'either side can take a middle tower; destroying it turns it to the taker’s side')}</li>
-            <li>• {T('ด่านไหนมีป้อมแบบไหน ระดับเท่าไร เกมส่งมาจากเซิร์ฟเวอร์ตอนเปิดด่าน (ดูได้จากมินิแมพในหน้าต่างเข้าด่าน) ไม่อยู่ในไฟล์เกม', 'Which towers a stage has, and their level, come from the game server when the stage opens (shown on the stage-entry minimap) — not in the game files')}</li>
+            <li>• {T('ป้อมของแต่ละด่าน (ชนิด ระดับ ตำแหน่ง) ดูได้ในหัวข้อ "ป้อมในด่าน" เมื่อกดเปิดด่าน', 'Each stage’s towers (type, level, position) are under "Towers in this stage" when you open it')}</li>
           </ul>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
             {data.towers.map(t => <TowerCard key={t.type} t={t} lang={lang} T={T} />)}

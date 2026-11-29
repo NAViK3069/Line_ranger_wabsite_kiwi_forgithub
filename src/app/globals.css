@@ -93,9 +93,9 @@ button,
   }
 
   /* Card แบบ Glassmorphism */
-  /* กล่องเนื้อหา — ทึบเกือบเต็ม (พื้นหลังเว็บเป็นฉากอวกาศที่ขยับได้ — โปร่งแล้วอ่านยาก/ลายตา) */
+  /* กล่องเนื้อหา — โปร่งนิดหน่อย (เห็นฉากอวกาศรางๆ ผ่านเบลอ แต่ไม่ลายตาเวลาอ่าน) */
   .card-glass {
-    @apply bg-[#1a0d2e]/[0.92] backdrop-blur-md border border-white/10 rounded-2xl;
+    @apply bg-[#1a0d2e]/[0.72] backdrop-blur-md border border-white/10 rounded-2xl;
   }
 
   /* Shimmer effect สำหรับ loading */

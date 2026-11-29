@@ -28,7 +28,7 @@ import { Chip, EnemyList, fmt, H, RewardGrid, RewardList, triggerText, TRIGGER_T
 const StageScene = dynamic(() => import('../main-stage/StageScene'), { ssr: false })
 const PlanetLayer = dynamic(() => import('./PlanetLayer'), { ssr: false })
 // ไฟล์เล็ก (ค่าคงที่) — นำเข้าตรงได้ ไม่ดึง canvas ตอน build
-import { LEVEL_COLOR } from './levels'
+import { LEVEL_COLOR, LEVEL_RING, LEVEL_TEXT } from './levels'
 
 /** ความยาวสนามที่ใช้วาดฉากหัวด่าน (pt) — เท่ากันทุกด่าน */
 const SCENE_FIELD = 1600
@@ -201,7 +201,7 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
           {/* หน้าดาวแบบในเกม — ดาว ปุ่มด่าน ป้ายชื่อ ป้ายระดับ วางตามพิกัดเกม (PlanetLayer.tsx) */}
           <div className="shrink-0 mx-auto">
             <PlanetLayer a={a} lang={lang} open={open} onToggle={onToggle} scale={scale}
-              lit={st === 'open'} levelName={LEVEL_KEY[a.level] ? data.ui[LEVEL_KEY[a.level]] : null} />
+              lit={st === 'open'} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -211,6 +211,13 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
                 <img src={`/tierlist/el-${EL_IMG[a.element]}.png`} alt={a.element} className="w-5 h-5" />
               )}
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${STATUS[st][1]}`}>{STATUS[st][0]}</span>
+              {/* ระดับความยากของดาว (ไอคอนของเกม specialstage_difficulty_icon_<สี> + ง่าย/ปกติ/ยาก) */}
+              {LEVEL_COLOR[a.level] && LEVEL_KEY[a.level] && (
+                <span className={`flex items-center gap-1 rounded-md bg-black/60 h-6 pr-2 ring-1 ${LEVEL_RING[LEVEL_COLOR[a.level]]}`}>
+                  <GameIcon icon={{ atlas: 'specialui', frame: `specialstage_difficulty_icon_${LEVEL_COLOR[a.level]}.png` }} className="-ml-1.5 shrink-0" size={28} />
+                  <span className={`font-[family-name:var(--font-line)] text-[13px] leading-none ${LEVEL_TEXT[LEVEL_COLOR[a.level]]}`}>{tx(data.ui[LEVEL_KEY[a.level]], lang)}</span>
+                </span>
+              )}
             </div>
             <p className="mt-0.5 text-[11px] text-gray-500">{a.code}</p>
 

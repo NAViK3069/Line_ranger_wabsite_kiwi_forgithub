@@ -10,7 +10,7 @@
 //              ปุ่มปกติ specialstage_btn_normal + เลขม่วง specialstage_btn_normal_num_0N (หลักที่ 5–6 ของรหัส sp16|01)
 //              ด่านสุดท้าย specialstage_btn_final (ไม่มีเลข) · ดาวที่ยังไม่เปิด = ชุดสีเทา *_01
 //   ป้ายชื่อ   ml_specialstage_star_<sa>_txt_<ภาษา>.png กลางภาพที่ (115, 92) ของหน้า (ไม่ใช้ name_point)
-//   ระดับดาว   specialstage_difficulty_icon_<สี> + ข้อความ ง่าย/ปกติ/ยาก ใต้ชื่อ (special_area.difficulty)
+//   (ป้ายระดับ ง่าย/ปกติ/ยาก ของเกมอยู่ใต้ชื่อ — บนเว็บย้ายไปไว้คอลัมน์ข้อมูลทางขวา: page.tsx LevelBadge)
 //   ป้ายพิเศษ  res/<sa>/specialstage_badge_<sa>.png ที่ P + (30, −52) anchor กลางล่าง (มีบางดาว เช่น 100M)
 //   ธงอีเวนต์  specialstage_icon_event + ml_specialstage_icon_event_txt มุมซ้ายล่างที่ P + evt_flag_point (exps_evt_badge = 1)
 // ตรวจกับภาพหน้าจอเกมจริง (เหรียญทองยักษ์ / หอสมุดลึกลับ / ลูกบาศก์เวทมนตร์ / กะโหลกหินอมตะ):
@@ -19,46 +19,40 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { LERICO_ORIGIN } from '@/lib/staticApi'
-import type { TIcon, TText } from '@/lib/infinityTower'
+import type { TIcon } from '@/lib/infinityTower'
 import type { SpArea } from '@/lib/specialStage'
 import { renderSAMFrame } from '@/lib/animation/samRenderer'
 import { loadSam } from '../gear-options/tutorials/sam'
 import { GameIcon } from '../infinity-tower/atlas'
-import { LEVEL_COLOR } from './levels'
 
 /** pt ต่อพิกเซลของไฟล์ภาพ */
 const PX = 0.5
 /** หน้าของดาว (pt) — ตัดขอบบน/ล่างที่ว่างออก: แสดง y ตั้งแต่ BOTTOM ถึง TOP */
 export const PAGE_W = 224
-const TOP = 292, BOTTOM = 36
+const TOP = 292, BOTTOM = 62
 export const PAGE_H = TOP - BOTTOM
-/** ป้ายชื่อ / ป้ายระดับ (pt จากมุมซ้ายล่างของหน้า) */
+/** ป้ายชื่อ (pt จากมุมซ้ายล่างของหน้า) */
 const NAME_AT: [number, number] = [115, 92]
-const LEVEL_AT: [number, number] = [115, 55]
 const BTN = 102 * PX
 /** ขนาดภาพข้อความบนธง (px ของไฟล์ — special_stage_area_ui.plist) */
 const EVENT_TXT: Record<'th' | 'en', [number, number]> = { th: [58, 34], en: [54, 28] }
 
 const ui = (frame: string): TIcon => ({ atlas: 'specialui', frame })
 const ui16 = (frame: string): TIcon => ({ atlas: 'specialui16', frame })
-const LEVEL_RING: Record<string, string> = { gr: 'ring-emerald-400/70', yl: 'ring-amber-300/70', or: 'ring-orange-400/70', red: 'ring-rose-500/70' }
-const LEVEL_TEXT: Record<string, string> = { gr: 'text-emerald-300', yl: 'text-amber-200', or: 'text-orange-300', red: 'text-rose-300' }
 
 /** pt ของหน้า → px บนเว็บ (y กลับด้าน) */
 const at = (x: number, y: number, s: number) => ({ left: x * s, top: (TOP - y) * s })
 
-export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit, levelName }: {
+export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit }: {
   a: SpArea; lang: 'th' | 'en'; open: string | null; onToggle: (code: string) => void; scale?: number
   /** ดาวที่เปิดอยู่ตอนนี้ = ปุ่มม่วง · ไม่เปิด = ปุ่มเทา (แบบในเกม) */
   lit: boolean
-  levelName: TText | null
 }) {
   const s = scale
   const [px, py] = a.pagePt
   const [nameOk, setNameOk] = useState(true)
   const [badgeOk, setBadgeOk] = useState(true)
   const L = lang === 'th' ? 'th' : 'en'
-  const color = LEVEL_COLOR[a.level]
   const showFlag = a.eventBadge && a.open === 'PERIOD'
 
   return (
@@ -75,15 +69,6 @@ export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit, l
             className="max-w-none" />
         )}
       </span>
-
-      {/* ระดับความยากของดาว */}
-      {color && levelName && (
-        <span className={`absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1 rounded-md bg-black/70 pr-2 ring-1 ${LEVEL_RING[color]}`}
-          style={{ ...at(LEVEL_AT[0], LEVEL_AT[1], s), height: 18 * s }}>
-          <GameIcon icon={ui(`specialstage_difficulty_icon_${color}.png`)} className="-ml-1.5 shrink-0" size={22 * s} />
-          <span className={`font-[family-name:var(--font-line)] leading-none whitespace-nowrap ${LEVEL_TEXT[color]}`} style={{ fontSize: 10.5 * s }}>{levelName[lang] || levelName.en}</span>
-        </span>
-      )}
 
       {/* ป้ายพิเศษของดาว (บางดาว) */}
       {badgeOk && (

@@ -36,6 +36,8 @@ export const PAGE_H = TOP - BOTTOM
 const NAME_AT: [number, number] = [115, 92]
 const LEVEL_AT: [number, number] = [115, 55]
 const BTN = 102 * PX
+/** ขนาดภาพข้อความบนธง (px ของไฟล์ — special_stage_area_ui.plist) */
+const EVENT_TXT: Record<'th' | 'en', [number, number]> = { th: [58, 34], en: [54, 28] }
 
 const ui = (frame: string): TIcon => ({ atlas: 'specialui', frame })
 const ui16 = (frame: string): TIcon => ({ atlas: 'specialui16', frame })
@@ -99,8 +101,11 @@ export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit, l
         // anchor มุมซ้ายล่างของธง (ภาพเกม เหรียญทองยักษ์: จุด (−54, −67) → กลางธงอยู่ (−29, −37))
         <span className="absolute -translate-y-full pointer-events-none" style={{ ...at(px + a.flagPt[0], py + a.flagPt[1], s), width: 102 * PX * s, height: 90 * PX * s }}>
           <GameIcon icon={ui('specialstage_icon_event.png')} className="absolute inset-0 w-full h-full" />
-          <GameIcon icon={ui(`ml_specialstage_icon_event_txt_${L}.png`)}
-            className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 -rotate-12" size={58 * PX * s} />
+          {/* ข้อความ = ลูกของธง กลางภาพที่ (25, 30) pt จากมุมซ้ายล่างของธง ไม่หมุน (ภาพเอียงมาเอง) — libgame 0x1767a58 */}
+          <span className="absolute -translate-x-1/2 -translate-y-1/2"
+            style={{ left: 25 * s, top: (45 - 30) * s, width: EVENT_TXT[L][0] * PX * s, height: EVENT_TXT[L][1] * PX * s }}>
+            <GameIcon icon={ui(`ml_specialstage_icon_event_txt_${L}.png`)} className="absolute inset-0 w-full h-full" />
+          </span>
         </span>
       )}
 

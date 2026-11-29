@@ -302,18 +302,19 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
             <Chip label={T('เลเวลผู้เล่นขั้นต่ำ', 'Min player level')}><span className="pl-1.5 text-[11px] text-gray-300">Lv.</span>{s.minLevel}+</Chip>
           </span>
         </span>
-        <div className="relative flex flex-1 items-end gap-3 px-3 py-3 sm:px-4 sm:py-4">
+        {/* ระดับความยาก — มุมซ้ายบนของฉาก (แบบหน้าต่างเข้าด่านของเกม) */}
+        {tier && color && (
+          <p className="absolute left-2 top-2 sm:left-4 sm:top-3 z-10 inline-flex w-max items-center gap-2 rounded-md border border-violet-300/50 bg-black/60 px-2.5 py-1 text-[12.5px]" title={`difficulty ${s.difficulty}`}>
+            <span className="text-violet-200">{T('ระดับความยาก', 'Difficulty')}</span>
+            <span className="font-semibold text-amber-300">{tx(data.ui[tier.key], lang)}</span>
+            {/* ขีดความยาก 6 ช่อง เต็มตามระดับ (ในเกมขีดทึบสีตามระดับ) */}
+            <span className="flex gap-[3px]" aria-label={`${bars}/6`}>
+              {Array.from({ length: 6 }, (_, i) => <span key={i} className={`w-[6px] h-[14px] rounded-[1px] ${i < bars ? BAR[color] : 'bg-white/10'}`} />)}
+            </span>
+          </p>
+        )}
+        <div className="relative flex flex-1 items-end gap-3 px-3 pt-11 pb-3 sm:px-4 sm:pt-12 sm:pb-4">
           <div className="min-w-0 flex-1 self-stretch flex flex-col sm:justify-end">
-            {tier && color && (
-              <p className="mb-1.5 inline-flex w-max items-center gap-2 rounded-md border border-violet-300/50 bg-black/60 px-2.5 py-1 text-[12.5px]" title={`difficulty ${s.difficulty}`}>
-                <span className="text-violet-200">{T('ระดับความยาก', 'Difficulty')}</span>
-                <span className="font-semibold text-amber-300">{tx(data.ui[tier.key], lang)}</span>
-                {/* ขีดความยาก 6 ช่อง เต็มตามระดับ (ในเกมขีดทึบสีตามระดับ) */}
-                <span className="flex gap-[3px]" aria-label={`${bars}/6`}>
-                  {Array.from({ length: 6 }, (_, i) => <span key={i} className={`w-[6px] h-[14px] rounded-[1px] ${i < bars ? BAR[color] : 'bg-white/10'}`} />)}
-                </span>
-              </p>
-            )}
             <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60">{tx(a.name, lang)} · {s.code}</p>
             <p className="font-[family-name:var(--font-line)] text-[22px] sm:text-[26px] leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
               {tx(s.name, lang)}
@@ -365,18 +366,22 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
         {/* ป้อมกลางสนามของด่าน — มินิแมพแบบหน้าต่างเข้าด่านของเกม (ข้อมูลบันทึกจากภาพเกม: towers.ts) */}
         <section>
           {STAGE_TOWERS[s.code]?.length ? (
-            <button onClick={() => setTowerList(v => !v)} aria-expanded={towerList}
-              className="mb-2 flex items-center gap-1 text-[12px] font-semibold uppercase tracking-wider text-gray-300 hover:text-white">
-              {T('ป้อมในด่าน', 'Towers in this stage')}
-              <span className={`material-icons-round text-[20px] transition-transform ${towerList ? 'rotate-90' : ''}`}>chevron_right</span>
-            </button>
+            <>
+              {/* มือถือ: กดหัวข้อเพื่อกางรายชื่อป้อม · คอม: แสดงเลย ไม่มีปุ่ม */}
+              <button onClick={() => setTowerList(v => !v)} aria-expanded={towerList}
+                className="sm:hidden mb-2 flex items-center gap-1 text-[12px] font-semibold uppercase tracking-wider text-gray-300 hover:text-white">
+                {T('ป้อมในด่าน', 'Towers in this stage')}
+                <span className={`material-icons-round text-[20px] transition-transform ${towerList ? 'rotate-90' : ''}`}>chevron_right</span>
+              </button>
+              <div className="hidden sm:block"><H>{T('ป้อมในด่าน', 'Towers in this stage')}</H></div>
+            </>
           ) : (
             <H>{T('ป้อมในด่าน', 'Towers in this stage')}</H>
           )}
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
             <MiniMap towers={STAGE_TOWERS[s.code] ?? null} distance={s.distance ?? 1} className="w-full max-w-[440px] sm:max-w-[320px] shrink-0" />
-            {STAGE_TOWERS[s.code]?.length ? (towerList && (
-              <ol className="flex flex-wrap gap-1.5 text-[12.5px]">
+            {STAGE_TOWERS[s.code]?.length ? (
+              <ol className={`${towerList ? 'flex' : 'hidden'} sm:flex flex-wrap gap-1.5 text-[12.5px]`}>
                 {[...STAGE_TOWERS[s.code]].sort((x, y) => x.loc - y.loc).map((t, i) => (
                   <li key={i} className="flex items-center gap-1 rounded-full bg-white/[0.06] pl-1.5 pr-2.5 h-7 ring-1 ring-white/10">
                     <GameIcon icon={{ atlas: 'specialentry', frame: `specialstage_minimap_icon_0${MINIMAP_ICON[t.type]}.png` }} size={14} />
@@ -386,7 +391,7 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
                   </li>
                 ))}
               </ol>
-            )) : (
+            ) : (
               <p className="text-[12.5px] text-gray-400">{STAGE_TOWERS[s.code] ? T('ด่านนี้ไม่มีป้อมกลางสนาม', 'This stage has no middle towers') : T('ยังไม่มีข้อมูลป้อมของด่านนี้', 'No tower data for this stage yet')}</p>
             )}
           </div>

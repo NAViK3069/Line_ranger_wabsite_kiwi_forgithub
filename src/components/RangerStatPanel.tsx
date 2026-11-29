@@ -2094,12 +2094,7 @@ function IconWithTooltip({
                     <div>{tStat('Recovery')} &nbsp;→ {skillTiming.recovery.seconds}{tStat('s')}</div>
                   )}
                   {castleBuff != null && (
-                    <div>{tStat('Castle Buff Time')} → {castleBuff}{tStat('s')}</div>
-                  )}
-                  {skillTiming.cast && skillTiming.recovery && (
-                    <div className="border-t border-orange-300/30 pt-0.5 mt-0.5">
-                      {tStat('Total')} &nbsp;&nbsp;&nbsp;&nbsp;→ {(skillTiming.cast.seconds + skillTiming.recovery.seconds + (castleBuff ?? 0)).toFixed(2)}{tStat('s')}
-                    </div>
+                    <div className="border-t border-orange-300/30 pt-0.5 mt-0.5">{tStat('Castle Buff Time')} → {castleBuff}{tStat('s')}</div>
                   )}
                 </div>
               )}

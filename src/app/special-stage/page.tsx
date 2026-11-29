@@ -22,6 +22,7 @@ import { GameIcon } from '../infinity-tower/atlas'
 import TowerEnemyPopup from '../infinity-tower/TowerEnemyPopup'
 import { EnemySkeleton, SamLoop } from '../infinity-tower/TowerLoading'
 import SiteHeader from '@/components/SiteHeader'
+import TowerGuide from './TowerGuide'
 import { Chip, EnemyList, fmt, H, RewardGrid, RewardList, triggerText, TRIGGER_TONE, tx, type L, type Tfn } from '../main-stage/StageParts'
 
 // canvas → ฝั่ง browser เท่านั้น
@@ -154,6 +155,9 @@ export default function SpecialStagePage() {
         {failed && <p className="mt-10 text-center text-rose-300">{T('โหลดข้อมูลสเตจพิเศษไม่ได้', 'Could not load the special stages')}</p>}
         {!data && !failed && <p className="mt-10 text-center text-gray-400">{T('กำลังโหลด…', 'Loading…')}</p>}
         {data && areas.length === 0 && <p className="mt-10 text-center text-gray-400">{T('ไม่มีดาวในหมวดนี้', 'No planets here')}</p>}
+
+        {/* ป้อมกลางสนาม 3 แบบ (special_structure) — กางดูได้ */}
+        {data && <TowerGuide data={data} lang={lang} T={T} />}
 
         {data && (
           <ol className="space-y-3 sm:space-y-4">

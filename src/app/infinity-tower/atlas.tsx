@@ -43,6 +43,8 @@ const ATLAS: Record<AtlasKey, string> = {
   //   .16 = เลขด่านสีม่วง/เทา (specialstage_btn_normal_num_0N / normal01_num_0N)
   specialui: lericoProxy(`${LERICO_ORIGIN}/res/special_area_ui/special_stage_area_ui`),
   specialui16: lericoProxy(`${LERICO_ORIGIN}/res/special_area_ui/special_stage_area_ui.16`),
+  // หน้าต่างเข้าด่านพิเศษ (hd/special): ไอคอนป้อมบนมินิแมพ specialstage_minimap_icon_01–03 · กรอบรางวัล
+  specialentry: localResUrl('hd/special/special_stage_entry_ui'),
 }
 
 interface Loaded { img: HTMLImageElement; pieces: Map<string, Piece> }

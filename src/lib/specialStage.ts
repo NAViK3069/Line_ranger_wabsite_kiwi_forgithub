@@ -80,8 +80,29 @@ export interface SpArea {
   level: number
   stages: SpStage[]
 }
+/**
+ * ป้อมกลางสนามของสเตจพิเศษ (special_structure: sc<ชนิด><ระดับ>) — ยึดได้ทั้งสองฝ่าย
+ * ด่านไหนมีป้อมอะไร ระดับไหน วางตรงไหน = เซิร์ฟเวอร์เกมส่งมาตอนเปิดด่าน (structureList) ไม่อยู่ในไฟล์เกม
+ * ภาพ: res/special_middle_tower/twm0<ชนิด>-body.sam (libgame 0x74bb68: ชนิด 1–3 → twm01–03)
+ */
+export interface SpTowerLevel {
+  lv: number; code: string
+  atk: number; hp: number
+  /** ระยะเวลาระหว่างโจมตี (เฟรม 30 fps) */
+  atkDelay: number
+  range: [number, number]
+  def: number; mdef: number
+}
+export interface SpTower {
+  /** twr_tp: 1 ธนู · 2 น้ำ · 3 แร่ */
+  type: number
+  /** atk_tp: 0 ไม่โจมตี · 1 กายภาพ · 2 เวท */
+  atkType: number
+  levels: SpTowerLevel[]
+}
 export interface SpecialStageIndex {
   areas: SpArea[]
+  towers: SpTower[]
   items: Record<string, TItem>
   ui: Record<string, TText>
 }
@@ -207,7 +228,28 @@ export function specialStageIndex(): SpecialStageIndex {
   for (const k of ['SPECIAL_AREA_DIFF_TEXT_EASY', 'SPECIAL_AREA_DIFF_TEXT_NORMAL', 'SPECIAL_AREA_DIFF_TEXT_HARD',
     'SPECIAL_AREA_DIFF_TEXT_SUPERHARD', 'ADDITIONAL_ADMISSION'])
     ui[k] = pick(stageTx, k)
-  return { areas, items, ui }
+  // ── ป้อมกลางสนาม ──
+  const byType = new Map<number, SpTower>()
+  for (const r of gameTable('special_structure')) {
+    const code = str(r.structure_cd), m = code.match(/^sc(\d)(\d+)$/)
+    const type = num(r.twr_tp) ?? (m ? Number(m[1]) : 0)
+    if (!type) continue
+    if (!byType.has(type)) byType.set(type, { type, atkType: num(r.atk_tp) ?? 0, levels: [] })
+    byType.get(type)!.levels.push({
+      lv: m ? Number(m[2]) : 0, code,
+      atk: num(r.atk) ?? 0, hp: num(r.hp) ?? 0, atkDelay: num(r.atk_delay) ?? 0,
+      range: [num(r.min_atk_range) ?? 0, num(r.max_atk_range) ?? 0],
+      def: num(r.def) ?? 0, mdef: num(r.spcl_def) ?? 0,
+    })
+  }
+  const towers = [...byType.values()].sort((a, b) => a.type - b.type)
+  for (const t of towers) t.levels.sort((a, b) => a.lv - b.lv)
+
+  const prop = texts('PROPERTIES')
+  for (const k of ['MIDDLETOWER_MESSAGE_TUTORIAL_CONQUEST', 'SPECIAL_LOSE_POPUP_DESC',
+    'MIDDLETOWER_MESSAGE_CONQUERED_BY_ALLY', 'MIDDLETOWER_MESSAGE_CONQUERED_BY_ENEMY'])
+    ui[k] = pick(prop, k)
+  return { areas, items, towers, ui }
 }
 
 /** ศัตรูของด่านพิเศษ แบ่งตามช่วง · ไม่มีด่านนี้ = null */

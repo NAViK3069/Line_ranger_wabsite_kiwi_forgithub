@@ -97,6 +97,10 @@ button,
   .card-glass {
     @apply bg-[#1a0d2e]/[0.72] backdrop-blur-md border border-white/10 rounded-2xl;
   }
+  /* ป๊อปอัปรายละเอียด (เรนเจอร์ / เกียร์ / ศัตรู) — โปร่งแบบกระจกเดิม แค่ทึบขึ้นนิดเดียว (มีพื้นดำ 70% ของป๊อปอัปรองอยู่แล้ว) */
+  .card-glass.lr-detail-zone {
+    @apply bg-[#1a0d2e]/[0.22];
+  }
 
   /* Shimmer effect สำหรับ loading */
   .shimmer {

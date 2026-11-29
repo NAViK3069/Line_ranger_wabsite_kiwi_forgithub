@@ -294,8 +294,8 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
         <StageScene bg={s.bg} field={SCENE_FIELD} seed={s.bg} />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/25 to-transparent" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/60 to-transparent" />
-        {/* มือถือ: หัวใจ / เข้าได้ / เลเวล ซ้อนกันมุมขวาบน · คอม: หัวใจมุมซ้ายบน (เข้าได้/เลเวลอยู่แถวล่าง) */}
-        <span className="absolute right-2 top-2 sm:right-auto sm:left-4 sm:top-3 z-10 flex flex-col items-end gap-1.5">
+        {/* มือถือ: หัวใจ / เข้าได้ / เลเวล ซ้อนกันมุมขวาบน · คอม: หัวใจมุมขวาบน (มุมซ้ายเป็นแถวระดับความยาก · เข้าได้/เลเวลอยู่แถวล่าง) */}
+        <span className="absolute right-2 top-2 sm:right-3 sm:top-3 z-10 flex flex-col items-end gap-1.5">
           <Chip icon={IC.heart} label={T('ใช้หัวใจ', 'Hearts')}>×{s.needHeart}</Chip>
           <span className="sm:hidden contents">
             <Chip label={T('เข้าได้ต่อวัน', 'Entries per day')}><span className="pl-1.5 text-[11px] text-gray-300">{T('เข้าได้', 'Entries')}</span>{s.entries}{T(' ครั้ง/วัน', '/day')}</Chip>
@@ -340,6 +340,20 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
               )}
             </div>
           </div>
+          {/* คอม: รางวัลลอยอยู่บนฉากข้างป้อม (แบบหน้าด่านหลัก) — มือถืออยู่ข้างล่างตามเดิม */}
+          <div className="hidden lg:flex shrink-0 items-stretch gap-2">
+            {s.first.length > 0 && (
+              <div className={`relative ${s.first.length > 2 ? 'w-[340px]' : 'w-[230px]'} overflow-hidden rounded-xl bg-gradient-to-br from-amber-500/30 via-black/55 to-black/60 p-2.5 ring-1 ring-amber-300/40 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.45)]`}>
+                <span className="pointer-events-none absolute -left-6 -top-8 h-20 w-24 rounded-full bg-amber-400/30 blur-2xl" />
+                <H icon={IC.trophy}>{T('รางวัลเคลียร์ครั้งแรก', 'First clear reward')}</H>
+                <RewardList list={s.first} data={data} lang={lang} cols={s.first.length > 2 ? 2 : 1} />
+              </div>
+            )}
+            <div className="w-[200px] rounded-xl bg-black/55 p-2.5 ring-1 ring-white/15 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+              <H>{T('รางวัลเคลียร์ด่าน', 'Clear reward')}</H>
+              <ClearReward s={s} T={T} />
+            </div>
+          </div>
           {s.tower && (
             <SamLoop key={s.tower} base={`${s.tower}/${s.tower}-body`} clip="normal_idle"
               className="shrink-0 -mb-1 -mr-1 sm:-mr-2 w-[92px] h-[86px] sm:w-[130px] sm:h-[118px] drop-shadow-[0_4px_8px_rgba(0,0,0,0.55)]" />
@@ -381,21 +395,17 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
         {/* รางวัล */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {s.first.length > 0 && (
-            <section className="relative overflow-hidden rounded-xl border border-amber-300/25 bg-gradient-to-br from-amber-400/[0.14] via-amber-400/[0.04] to-transparent p-3">
+            <section className="lg:hidden relative overflow-hidden rounded-xl border border-amber-300/25 bg-gradient-to-br from-amber-400/[0.14] via-amber-400/[0.04] to-transparent p-3">
               <H icon={IC.trophy}>{T('รางวัลเคลียร์ครั้งแรก', 'First clear reward')}</H>
               <RewardList list={s.first} data={data} lang={lang} cols={s.first.length > 3 ? 2 : 1} />
             </section>
           )}
-          <section className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+          <section className="lg:hidden rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <H>{T('รางวัลเคลียร์ด่าน', 'Clear reward')}</H>
-            <ul className="space-y-1.5 text-[13px]">
-              <li className="flex items-center gap-2"><GameIcon icon={IC.coin} size={26} className="mx-[3px]" /><span className="flex-1 text-gray-300">{T('เหรียญ', 'Coin')}</span><span className="font-semibold text-white">{fmt(s.reward.coin)}</span></li>
-              <li className="flex items-center gap-2"><GameIcon icon={IC.exp} size={26} className="mx-[3px]" /><span className="flex-1 text-gray-300">EXP</span><span className="font-semibold text-white">{fmt(s.reward.exp)}</span></li>
-              <li className="flex items-center gap-2"><span className="w-8 text-center text-[10px] font-bold text-gray-400">UNIT</span><span className="flex-1 text-gray-300">{T('EXP เรนเจอร์', 'Ranger EXP')}</span><span className="font-semibold text-white">{fmt(s.reward.unitExp)}</span></li>
-            </ul>
+            <ClearReward s={s} T={T} />
           </section>
           {s.drops.length > 0 && (
-            <section className="rounded-xl border border-white/10 bg-white/[0.03] p-3 md:col-span-2">
+            <section className="rounded-xl border border-white/10 bg-white/[0.03] p-3 md:col-span-2 lg:col-span-2">
               <H>{T('ของที่อาจได้รับ', 'Possible drops')}</H>
               <RewardGrid list={s.drops} data={data} lang={lang} />
             </section>
@@ -428,3 +438,12 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
   )
 }
 
+function ClearReward({ s, T }: { s: SpStage; T: Tfn }) {
+  return (
+    <ul className="relative space-y-1.5 text-[13px]">
+      <li className="flex items-center gap-2"><GameIcon icon={IC.coin} size={26} className="mx-[3px]" /><span className="flex-1 text-gray-300">{T('เหรียญ', 'Coin')}</span><span className="font-semibold text-white">{fmt(s.reward.coin)}</span></li>
+      <li className="flex items-center gap-2"><GameIcon icon={IC.exp} size={26} className="mx-[3px]" /><span className="flex-1 text-gray-300">EXP</span><span className="font-semibold text-white">{fmt(s.reward.exp)}</span></li>
+      <li className="flex items-center gap-2"><span className="w-8 text-center text-[10px] font-bold text-gray-400">UNIT</span><span className="flex-1 text-gray-300">{T('EXP เรนเจอร์', 'Ranger EXP')}</span><span className="font-semibold text-white">{fmt(s.reward.unitExp)}</span></li>
+    </ul>
+  )
+}

@@ -8,7 +8,7 @@
 //   special_stage       ด่าน 6 ด่านต่อดาว: หัวใจ, จำนวนครั้งที่เข้าได้ (admissionRestrictionCount), เลเวลขั้นต่ำ,
 //                       ความยาก (difficulty: 1–6 แบบเก่า · 2 หลัก = ระดับ×10 + ดาว), ระยะสนาม, ป้อมศัตรู + HP,
 //                       ฉาก (bgRsourceId), ตำแหน่งปุ่มรอบดาว (buttonPointX/Y), รางวัลเคลียร์ครั้งแรก 8 ช่อง
-//   special_stage_reward  ของที่อาจได้รับ (ไม่มีจำนวนในตาราง)
+//   special_stage_reward  ของที่อาจได้รับ (เหรียญ/หัวใจ: rewardCode = จำนวน · ของอื่นไม่มีจำนวน)
 //   special_stage_ai / special_stage_productline  ศัตรูตามช่วง (โครงเดียวกับ Main Stage — mainStage.stageWaves)
 // ข้อความ = lang_area SPECIAL_AREA (<sa>_nm) / SPECIAL_STAGE (<sp>_nm_nl, SPECIAL_AREA_DIFF_TEXT_*)
 // รูป: res/<sa>/sp_planet_<sa>.sam (ดาว) · res/<sa>/ml_specialstage_star_<sa>_txt_<ภาษา>.png (ป้ายชื่อ)
@@ -107,6 +107,9 @@ export interface SpecialStageIndex {
   ui: Record<string, TText>
 }
 
+/** ชนิดรางวัลที่ rewardCode คือจำนวน ไม่ใช่รหัสของ */
+const AMOUNT_CODE = new Set(['COIN', 'HEART'])
+
 const hhmm = (v: string) => (/^\d{6}$/.test(v) ? `${v.slice(0, 2)}:${v.slice(2, 4)}` : v)
 
 export function specialStageIndex(): SpecialStageIndex {
@@ -201,7 +204,11 @@ export function specialStageIndex(): SpecialStageIndex {
           const drops = (dropsOf.get(sc) ?? [])
             .sort((x, y) => (num(x.sequence) ?? 0) - (num(y.sequence) ?? 0))
             .filter(r => str(r.rewardType) && str(r.rewardCode))
-            .map(r => reward(str(r.rewardType), str(r.rewardCode), 1))
+            // เหรียญ / หัวใจ: rewardCode = จำนวน (เช่น COIN 100000000) — ของอื่น rewardCode = รหัสของ
+            .map(r => {
+              const t = str(r.rewardType), cd = str(r.rewardCode)
+              return AMOUNT_CODE.has(t) && /^\d+$/.test(cd) ? reward(t, t.toLowerCase(), Number(cd)) : reward(t, cd, 1)
+            })
           const ai = aiOf.get(sc) ?? []
           const d = num(s.difficulty) ?? 0
           return {

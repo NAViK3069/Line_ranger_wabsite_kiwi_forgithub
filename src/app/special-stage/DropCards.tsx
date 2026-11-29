@@ -31,8 +31,9 @@ function Stars({ s }: { s: NonNullable<TItem['stars']> }) {
 }
 
 export default function DropCards({ list, items, lang }: { list: TReward[]; items: Record<string, TItem>; lang: L }) {
+  // มือถือ 4 ต่อแถว (2×4) · คอม 8 ต่อแถว (1×8)
   return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] sm:grid-cols-[repeat(auto-fill,96px)] gap-1.5 sm:gap-2">
+    <ul className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 sm:gap-2 sm:max-w-[848px]">
       {list.map((r, i) => {
         const it = items[r.item]
         const name = tx(it?.name, lang)
@@ -47,7 +48,7 @@ export default function DropCards({ list, items, lang }: { list: TReward[]; item
                 : <span className="material-icons-round text-[28px] text-gray-400">inventory_2</span>}
             </span>
             {/* ดาว / จำนวน — ล่างของกรอบ */}
-            <span className="absolute inset-x-1 bottom-[9%] flex justify-center">
+            <span className="absolute inset-x-1 bottom-[15%] flex justify-center">
               {r.amount > 1
                 // เหรียญ / ขนนก: ตัวเลขใหญ่ไม่มีคอมมาแบบในเกม — ย่อขนาดตามจำนวนหลัก ไม่ให้ล้นกรอบ
                 ? <span className="font-[family-name:var(--font-line)] leading-none text-amber-100 [text-shadow:0_0_2px_#4a2a00,0_1px_2px_#000,0_0_1px_#000]"

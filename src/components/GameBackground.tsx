@@ -75,6 +75,8 @@ export default function GameBackground() {
           style={{ width: BG_W * k, height: BG_H * k }} />
       )}
       <canvas ref={cv} className="absolute inset-0 block h-full w-full" />
+      {/* หรี่ลงนิดหน่อย ให้เนื้อหาเด่นกว่าฉาก */}
+      <div className="absolute inset-0 bg-black/30" />
     </div>
   )
 }

@@ -32,10 +32,17 @@ export type TIcon = { atlas: AtlasKey; frame: string } | { url: string }
 /** atlas ที่หน้าใช้ — client แปลงเป็น URL เอง (lerico ผ่าน Worker / ของเราใน /gameres) */
 export type AtlasKey = 'main' | 'main16' | 'mission' | 'ui' | 'popup' | 'minigacha' | 'endlesspopup'
   | 'area' | 'area2' | 'area3' | 'areahard' | 'entry' | 'entryico' | 'battleicon' | 'commonui' | 'treasure' | 'treasure16'
-  | 'specialui' | 'specialui16' | 'specialentry'
+  | 'specialui' | 'specialui16' | 'specialentry' | 'starlayer'
 
 /** ไอเทมรางวัล (เก็บครั้งเดียวใน TowerIndex.items — key = "<rewardType>:<code>") */
-export interface TItem { type: string; code: string; name: TText; icon: TIcon | null }
+export interface TItem {
+  type: string; code: string; name: TText; icon: TIcon | null
+  /**
+   * ดาวใต้ไอคอนแบบในเกม (hd/common/star_layer com_level0<set>_star..) — set 1 ทอง · 2 ฟ้า · 4 ชมพู
+   * n = จำนวนดาว (≥ 6 = ภาพดาวมีปีก com_level0<set>_star0<n>)
+   */
+  stars?: { set: 1 | 2 | 4; n: number }
+}
 export interface TReward { item: string; amount: number }
 /** ภารกิจ: ข้อความ/ไอคอนอยู่ที่ TowerIndex.missions[code] · value แทน %d */
 export interface TMission { no: number; code: string; value: number | null; reward: TReward }

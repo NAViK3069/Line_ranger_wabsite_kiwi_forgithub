@@ -235,6 +235,21 @@ export function specialStageIndex(): SpecialStageIndex {
   for (const k of ['SPECIAL_AREA_DIFF_TEXT_EASY', 'SPECIAL_AREA_DIFF_TEXT_NORMAL', 'SPECIAL_AREA_DIFF_TEXT_HARD',
     'SPECIAL_AREA_DIFF_TEXT_SUPERHARD', 'ADDITIONAL_ADMISSION'])
     ui[k] = pick(stageTx, k)
+  // ── ดาวใต้ไอคอนของ (แบบการ์ดรางวัลในหน้าต่างเข้าด่าน) ──
+  //   วัสดุวิวัฒนาการ/ไอเทม = ดาวฟ้า × game_item.grade · เรนเจอร์ = ทอง/ฟ้า (ปลดร่าง)/ชมพู (ไฮเปอร์) ตาม unit.grade
+  const itemGrade = new Map(gameTable('game_item').map(r => [str(r.itemCode), num(r.grade) ?? 0]))
+  const unitRow = new Map(gameTable('unit').map(r => [str(r.unitCode), r]))
+  for (const it of Object.values(items)) {
+    if (it.type === 'UNIT') {
+      const u = unitRow.get(it.code)
+      const g = num(u?.grade) ?? 0
+      if (g > 0) it.stars = { set: num(u?.isHyperUnit) === 1 ? 4 : num(u?.isTranscendentUnit) === 1 ? 2 : 1, n: g }
+    } else {
+      const g = itemGrade.get(it.code) ?? 0
+      if (g > 0) it.stars = { set: 2, n: g }
+    }
+  }
+
   // ── ป้อมกลางสนาม ──
   const byType = new Map<number, SpTower>()
   for (const r of gameTable('special_structure')) {

@@ -22,6 +22,7 @@ import { GameIcon } from '../infinity-tower/atlas'
 import TowerEnemyPopup from '../infinity-tower/TowerEnemyPopup'
 import { EnemySkeleton, SamLoop } from '../infinity-tower/TowerLoading'
 import SiteHeader from '@/components/SiteHeader'
+import DropCards from './DropCards'
 import TowerGuide, { NAME as TOWER_NAME } from './TowerGuide'
 import { STAGE_TOWERS } from './towers'
 import { Chip, EnemyList, fmt, H, RewardGrid, RewardList, triggerText, TRIGGER_TONE, tx, type L, type Tfn } from '../main-stage/StageParts'
@@ -414,7 +415,7 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
           {s.drops.length > 0 && (
             <section className="rounded-xl border border-white/10 bg-white/[0.03] p-3 md:col-span-2 lg:col-span-2">
               <H>{T('ของที่อาจได้รับ', 'Possible drops')}</H>
-              <RewardGrid list={s.drops} data={data} lang={lang} />
+              <DropCards list={s.drops} items={data.items} lang={lang} />
             </section>
           )}
         </div>

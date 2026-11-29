@@ -45,6 +45,8 @@ const ATLAS: Record<AtlasKey, string> = {
   specialui16: lericoProxy(`${LERICO_ORIGIN}/res/special_area_ui/special_stage_area_ui.16`),
   // หน้าต่างเข้าด่านพิเศษ (hd/special): ไอคอนป้อมบนมินิแมพ specialstage_minimap_icon_01–03 · กรอบรางวัล
   specialentry: localResUrl('hd/special/special_stage_entry_ui'),
+  // ดาวเกรดใต้ไอคอนของ: com_level01 ทอง · 02 ฟ้า · 04 ชมพู (star01 = ดวงเดียว · star06–09 = มีปีก)
+  starlayer: localResUrl('hd/common/star_layer'),
 }
 
 interface Loaded { img: HTMLImageElement; pieces: Map<string, Piece> }

@@ -322,7 +322,7 @@ export default function GachaGearRollPage() {
       )}
 
       <SiteHeader backHref="/gacha-gear" backLabel={tStat('Select banner')} icon="/home-icons/gacha-gear.webp" title={poolName || 'Gacha'} heading={false} />
-      <main className="min-h-screen pb-12 relative overflow-x-hidden" style={{ background: 'var(--color-dark)' }}>
+      <main className="min-h-screen pb-12 relative overflow-x-hidden">
         {/* Background decorative blobs */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl" />

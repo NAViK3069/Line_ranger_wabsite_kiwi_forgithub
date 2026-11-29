@@ -140,9 +140,6 @@ export default function SpecialStagePage() {
 
   return (
     <div className="relative min-h-screen pb-10">
-      {/* พื้นอวกาศของหน้าสเตจพิเศษในเกม (special_area_ui/specialstage_common_bg.png) */}
-      <div aria-hidden className="fixed inset-0 -z-10 bg-[#0d0618] bg-cover bg-center"
-        style={{ backgroundImage: `url(${LERICO_ORIGIN}/res/special_area_ui/specialstage_common_bg.png)` }} />
       <SiteHeader icon="/home-icons/mission-special-stage.webp" title="Special Stage">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 pb-2.5 overflow-x-auto">
           <div role="tablist" aria-label={T('ตัวกรอง', 'Filter')} className="flex w-max items-center gap-1 rounded-2xl bg-black/35 p-1 ring-1 ring-white/10">

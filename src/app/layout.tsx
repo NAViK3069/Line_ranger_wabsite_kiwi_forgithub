@@ -12,6 +12,7 @@ import { SoundProvider } from '@/contexts/SoundContext'
 import { SITE_URL } from '@/lib/site'
 import UiClickSound from '@/components/UiClickSound'
 import { WORKER_URL } from '@/lib/staticApi'
+import GameBackground from '@/components/GameBackground'
 
 /**
  * Content-Security-Policy แบบ <meta> (GitHub Pages ตั้ง header เองไม่ได้)
@@ -135,6 +136,8 @@ export default function RootLayout({
         <LanguageProvider>
             <SoundProvider>
               <UiClickSound />
+              {/* พื้นหลังทั้งเว็บ = หน้าสเตจพิเศษของเกม (ภาพอวกาศ + อนิเมชัน sp_bg_1–3) */}
+              <GameBackground />
               {/* หน้าโหลดกลาง (Sally) — เปิดเว็บ / เปลี่ยนหน้า / หน้าที่ยังรอข้อมูล (usePageLoading)
                   พับเก็บไว้ก่อน: เปิดที่ GLOBAL_LOADER_ENABLED ใน src/lib/loaderFlag.ts */}
               {GLOBAL_LOADER_ENABLED && <GlobalLoader />}

@@ -360,7 +360,7 @@ function ResBrowser() {
   }
   if (!isPro) {
     return (
-      <div className="max-w-md mx-auto rounded-xl border border-white/10 bg-white/5 px-6 py-10 text-center">
+      <div className="max-w-md mx-auto rounded-xl border border-white/10 bg-[#1a0d2e]/[0.72] backdrop-blur-md px-6 py-10 text-center">
         <span className="material-icons-round text-4xl text-yellow-300">lock</span>
         <p className="text-white font-bold mt-3">{tStat('Pro / Beta only')}</p>
         <p className="text-gray-400 text-sm mt-1">{tStat('This page needs an active Pro or Beta code.')}</p>
@@ -472,7 +472,7 @@ function ResBrowser() {
       </div>
 
       {/* ── ตารางรายการ ── */}
-      <div className="rounded-xl border border-white/10 overflow-hidden">
+      <div className="rounded-xl border border-white/10 overflow-hidden bg-[#1a0d2e]/[0.72] backdrop-blur-md">
         {/* โฟลเดอร์ไหนมีไฟล์ .sam ครบชุด →
             จอกว้าง: ฝังตัวเล่นไว้ตรงนี้เลย / จอแคบ: เป็นแถบกดเปิดป๊อปอัพเหมือนเดิม
             (ฝังบนมือถือแล้วตัวเล่นจะกินจอจนเลื่อนดูรายการไฟล์ไม่ไหว) */}

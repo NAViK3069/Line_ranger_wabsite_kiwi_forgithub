@@ -54,8 +54,8 @@ export default function DropCards({ list, items, lang }: { list: TReward[]; item
                 ? <span className="font-[family-name:var(--font-line)] leading-none text-amber-100 [text-shadow:0_0_2px_#4a2a00,0_1px_2px_#000,0_0_1px_#000]"
                     style={{ fontSize: String(r.amount).length > 8 ? 11 : String(r.amount).length > 6 ? 13 : 15 }}>{r.amount}</span>
                 : it?.stars ? <Stars s={it.stars} />
-                // กล่อง/ของที่ไม่มีเกรด: ชื่อของแทนดาว
-                : <span className="line-clamp-2 text-center text-[10px] sm:text-[10.5px] font-semibold leading-[1.15] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">{name}</span>}
+                // กล่อง/ของที่ไม่มีเกรด: ชื่อของแทนดาว (ต่ำกว่าแถวดาวนิดหน่อย)
+                : <span className="translate-y-[5px] line-clamp-2 text-center text-[10px] sm:text-[10.5px] font-semibold leading-[1.15] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">{name}</span>}
             </span>
           </li>
         )

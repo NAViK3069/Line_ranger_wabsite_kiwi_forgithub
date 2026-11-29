@@ -303,8 +303,10 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
           </span>
         </span>
         {/* ระดับความยาก — มุมซ้ายบนของฉาก (แบบหน้าต่างเข้าด่านของเกม) */}
+        {/* มุมซ้ายบน: ระดับความยาก + ธาตุของด่าน (ชิดขวาของระดับความยาก) */}
+        <div className="absolute left-2 top-2 sm:left-4 sm:top-3 z-10 flex items-center gap-1.5">
         {tier && color && (
-          <p className="absolute left-2 top-2 sm:left-4 sm:top-3 z-10 inline-flex w-max items-center gap-2 rounded-md border border-violet-300/50 bg-black/60 px-2.5 py-1 text-[12.5px]" title={`difficulty ${s.difficulty}`}>
+          <p className="inline-flex w-max items-center gap-2 rounded-md border border-violet-300/50 bg-black/60 px-2.5 py-1 text-[12.5px]" title={`difficulty ${s.difficulty}`}>
             <span className="text-violet-200">{T('ระดับความยาก', 'Difficulty')}</span>
             <span className="font-semibold text-amber-300">{tx(data.ui[tier.key], lang)}</span>
             {/* ขีดความยาก 6 ช่อง เต็มตามระดับ (ในเกมขีดทึบสีตามระดับ) */}
@@ -313,6 +315,14 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
             </span>
           </p>
         )}
+        {EL_IMG[s.element] && (
+          <Chip label={T('ธาตุของด่าน', 'Stage element')}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/tierlist/el-${EL_IMG[s.element]}.png`} alt={s.element} className="ml-1 w-4 h-4" />
+            <span className="capitalize">{s.element}</span>
+          </Chip>
+        )}
+        </div>
         <div className="relative flex flex-1 items-end gap-3 px-3 pt-11 pb-3 sm:px-4 sm:pt-12 sm:pb-4 lg:pt-3 lg:pb-3">
           <div className="min-w-0 flex-1 self-stretch flex flex-col sm:justify-end lg:pt-9">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60">{tx(a.name, lang)} · {s.code}</p>
@@ -320,7 +330,7 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
               {tx(s.name, lang)}
               {s.boss && <span className="ml-2 align-middle rounded-md bg-rose-500/90 px-1.5 py-0.5 text-[11px] font-bold text-white">{T('บอส', 'BOSS')}</span>}
             </p>
-            {/* มือถือ: HP / ระยะ / ธาตุ คนละบรรทัด · คอม: แถวเดียว */}
+            {/* มือถือ: HP / ระยะ คนละบรรทัด · คอม: แถวเดียว */}
             <div className="mt-auto pt-1.5 sm:mt-1.5 sm:pt-0 flex flex-col items-start sm:flex-row sm:flex-wrap sm:items-center gap-1.5">
               {s.enemyTowerHp != null && (
                 <Chip label={T('HP ป้อมศัตรู', 'Enemy castle HP')}><span className="pl-1.5 text-[11px] font-bold text-rose-300">HP</span>{fmt(s.enemyTowerHp)}</Chip>
@@ -332,13 +342,6 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
                 <Chip label={T('เข้าได้ต่อวัน', 'Entries per day')}><span className="pl-1.5 text-[11px] text-gray-300">{T('เข้าได้', 'Entries')}</span>{s.entries}{T(' ครั้ง/วัน', '/day')}</Chip>
                 <Chip label={T('เลเวลผู้เล่นขั้นต่ำ', 'Min player level')}><span className="pl-1.5 text-[11px] text-gray-300">Lv.</span>{s.minLevel}+</Chip>
               </span>
-              {EL_IMG[s.element] && (
-                <Chip label={T('ธาตุของด่าน', 'Stage element')}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/tierlist/el-${EL_IMG[s.element]}.png`} alt={s.element} className="ml-1 w-4 h-4" />
-                  <span className="capitalize">{s.element}</span>
-                </Chip>
-              )}
             </div>
           </div>
           {/* คอม: รางวัลลอยอยู่บนฉากข้างป้อม (แบบหน้าด่านหลัก) — มือถืออยู่ข้างล่างตามเดิม */}

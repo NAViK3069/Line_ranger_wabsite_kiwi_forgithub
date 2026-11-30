@@ -800,7 +800,7 @@
         "grade": "7star"
       }
     ],
-    "isActive": true,
+    "isActive": false,
     "isNew": false,
     "isEvent": true,
     "isTest": false,
@@ -809,7 +809,7 @@
     "imageUrl": "https://game.line-scdn.net/inhouse/lgrangers/resources/gachagroup/bg/gacha_gear_special_3_ENTHKR_20261130080904588.png",
     "sortOrder": 0,
     "createdAt": "2026-11-30T15:58:53.018Z",
-    "updatedAt": "2026-11-30T16:01:26.233Z"
+    "updatedAt": "2026-11-30T16:01:44.628Z"
   },
   {
     "id": "cmx3gejwt3p210c1y593v",

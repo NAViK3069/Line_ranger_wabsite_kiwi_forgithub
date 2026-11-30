@@ -8,7 +8,7 @@
         "grade": "8star",
         "rate": 0.88,
         "rangerId": "u1651e-al",
-        "special": true,
+        "special": false,
         "confetti": true
       },
       {
@@ -16,7 +16,7 @@
         "grade": "8+star",
         "rate": 0.12,
         "rangerId": "u1651u-al",
-        "special": true,
+        "special": false,
         "confetti": true
       },
       {
@@ -2297,7 +2297,7 @@
     "imageUrl": "https://game.line-scdn.net/inhouse/lgrangers/resources/gachagroup/bg/gacha_rangers_ultra_2_ENTHKR_20261130072514645.png",
     "sortOrder": 0,
     "createdAt": "2026-11-30T15:35:15.637Z",
-    "updatedAt": "2026-11-30T15:35:15.638Z",
+    "updatedAt": "2026-11-30T15:40:31.670Z",
     "description": null,
     "startDate": null,
     "endDate": null

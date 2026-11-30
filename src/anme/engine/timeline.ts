@@ -406,8 +406,7 @@ export function cueTarget(scene: Scene, cue: SkillCue): Actor | null {
 /** ระยะจากจุดปล่อยถึง "ตำแหน่งเป้าก่อนบวก lift" (พิกเซล world) — ตัวที่เกมใช้คิดเวลาบินและจุดคุมโค้ง */
 export function gameShotDistance(scene: Scene, cue: SkillCue, caster: Actor, t: number): number {
   const from = fxLaunchPoint(scene, cue, caster, t)
-  const target = cueTarget(scene, cue)
-  const to = target && cue.fx?.game ? gameTargetPoint(scene, target, cue.fx.game, t, false) : fxImpactPoint(scene, cue, t)
+  const to = fxImpactPoint(scene, cue, t, false)
   return Math.hypot(to.x - from.x, to.y - from.y)
 }
 
@@ -436,8 +435,11 @@ export function fxImpactPoint(scene: Scene, cue: SkillCue, t: number, withLift =
 export function fxFinishPoint(scene: Scene, cue: SkillCue, t: number): Vec {
   const fx = cue.fx!
   const target = cueTarget(scene, cue)
-  if (fx.finishSplit && target && fx.mode !== 'point' && fx.mode !== 'caster') {
-    const h = actorHitPoint(scene, target, t)
+  if (fx.finishSplit && fx.mode !== 'point' && fx.mode !== 'caster') {
+    const reference = target ?? scene.actors.find(a => a.id === cue.actorId)
+    if (!reference) return fxImpactPoint(scene, cue, t)
+    const hit = actorHitPoint(scene, reference, t)
+    const h = target ? hit : mirrorAim(scene, hit)
     return { x: h.x + fx.finishOffset.x, y: h.y + fx.finishOffset.y }
   }
   return fxImpactPoint(scene, cue, t)

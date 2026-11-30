@@ -308,7 +308,7 @@ export function fetchRangerListing(id: string): Promise<RangerListing> {
       if (!(r.headers.get('content-type') ?? '').includes('json')) throw new Error(L('ไม่พบหลังบ้าน /api — รันด้วย npm run dev / npm start, deploy บน Netlify หรือตั้ง API_BASE ให้ GitHub Pages', 'No /api backend — run npm run dev / npm start, deploy on Netlify, or set API_BASE for GitHub Pages'))
       const d = await r.json()
       if (!r.ok) throw new Error(d.error ?? `HTTP ${r.status}`)
-      const res = (f: string) => `/api/res/${encodeURIComponent(id)}/${encodeURIComponent(f)}`
+      const res = (f: string) => f.startsWith('https://') ? f : `/api/res/${encodeURIComponent(id)}/${encodeURIComponent(f)}`
       const sets: Record<string, SamSetUrls> = {}
       for (const [k, s] of Object.entries<{ sam: string; plist: string; png: string }>(d.sets)) {
         sets[k] = { sam: res(s.sam), plist: res(s.plist), png: res(s.png) }

@@ -17,7 +17,7 @@ export type StorageMode = 'disk' | 'browser'
 //   รายชื่อเรนเจอร์     → /data/translations/{th,en}-names.json (สร้างตอน build ทุกวัน)
 //   ข้อมูลจุดเงา/กระสุน → /anme/gamedata-index.json
 // ไฟล์อัปโหลดกับโปรเจคเก็บใน IndexedDB ของเบราว์เซอร์ (โหมด browser) เหมือน ANME บน Netlify
-import { WORKER_URL } from '@/lib/staticApi'
+import { fetchRangerAsset, fetchSamList, LERICO_ORIGIN, WORKER_URL } from '@/lib/staticApi'
 
 export const api = (path: string) => path
 
@@ -96,14 +96,31 @@ export async function anmeFetch(path: string, init?: RequestInit): Promise<Respo
     if (seg[1] === 'health') return json({ ok: true, storage: 'browser' })
     if (seg[1] === 'library') return json({ rangers: [] })
     if (seg[1] === 'names') return json({ rangers: await namesList() })
-    if (seg[1] === 'res') return fetch(appUrl(path), init)
+    if (seg[1] === 'res') {
+      if (!init && /^[ug][0-9][a-z0-9_-]*$/i.test(seg[2] ?? '') && seg.length === 4) {
+        return fetchRangerAsset(LERICO_ORIGIN + path.slice('/api'.length))
+      }
+      return fetch(appUrl(path), init)
+    }
     if (seg[1] === 'gamedata' && seg[2]) return json({ gamedata: (await gamedataIndex())[seg[2].toLowerCase()] ?? null })
     if (seg[1] === 'list' && seg[2]) return json({ files: await listDir(seg[2]) })
     if (seg[1] === 'ranger' && seg[2]) {
       const id = seg[2].toLowerCase().trim()
       if (!ID_RE.test(id)) return json({ error: 'รหัสเรนเจอร์ไม่ถูกต้อง' }, 400)
-      const [files, gd] = await Promise.all([listDir(id), gamedataIndex().catch(() => ({} as Record<string, unknown>))])
+      const [files, gd] = await Promise.all([listDir(id).catch(() => [] as string[]), gamedataIndex().catch(() => ({} as Record<string, unknown>))])
       const { sets, thumbs } = rangerSets(id, files)
+      if (!Object.keys(sets).length && /^[ug][0-9]/i.test(id)) {
+        const result = await fetchSamList(id)
+        const { samFiles } = await result.json() as { samFiles: string[] }
+        for (const url of samFiles) {
+          const name = url.split('/').pop() ?? ''
+          const part = name.slice(id.length + 1, -4)
+          if (!name.startsWith(id + '-') || !/^[a-z0-9_-]+$/i.test(part)) continue
+          const prefix = url.slice(0, -4)
+          sets[part] = { sam: url, plist: prefix + '.plist', png: prefix + '.png' }
+          if (part === 'body') thumbs.body = prefix.slice(0, -4) + 'thum.png'
+        }
+      }
       if (!Object.keys(sets).length) return json({ error: `ไม่พบไฟล์อนิเมชั่นของ ${id}` }, 404)
       return json({ id, sets, thumbs, gamedata: gd[id] ?? null })
     }

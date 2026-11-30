@@ -4,6 +4,7 @@
 
 import GlobalLoader from '@/components/GlobalLoader'
 import { GLOBAL_LOADER_ENABLED } from '@/lib/loaderFlag'
+import Script from 'next/script'
 import type { Metadata } from 'next'
 import './globals.css'
 import DevToolsEgg from '@/components/DevToolsEgg'
@@ -98,6 +99,7 @@ export default function RootLayout({
     <html lang="th">
       <head>
         <meta httpEquiv="Content-Security-Policy" content={CSP} />
+        <Script src="/warmycat-images.js" strategy="beforeInteractive" data-worker={WORKER_URL} />
         <meta name="referrer" content="strict-origin-when-cross-origin" />
         <link
           rel="stylesheet"

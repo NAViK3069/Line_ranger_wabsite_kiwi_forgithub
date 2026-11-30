@@ -180,10 +180,27 @@ async function gearEffectsBatch(q: URLSearchParams): Promise<Response> {
   return json({ effects })
 }
 
+// Warmycat publishes matching game assets in mti0224/rangerbook_res.
+const WARMYCAT_RAW = 'https://raw.githubusercontent.com/mti0224/rangerbook_res/main/'
+const UNIT_DIR = /^[ug][0-9][a-z0-9_-]*$/
+
+export async function fetchRangerAsset(url: string): Promise<Response> {
+  const primary = lericoProxy(url)
+  const path = url.startsWith(LERICO_ORIGIN + '/res/') ? url.slice((LERICO_ORIGIN + '/res/').length) : ''
+  if (!/^[ug][0-9][a-z0-9_-]*\/[a-z0-9_.-]+\.(sam|plist|png)$/i.test(path)) return fetch(primary)
+  try {
+    const res = await fetch(primary)
+    if (res.ok) return res
+  } catch {
+    // The primary host can also fail without an HTTP response.
+  }
+  return fetch(WARMYCAT_RAW + path)
+}
+
 async function castTime(id: string): Promise<Response> {
   const unitCode = id.toLowerCase().trim()
   if (!/^[a-z0-9_-]+$/.test(unitCode)) return json({ error: 'Invalid ranger id' }, 400)
-  const res = await fetch(lericoProxy(`${LERICO_ORIGIN}/res/${unitCode}/${unitCode}-body.sam`))
+  const res = await fetchRangerAsset(`${LERICO_ORIGIN}/res/${unitCode}/${unitCode}-body.sam`)
   if (!res.ok) return json({ error: `SAM file not found for "${unitCode}" (HTTP ${res.status})` }, 404)
   const { parseSAMFrameCounts, extractCastTimes } = await import('./samParser')
   try {
@@ -204,14 +221,34 @@ export async function fetchSamList(id: string): Promise<Response> {
   const unit = id.toLowerCase().trim()
   if (!/^[a-z0-9][a-z0-9_-]+$/i.test(unit)) return json({ samFiles: [], error: 'Invalid ranger id' }, 400)
   const dirUrl = `${LERICO_ORIGIN}/res/${unit}/`
+  let originStatus = 502
   try {
     const res = await fetch(lericoProxy(dirUrl))
-    if (!res.ok) return json({ samFiles: [], error: `Origin ${res.status}` }, res.status)
-    const { parseSamLinks } = await import('./resIndex')
-    return json({ samFiles: parseSamLinks(await res.text(), dirUrl) })
-  } catch (err) {
-    return json({ samFiles: [], error: err instanceof Error ? err.message : 'unknown' }, 502)
+    originStatus = res.status
+    if (res.ok) {
+      const { parseSamLinks } = await import('./resIndex')
+      const samFiles = parseSamLinks(await res.text(), dirUrl)
+      if (samFiles.length || !UNIT_DIR.test(unit)) return json({ samFiles })
+    }
+  } catch {
+    // Try the alternate catalog when the directory cannot be reached.
   }
+  if (UNIT_DIR.test(unit)) {
+    try {
+      const meta = await fetch(WARMYCAT_RAW + 'animation_meta/' + unit + '.json')
+      if (meta.ok) {
+        const { parts } = await meta.json() as { parts: Record<string, { sam?: string }> }
+        const files = Object.values(parts).map(part => part.sam).filter((path): path is string =>
+          typeof path === 'string' && path.startsWith(unit + '/') && /^[a-z0-9_-]+\/[a-z0-9_.-]+\.sam$/i.test(path))
+        const samFiles = files.sort((a, b) => Number(b.endsWith('-body.sam')) - Number(a.endsWith('-body.sam')))
+        if (samFiles.length) return json({ samFiles: samFiles.map(path => WARMYCAT_RAW + path) })
+      }
+    } catch {
+      // Preserve the original response below when neither source has a list.
+    }
+  }
+  if (originStatus === 200) return json({ samFiles: [] })
+  return json({ samFiles: [], error: `Origin ${originStatus}` }, originStatus)
 }
 
 /**

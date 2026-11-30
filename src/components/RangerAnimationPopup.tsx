@@ -7,7 +7,7 @@
 // • Cleanup memory เมื่อปิด popup (sprites.bitmap.close())
 // ====================================================
 
-import { proxyFile, fetchSamList, corsImage } from '@/lib/staticApi'
+import { proxyFile, fetchRangerAsset, fetchSamList, corsImage } from '@/lib/staticApi'
 import { apiFetch } from '@/lib/staticApi'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -430,9 +430,9 @@ async function loadSamAsset(samUrl: string): Promise<BulletAsset | null> {
   try {
     const prefix = samUrl.replace(/\.sam$/i, '')
     const [samBuf, plistBuf, pngBlob] = await Promise.all([
-      fetch(PROXY_FILE(samUrl)).then(r => { if (!r.ok) throw new Error('SAM'); return r.arrayBuffer() }),
-      fetch(PROXY_FILE(prefix + '.plist')).then(r => { if (!r.ok) throw new Error('PLIST'); return r.arrayBuffer() }),
-      fetch(PROXY_FILE(prefix + '.png')).then(r => { if (!r.ok) throw new Error('PNG'); return r.blob() }),
+      fetchRangerAsset(samUrl).then(r => { if (!r.ok) throw new Error('SAM'); return r.arrayBuffer() }),
+      fetchRangerAsset(prefix + '.plist').then(r => { if (!r.ok) throw new Error('PLIST'); return r.arrayBuffer() }),
+      fetchRangerAsset(prefix + '.png').then(r => { if (!r.ok) throw new Error('PNG'); return r.blob() }),
     ])
     const sam = new SAMParser(samBuf)
     const sprites = await loadSprites(plistBuf, pngBlob)
@@ -640,9 +640,9 @@ async function loadDummyRanger(unitId: string): Promise<DummyAsset | null> {
     if (!samUrl) return null
     const prefix = samUrl.replace(/\.sam$/i, '')
     const [samBuf, plistBuf, pngBlob] = await Promise.all([
-      fetch(PROXY_FILE(samUrl)).then(r => { if (!r.ok) throw new Error('SAM'); return r.arrayBuffer() }),
-      fetch(PROXY_FILE(prefix + '.plist')).then(r => { if (!r.ok) throw new Error('PLIST'); return r.arrayBuffer() }),
-      fetch(PROXY_FILE(prefix + '.png')).then(r => { if (!r.ok) throw new Error('PNG'); return r.blob() }),
+      fetchRangerAsset(samUrl).then(r => { if (!r.ok) throw new Error('SAM'); return r.arrayBuffer() }),
+      fetchRangerAsset(prefix + '.plist').then(r => { if (!r.ok) throw new Error('PLIST'); return r.arrayBuffer() }),
+      fetchRangerAsset(prefix + '.png').then(r => { if (!r.ok) throw new Error('PNG'); return r.blob() }),
     ])
     const sam = new SAMParser(samBuf)
     const sprites = await loadSprites(plistBuf, pngBlob)
@@ -2224,9 +2224,9 @@ export default function RangerAnimationPopup({ rangerId, rangerName, attackRange
     ;(async () => {
       try {
         const [samBuf, plistBuf, pngBlob] = await Promise.all([
-          fetch(PROXY_FILE(samUrl)).then(r => { if (!r.ok) throw new Error('SAM ' + r.status); return r.arrayBuffer() }),
-          fetch(PROXY_FILE(prefix + '.plist')).then(r => { if (!r.ok) throw new Error('PLIST ' + r.status); return r.arrayBuffer() }),
-          fetch(PROXY_FILE(prefix + '.png')).then(r => { if (!r.ok) throw new Error('PNG ' + r.status); return r.blob() }),
+          fetchRangerAsset(samUrl).then(r => { if (!r.ok) throw new Error('SAM ' + r.status); return r.arrayBuffer() }),
+          fetchRangerAsset(prefix + '.plist').then(r => { if (!r.ok) throw new Error('PLIST ' + r.status); return r.arrayBuffer() }),
+          fetchRangerAsset(prefix + '.png').then(r => { if (!r.ok) throw new Error('PNG ' + r.status); return r.blob() }),
         ])
         if (cancelled) return
         const parser = new SAMParser(samBuf); applyAttackCombos(parser)

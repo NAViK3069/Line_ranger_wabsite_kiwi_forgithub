@@ -6932,7 +6932,7 @@
     "imageUrl": "/content-images/pools/cmw21ffyq0000zsogcei2sjkq.png",
     "isActive": true,
     "isNew": false,
-    "isEvent": true,
+    "isEvent": false,
     "isTest": false,
     "isFrog": false,
     "sortOrder": 3,
@@ -9234,7 +9234,7 @@
     "startDate": null,
     "endDate": null,
     "createdAt": "2026-11-04T11:32:57.357Z",
-    "updatedAt": "2026-11-22T08:26:30.507Z"
+    "updatedAt": "2026-11-30T15:35:46.926Z"
   },
   {
     "id": "cmvw2f7sj000013q81zibtnow",

@@ -411,20 +411,24 @@ export function gameShotDistance(scene: Scene, cue: SkillCue, caster: Actor, t: 
   return Math.hypot(to.x - from.x, to.y - from.y)
 }
 
-export function fxImpactPoint(scene: Scene, cue: SkillCue, t: number): Vec {
+// Reflect the caster's corresponding aim anchor across the stage for an empty enemy lane.
+function mirrorAim(scene: Scene, point: Vec): Vec {
+  return { x: scene.width - point.x, y: point.y }
+}
+
+export function fxImpactPoint(scene: Scene, cue: SkillCue, t: number, withLift = true): Vec {
   const fx = cue.fx!
   if (fx.mode === 'point') return { ...fx.point }
   const target = cueTarget(scene, cue)
   const caster = scene.actors.find(a => a.id === cue.actorId)
   if (fx.mode === 'caster' && caster) return fxLaunchPoint(scene, cue, caster, t)
-  if (!target) {
-    // ไม่มีเป้า → ยิงไปข้างหน้า 450px
-    if (!caster) return { ...fx.point }
-    const p = actorPos(scene, caster, t)
-    return { x: p.x + facing(caster) * 450 * caster.scale, y: p.y - 60 * caster.scale }
-  }
-  if (fx.game) return gameTargetPoint(scene, target, fx.game, t)
-  const h = aimPoint(scene, target, fx.aim, t)
+  const reference = target ?? caster
+  if (!reference) return { ...fx.point }
+  const anchor = fx.game
+    ? gameTargetPoint(scene, reference, fx.game, t, withLift)
+    : aimPoint(scene, reference, fx.aim, t)
+  const h = target ? anchor : mirrorAim(scene, anchor)
+  if (fx.game) return h
   return { x: h.x + fx.impact.x, y: h.y + fx.impact.y }
 }
 

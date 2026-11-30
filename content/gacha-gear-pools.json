@@ -1562,7 +1562,7 @@
     "name": "Nine 9-Star Leonard Gear Items!",
     "imageUrl": "/content-images/gear-pools/cmvw2nh0n0000u7wzwyzuebnc.png",
     "isActive": true,
-    "isNew": true,
+    "isNew": false,
     "isEvent": false,
     "isTest": false,
     "sortOrder": 2,
@@ -2324,7 +2324,7 @@
       }
     ],
     "createdAt": "2026-10-31T07:20:34.530Z",
-    "updatedAt": "2026-11-04T11:38:33.498Z",
+    "updatedAt": "2026-11-30T15:37:15.933Z",
     "christmasTierRates": {},
     "isChristmas": false
   },

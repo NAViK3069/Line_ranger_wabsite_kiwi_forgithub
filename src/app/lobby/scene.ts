@@ -1,3 +1,4 @@
+import sceneAssets from './scene-assets.json'
 import catalog from './catalog.json'
 // ====================================================
 // นิยามฉากของหน้า /lobby — แยกออกมาเพื่อให้หน้าเพจเหลือแต่การวาดกับแผงคุม
@@ -62,6 +63,13 @@ const animShadow = (dir: string, name: string, a: string) =>
 const IMG = '/gacha/images'
 const LERICO = 'https://rangers.lerico.net/res'
 
+const sceneVersions: Record<string, string> = sceneAssets.versions
+export function versionedSceneUrl(url: string): string {
+  const prefix = LERICO + '/'
+  const version = url.startsWith(prefix) && sceneVersions[url.slice(prefix.length)]
+  return version ? `${url}?v=${version}` : url
+}
+
 export interface PartOption { label: string; value: string }
 
 // ── พื้นหลัง ──
@@ -73,10 +81,7 @@ export interface PartOption { label: string; value: string }
 // คราวนี้ครอปตามกรอบจริง เลยต้องขยาย 1.007 เท่าให้เต็มเวที (ชดเชย 4px ที่หายไป)
 const BG_SHEET = `${LERICO}/main_home_bg/main_home_bg.png`
 export const BG_OPTIONS: PartOption[] = [
-  { label: 'bg01',       value: sprite(BG_SHEET, 4, 4, 1032, 648) },
-  { label: 'bg02',       value: sprite(BG_SHEET, 4, 656, 1032, 648) },
-  { label: 'bg03',       value: sprite(BG_SHEET, 4, 1308, 1032, 648) },
-  { label: 'vignetting', value: sprite(BG_SHEET, 1040, 4, 693, 640) },
+  ...sceneAssets.frames.map(({ label, x, y, w, h }) => ({ label, value: sprite(BG_SHEET, x, y, w, h) })),
   // ไฟล์เดิมในเครื่อง เก็บไว้เผื่ออยากกลับไปใช้ (ขนาดเต็มเวทีพอดี ไม่ต้องขยาย)
   { label: 'Home_bg (ไฟล์เดิม)', value: img(`${IMG}/Home_bg.png`) },
 ]

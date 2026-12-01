@@ -19,6 +19,7 @@
 // นิยามฉาก + ตัวเลือกของแต่ละชิ้นอยู่ใน ./scene.ts
 // ====================================================
 
+import { versionedSceneUrl } from './scene'
 import { proxyFile, fetchSamList, corsImage } from '@/lib/staticApi'
 import { apiFetch } from '@/lib/staticApi'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -388,7 +389,7 @@ async function loadRef(r: AssetRef): Promise<Loaded> {
   if (r.kind === 'sprite') {
     // ตัดกรอบที่ต้องการออกจากไฟล์ใหญ่ แล้วแปลงกลับเป็น <img> ก่อนส่งต่อ
     // ทำแบบนี้เพื่อให้โค้ดวาดทุกที่ใช้เส้นทางเดียวกับรูปธรรมดา ไม่ต้องรู้เรื่อง spritesheet เลย
-    const sheet = await loadImg(r.sheet.startsWith('/') ? r.sheet : proxyFile(r.sheet))
+    const sheet = await loadImg(r.sheet.startsWith('/') ? r.sheet : proxyFile(versionedSceneUrl(r.sheet)))
     if (!sheet) throw new Error('sheet')
     const cv = document.createElement('canvas')
     cv.width = r.w
@@ -403,7 +404,7 @@ async function loadRef(r: AssetRef): Promise<Loaded> {
   }
   if (r.kind === 'ranger') return loadRanger(r.id, r.alt === true)
   // ไฟล์ที่อยู่ใน public ของเราเอง (ขึ้นต้นด้วย /) เรียกตรงได้เลย ไม่ต้องผ่านพร็อกซีของ lerico
-  const at = (u: string) => (u.startsWith('/') ? u : proxyFile(u))
+  const at = (u: string) => (u.startsWith('/') ? u : proxyFile(versionedSceneUrl(u)))
   const [samBuf, plistBuf, pngBlob] = await Promise.all([
     fetch(at(`${r.dir}/${r.name}.sam`)).then(x => { if (!x.ok) throw new Error('SAM'); return x.arrayBuffer() }),
     fetch(at(`${r.dir}/${r.name}.plist`)).then(x => { if (!x.ok) throw new Error('PLIST'); return x.arrayBuffer() }),

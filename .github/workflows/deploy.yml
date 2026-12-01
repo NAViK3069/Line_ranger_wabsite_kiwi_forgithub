@@ -71,6 +71,9 @@ jobs:
       - name: Refresh lobby fortresses and profile pictures
         run: npx tsx scripts/refresh-lobby-catalog.ts
 
+      - name: Refresh lobby scene from Lerico
+        run: python3 scripts/refresh-lobby-scene.py
+
       - name: Build (static export)
         run: npx next build
         env:

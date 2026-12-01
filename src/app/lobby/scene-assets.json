@@ -1,0 +1,39 @@
+{
+  "versions": {
+    "main_home_bg/main_home_bg.plist": "b22bce7de52387bf",
+    "main_home_bg/main_home_bg.png": "e9aa7454732d6632",
+    "h_menu_mainstage/h_menu_mainstage.sam": "008ca70bb7d60c65",
+    "h_menu_mainstage/h_menu_mainstage.plist": "0a25eef4146fc06a",
+    "h_menu_mainstage/h_menu_mainstage.png": "7fe6444b56669bf7"
+  },
+  "frames": [
+    {
+      "label": "bg01",
+      "x": 4,
+      "y": 4,
+      "w": 1032,
+      "h": 648
+    },
+    {
+      "label": "bg02",
+      "x": 4,
+      "y": 656,
+      "w": 1032,
+      "h": 648
+    },
+    {
+      "label": "bg03",
+      "x": 4,
+      "y": 1308,
+      "w": 1032,
+      "h": 648
+    },
+    {
+      "label": "vignetting",
+      "x": 1040,
+      "y": 4,
+      "w": 693,
+      "h": 640
+    }
+  ]
+}

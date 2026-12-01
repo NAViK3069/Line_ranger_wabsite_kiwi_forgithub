@@ -520,7 +520,7 @@ export const SCENE_DEFAULT: SceneItem[] = [
     // (expandScene ใช้ sort แบบเสถียร ของที่เลเยอร์เท่ากันจึงคงลำดับตามที่เขียนไว้)
     id: 'obj01', label: 'h_menu_obj_01 · idle', section: 'ฉาก', layer: 1, visible: true,
     src: { kind: 'anim', dir: `${LERICO}/h_menu_obj_01`, name: 'h_menu_obj_01', anim: 'idle' },
-    x: 518, y: 147, scale: 1,
+    x: 506, y: 66, scale: 1,
   },
   {
     id: 'mainstage', label: 'h_menu_mainstage · ready', section: 'ฉาก', layer: 1, visible: true,

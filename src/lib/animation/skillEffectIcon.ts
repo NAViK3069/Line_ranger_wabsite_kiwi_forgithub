@@ -20,7 +20,9 @@
 //   ระยะแสดง: ฟังก์ชันแสดงไอคอนให้ยูนิต (0xbc62ec) ใช้ DelayTime(2.0) → RemoveSelf เป็นค่าตั้งต้น
 // ====================================================
 
-import { proxyFile, corsImage } from '@/lib/staticApi'
+import { proxyFile, corsImage, loadResDir } from '@/lib/staticApi'
+
+import { parsePlist } from './plistParser'
 
 export const SKILL_ICON_SECONDS = 2.0
 /** ช่วงเฟดหายก่อนครบเวลา (เว็บเพิ่มเอง — ในเกมไอคอนหายทันที) */
@@ -55,37 +57,47 @@ export function loadUnitIconHeight(unitId: string): Promise<number> {
   }
   return p
 }
-let sheetPromise: Promise<IconSheet | null> | null = null
+let pending: Promise<IconSheet | null> | null = null
+let cached: { version: string; sheet: IconSheet } | null = null
+let nextCheck = 0
 
-/** โหลดชีตครั้งเดียวต่อการเปิดเว็บ (plist + png ผ่าน Worker → วาดลง canvas ได้โดยไม่ taint) */
 export function loadSkillIconSheet(): Promise<IconSheet | null> {
-  if (sheetPromise) return sheetPromise
-  sheetPromise = (async () => {
-    try {
-      const res = await fetch(proxyFile(`${BASE}.plist`))
-      if (!res.ok) return null
-      const xml = await res.text()
+  if (pending) return pending
+  if (cached && Date.now() < nextCheck) return Promise.resolve(cached.sheet)
+  pending = (async () => {
+    const entries = await loadResDir('skill_effect_icon')
+    const revisions = ['plist', 'png'].map(ext => {
+      const file = entries.find(e => e.name === `skill_effect_icon.${ext}`)
+      if (!file) throw new Error(`Missing icon atlas ${ext}`)
+      return file.date + '-' + file.size
+    })
+    const version = revisions.join('_')
+    if (cached?.version !== version) {
+      const url = (ext: string) => proxyFile(`${BASE}.${ext}?v=${encodeURIComponent(version)}`)
+      const res = await fetch(url('plist'))
+      if (!res.ok) throw new Error(`Icon atlas HTTP ${res.status}`)
+      const plist = parsePlist(await res.arrayBuffer())
+      type Entry = { textureRect: string; textureRotated?: boolean; aliases?: string[] }
       const frames: IconSheet['frames'] = new Map()
-      const re = /<key>([^<]+)\.png<\/key>\s*<dict>([\s\S]*?)<\/dict>/g
-      let m: RegExpExecArray | null
-      while ((m = re.exec(xml))) {
-        const rect = /<key>textureRect<\/key>\s*<string>\{\{(\d+),(\d+)\},\{(\d+),(\d+)\}\}<\/string>/.exec(m[2])
-        if (!rect) continue
-        const rotated = /<key>textureRotated<\/key>\s*<true\s*\/>/.test(m[2])
-        frames.set(m[1], { x: +rect[1], y: +rect[2], w: +rect[3], h: +rect[4], rotated })
+      for (const [name, entry] of Object.entries<Entry>(plist.frames)) {
+        const rect = entry.textureRect?.match(/\d+/g)?.map(Number)
+        if (!rect || rect.length !== 4) continue
+        const [x, y, w, h] = rect
+        const frame = { x, y, w, h, rotated: !!entry.textureRotated }
+        for (const key of [name, ...(entry.aliases ?? [])]) frames.set(key.replace(/\.png$/i, ''), frame)
       }
+      if (!frames.size) throw new Error('Empty skill icon atlas')
       const img = new Image()
-      const src = proxyFile(`${BASE}.png`)
+      const src = url('png')
       corsImage(img, src)
       img.src = src
       await img.decode()
-      return { img, frames }
-    } catch {
-      sheetPromise = null   // พลาด (เน็ต/Worker) → ลองใหม่ได้ครั้งหน้า
-      return null
+      cached = { version, sheet: { img, frames } }
     }
-  })()
-  return sheetPromise
+    nextCheck = Date.now() + 300_000
+    return cached.sheet
+  })().catch(() => cached?.sheet ?? null).finally(() => { pending = null })
+  return pending
 }
 
 /** สถานะท่าของไอคอน ณ เวลา t วินาทีหลังขึ้น — dy เป็น pt (บวก = ลง), rot เป็นองศา */
@@ -142,13 +154,17 @@ export function drawSkillIcon(
 }
 
 /** ไอคอนของสกิลจากต้นไม้ผล (หลัก + ย่อย) — ผลที่มาทีหลังทับของก่อน (เกมมีไอคอนได้ทีละ 1 ต่อยูนิต) */
-export function skillIconSetOf(nodes: { attackedEffect?: string; effectIconType?: string; targetType: string }[]): SkillIconSet {
+interface IconNode { attackedEffect?: string; effectIconType?: string; targetType: string; subs?: IconNode[] }
+export function iconSetOfSkill(root?: IconNode): SkillIconSet | null {
   const out: SkillIconSet = { enemy: null, self: null }
-  for (const n of nodes) {
-    if (!n.attackedEffect) continue
-    const spec = { name: n.attackedEffect, type: n.effectIconType ?? '' }
-    if (n.targetType === 'SELF') out.self = spec
-    else out.enemy = spec
+  function visit(n: IconNode) {
+    if (n.attackedEffect) {
+      const spec = { name: n.attackedEffect, type: n.effectIconType ?? '' }
+      if (n.targetType === 'SELF') out.self = spec
+      else out.enemy = spec
+    }
+    n.subs?.forEach(visit)
   }
-  return out
+  if (root) visit(root)
+  return out.enemy || out.self ? out : null
 }

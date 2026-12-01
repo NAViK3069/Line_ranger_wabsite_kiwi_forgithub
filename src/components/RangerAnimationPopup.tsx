@@ -8,10 +8,12 @@
 // ====================================================
 
 import { proxyFile, fetchRangerAsset, fetchSamList, corsImage } from '@/lib/staticApi'
+import { isUnitDir } from '@/lib/resIndex'
+import type { RangerStatsResponse } from '@/lib/buildRangerStats'
 import { apiFetch } from '@/lib/staticApi'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { loadSkillIconSheet, loadUnitIconHeight, drawSkillIcon, SKILL_ICON_SECONDS, ICON_FADE_SECONDS, type IconSheet, type SkillIconSet, type SkillIconSpec } from '@/lib/animation/skillEffectIcon'
+import { iconSetOfSkill, loadSkillIconSheet, loadUnitIconHeight, drawSkillIcon, SKILL_ICON_SECONDS, ICON_FADE_SECONDS, type IconSheet, type SkillIconSet, type SkillIconSpec } from '@/lib/animation/skillEffectIcon'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useSound } from '@/contexts/SoundContext'
 import { SAMParser, applyAttackCombos, type SamFrame } from '@/lib/animation/samParser'
@@ -869,7 +871,7 @@ function BgStagePicker({ value, onPick, onClose }: { value: string | null; onPic
   )
 }
 
-export default function RangerAnimationPopup({ rangerId, rangerName, attackRange, skillTargets, skillAreas, skillRearMul, isFlyer, isAirAmbush, samFilesOverride, samAtlasOverride, assetVersions, embedded = false, skillIcons, skillEffectColors, onClose }: Props) {
+export default function RangerAnimationPopup({ rangerId, rangerName, attackRange, skillTargets, skillAreas, skillRearMul, isFlyer, isAirAmbush, samFilesOverride, samAtlasOverride, assetVersions, embedded = false, skillIcons: suppliedIcons, skillEffectColors, onClose }: Props) {
   const { tStat } = useLanguage()
   const { play, volume } = useSound()
   const [samFiles, setSamFiles] = useState<string[]>([])
@@ -931,7 +933,24 @@ export default function RangerAnimationPopup({ rangerId, rangerName, attackRange
   const bgOn = bgStage !== null
   // ไฟล์ทั่วไปที่ไม่ใช่เรนเจอร์ (เปิดจากหน้า /res) — ฉากพื้นหลัง กระสอบทราย และเส้นระยะโจมตี
   // เป็นของเฉพาะเรนเจอร์ ใช้กับไฟล์อย่างไอคอนเมนูหรือเอฟเฟกต์ไม่ได้ จึงไม่ต้องมีปุ่มพวกนี้
-  const plainSam = samFilesOverride !== undefined
+  const resourceRanger = !!samFilesOverride && !rangerId.includes('/') && isUnitDir(rangerId)
+  const plainSam = samFilesOverride !== undefined && !resourceRanger
+  const [resourceIcons, setResourceIcons] = useState<{ id: string; icons: Props['skillIcons'] } | null>(null)
+  const skillIcons = suppliedIcons ?? (resourceIcons?.id === rangerId ? resourceIcons.icons : undefined)
+  useEffect(() => {
+    if (!resourceRanger || suppliedIcons) return
+    const ctrl = new AbortController()
+    apiFetch(`/api/meta/ranger-stats?id=${encodeURIComponent(rangerId)}`, { signal: ctrl.signal, cache: 'no-cache' })
+      .then(async r => {
+        if (!r.ok) return
+        const stats: RangerStatsResponse = await r.json()
+        const skills = stats.skills.filter(sk => sk.slot !== 'passive')
+        if (!ctrl.signal.aborted) setResourceIcons({ id: rangerId, icons: {
+          skill1: iconSetOfSkill(skills[0]?.game), skill2: iconSetOfSkill(skills[1]?.game),
+        } })
+      }).catch(() => {})
+    return () => ctrl.abort()
+  }, [rangerId, resourceRanger, suppliedIcons])
   const [showBgPanel, setShowBgPanel] = useState(false)
   const [bgLoading, setBgLoading] = useState(false)
   const bgCanvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -992,7 +1011,7 @@ export default function RangerAnimationPopup({ rangerId, rangerName, attackRange
   }, [rangerId])
   useEffect(() => {
     const any = skillIcons && [skillIcons.skill1, skillIcons.skill2].some(x => x && (x.enemy || x.self))
-    if (!any || iconSheetRef.current) return
+    if (!any) return
     let alive = true
     loadSkillIconSheet().then(sh => { if (alive && sh) { iconSheetRef.current = sh; drawFrameRef.current() } })
     return () => { alive = false }

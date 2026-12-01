@@ -9,7 +9,7 @@
 //
 // โหลดแบบขี้เกียจตอนวาดครั้งแรก แล้วเรียก onReady ให้สตูดิโอวาดใหม่
 // ====================================================
-import { loadSkillIconSheet, loadUnitIconHeight, skillIconSetOf, type IconSheet, type SkillIconSet } from '@/lib/animation/skillEffectIcon'
+import { loadSkillIconSheet, loadUnitIconHeight, iconSetOfSkill, type IconSheet, type SkillIconSet } from '@/lib/animation/skillEffectIcon'
 import { fetchRangerStats, loadSamSet, type SamSet } from './assets'
 
 export interface SkillVisual { color: string | null; icons: SkillIconSet | null }
@@ -18,23 +18,15 @@ export interface RangerVisual { skill1: SkillVisual; skill2: SkillVisual; iconH:
 type Slot<T> = T | null | 'loading'
 const visuals = new Map<string, Slot<RangerVisual>>()
 const auras = new Map<string, Slot<SamSet>>()
-let sheet: Slot<IconSheet> = null
-let sheetTried = false
+let sheet: IconSheet | null = null
+let nextSheetCheck = 0
+let checkingSheet = false
 let notify: () => void = () => {}
 
 /** ตั้งตัวเรียกวาดใหม่เมื่อไฟล์โหลดเสร็จ (assets.refresh) */
 export function onSkillVisualReady(fn: () => void) { notify = fn }
 
 interface StatNode { attackedEffect?: string; effectIconType?: string; targetType: string; subs?: StatNode[] }
-function iconSetOf(g: StatNode | undefined): SkillIconSet | null {
-  if (!g) return null
-  const nodes: StatNode[] = []
-  const walk = (n: StatNode) => { nodes.push(n); for (const c of n.subs ?? []) walk(c) }
-  walk(g)
-  const set = skillIconSetOf(nodes)
-  return set.enemy || set.self ? set : null
-}
-
 /** ข้อมูลภาพประกอบสกิลของเรนเจอร์ · ยังไม่โหลด/ไม่มีข้อมูล = null */
 export function rangerVisual(rangerId: string | null | undefined): RangerVisual | null {
   if (!rangerId) return null
@@ -46,8 +38,8 @@ export function rangerVisual(rangerId: string | null | undefined): RangerVisual 
       const active = ((st?.skills ?? []) as { slot?: string; game?: StatNode }[]).filter(sk => sk?.slot !== 'passive')
       const colors = (st?.skillEffectColors ?? {}) as { skill1?: string | null; skill2?: string | null }
       visuals.set(rangerId, {
-        skill1: { color: colors.skill1 ?? null, icons: iconSetOf(active[0]?.game) },
-        skill2: { color: colors.skill2 ?? null, icons: iconSetOf(active[1]?.game) },
+        skill1: { color: colors.skill1 ?? null, icons: iconSetOfSkill(active[0]?.game) },
+        skill2: { color: colors.skill2 ?? null, icons: iconSetOfSkill(active[1]?.game) },
         iconH,
       })
       notify()
@@ -73,10 +65,13 @@ export function auraSet(color: string): SamSet | null {
 
 /** ชีตไอคอนผลสกิล (โหลดครั้งเดียว) */
 export function iconSheet(): IconSheet | null {
-  if (!sheetTried) {
-    sheetTried = true
-    sheet = 'loading'
-    loadSkillIconSheet().then(s => { sheet = s; notify() })
+  if (!checkingSheet && Date.now() >= nextSheetCheck) {
+    checkingSheet = true
+    loadSkillIconSheet().then(s => {
+      nextSheetCheck = Date.now() + (s ? 300_000 : 10_000)
+      checkingSheet = false
+      if (s !== sheet) { sheet = s; notify() }
+    })
   }
-  return sheet === 'loading' ? null : sheet
+  return sheet
 }

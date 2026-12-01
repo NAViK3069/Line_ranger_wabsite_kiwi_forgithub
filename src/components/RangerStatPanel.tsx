@@ -28,18 +28,7 @@ import { useSound, SFX } from '@/contexts/SoundContext'
 import type { AwakenAbility } from '@/server/api/ranger/awakening/[id]/route'
 import type { TriggerBasis } from '@/lib/rangerTriggerBasis'
 import type { RangerGrowthInput } from '@/lib/rangerLevelCalc'
-import { skillIconSetOf, type SkillIconSet } from '@/lib/animation/skillEffectIcon'
-import type { SkillGame as SkillIconNode } from '@/lib/rangerGameCalc'
-
-/** ไอคอนผลสกิลเหนือหัวของสกิล 1 ช่อง — ไล่ทุกผลในต้นไม้ (หลัก + ย่อยทุกชั้น) */
-function iconSetOfSkill(g: SkillIconNode | undefined): SkillIconSet | null {
-  if (!g) return null
-  const nodes: SkillIconNode[] = []
-  const walk = (n: SkillIconNode) => { nodes.push(n); for (const c of n.subs ?? []) walk(c) }
-  walk(g)
-  const set = skillIconSetOf(nodes)
-  return set.enemy || set.self ? set : null
-}
+import { iconSetOfSkill } from '@/lib/animation/skillEffectIcon'
 
 // ── Types from /api/meta/ranger-stats ────────────────
 interface SkillSlot {

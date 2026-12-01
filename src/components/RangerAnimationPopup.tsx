@@ -9,7 +9,7 @@
 
 import { proxyFile, fetchRangerAsset, fetchSamList, corsImage } from '@/lib/staticApi'
 import { apiFetch } from '@/lib/staticApi'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { loadSkillIconSheet, loadUnitIconHeight, drawSkillIcon, SKILL_ICON_SECONDS, ICON_FADE_SECONDS, type IconSheet, type SkillIconSet, type SkillIconSpec } from '@/lib/animation/skillEffectIcon'
 import { useLanguage } from '@/contexts/LanguageContext'
@@ -63,6 +63,7 @@ interface Props {
   samAtlasOverride?: Record<string, string>
   // ฝังอยู่ในหน้าเลย ไม่ใช่ป๊อปอัพลอยทับจอ — หน้า /res บนจอใหญ่ใช้แบบนี้
   // ต่างกันที่: ไม่มีฉากดำคลุม ไม่ล็อกการเลื่อนหน้า ไม่ปิดด้วย ESC และไม่มีปุ่มกากบาท
+  assetVersions?: Record<string, string>
   embedded?: boolean
   // เรนเจอร์ประเภทสอยนกบิน (ability ab217_airatk) — เป้าหมายต้องเป็นตัวบิน
   isAirAmbush?: boolean
@@ -868,7 +869,7 @@ function BgStagePicker({ value, onPick, onClose }: { value: string | null; onPic
   )
 }
 
-export default function RangerAnimationPopup({ rangerId, rangerName, attackRange, skillTargets, skillAreas, skillRearMul, isFlyer, isAirAmbush, samFilesOverride, samAtlasOverride, embedded = false, skillIcons, skillEffectColors, onClose }: Props) {
+export default function RangerAnimationPopup({ rangerId, rangerName, attackRange, skillTargets, skillAreas, skillRearMul, isFlyer, isAirAmbush, samFilesOverride, samAtlasOverride, assetVersions, embedded = false, skillIcons, skillEffectColors, onClose }: Props) {
   const { tStat } = useLanguage()
   const { play, volume } = useSound()
   const [samFiles, setSamFiles] = useState<string[]>([])
@@ -2162,11 +2163,25 @@ export default function RangerAnimationPopup({ rangerId, rangerName, attackRange
 
   // ── ขยายเต็มจอ ── จำค่าที่เลือกไว้ในเครื่อง เปิดครั้งหน้าจะขยายให้เลย
   const [maximized, setMaximized] = useState(false)
+  const playerRoot = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const root = playerRoot.current
+    if (!maximized || !root || typeof root.showPopover !== 'function') return
+    root.setAttribute('popover', 'manual')
+    root.showPopover()
+    return () => {
+      root.hidePopover()
+      root.removeAttribute('popover')
+    }
+  }, [maximized])
   useEffect(() => {
+    if (embedded) return
     try { if (localStorage.getItem('animPlayerMaximized') === '1') setMaximized(true) } catch { /* ignore */ }
-  }, [])
+  }, [embedded])
   const toggleMaximized = () => setMaximized(m => {
-    try { localStorage.setItem('animPlayerMaximized', m ? '0' : '1') } catch { /* ignore */ }
+    if (!embedded) {
+      try { localStorage.setItem('animPlayerMaximized', m ? '0' : '1') } catch { /* ignore */ }
+    }
     return !m
   })
 
@@ -2183,11 +2198,11 @@ export default function RangerAnimationPopup({ rangerId, rangerName, attackRange
 
   // ── lock body scroll ── (แบบฝังในหน้าต้องเลื่อนหน้าได้ตามปกติ)
   useEffect(() => {
-    if (embedded) return
+    if (embedded && !maximized) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = prev }
-  }, [embedded])
+  }, [embedded, maximized])
 
   // ── 1. โหลด list ──
   useEffect(() => {
@@ -2217,6 +2232,7 @@ export default function RangerAnimationPopup({ rangerId, rangerName, attackRange
     const samUrl = samFiles[currentSamIdx]; if (!samUrl) return
     viewingBulletFileRef.current = /-bul\d?\.sam$/i.test(samUrl)
     const prefix = samAtlasOverride?.[samUrl] ?? samUrl.replace(/\.sam$/i, '')
+    const readAsset = (url: string) => fetchRangerAsset(assetVersions?.[url] ? url + '?v=' + assetVersions[url] : url)
     let cancelled = false
     let ownSprites: SpriteMap | null = null   // sprites ที่ run นี้เป็นเจ้าของ → dispose ใน cleanup ของ run นี้
     setLoading(true); setError('')
@@ -2224,9 +2240,9 @@ export default function RangerAnimationPopup({ rangerId, rangerName, attackRange
     ;(async () => {
       try {
         const [samBuf, plistBuf, pngBlob] = await Promise.all([
-          fetchRangerAsset(samUrl).then(r => { if (!r.ok) throw new Error('SAM ' + r.status); return r.arrayBuffer() }),
-          fetchRangerAsset(prefix + '.plist').then(r => { if (!r.ok) throw new Error('PLIST ' + r.status); return r.arrayBuffer() }),
-          fetchRangerAsset(prefix + '.png').then(r => { if (!r.ok) throw new Error('PNG ' + r.status); return r.blob() }),
+          readAsset(samUrl).then(r => { if (!r.ok) throw new Error('SAM ' + r.status); return r.arrayBuffer() }),
+          readAsset(prefix + '.plist').then(r => { if (!r.ok) throw new Error('PLIST ' + r.status); return r.arrayBuffer() }),
+          readAsset(prefix + '.png').then(r => { if (!r.ok) throw new Error('PNG ' + r.status); return r.blob() }),
         ])
         if (cancelled) return
         const parser = new SAMParser(samBuf); applyAttackCombos(parser)
@@ -2256,7 +2272,7 @@ export default function RangerAnimationPopup({ rangerId, rangerName, attackRange
         if (spritesRef.current === ownSprites) spritesRef.current = null  // กัน drawFrame วาด bitmap ที่ปิดแล้ว
       }
     }
-  }, [samFiles, currentSamIdx, recomputeMainAnchor, samAtlasOverride])
+  }, [samFiles, currentSamIdx, recomputeMainAnchor, samAtlasOverride, assetVersions])
 
   // ── สลับไฟล์อนิเมชั่น (⏮/⏭) → ล้างลำดับ/ช่วงเฟรมที่ตั้งไว้ทั้งหมด (ผูกกับไฟล์เดิม ใช้กับไฟล์ใหม่ไม่ได้ + กันสะสม state ค้างเปล่าประโยชน์) ──
   // รวมถึงเลือกพื้นที่/พื้นหลัง — ฟีเจอร์พวกนี้ใช้ได้เฉพาะไฟล์หลัก (body) สลับไฟล์แล้วต้องล้างทิ้ง
@@ -3178,7 +3194,7 @@ export default function RangerAnimationPopup({ rangerId, rangerName, attackRange
         className={`w-full relative overflow-hidden flex flex-col bg-[#0d1220] ${
           maximized ? '' : `rounded-2xl border border-white/10 ${embedded ? '' : 'sm:max-w-6xl shadow-2xl'}`
         }`}
-        style={{ height: maximized ? '100svh' : embedded ? 'min(76svh, 680px)' : 'min(92svh, 720px)' }}
+        style={{ height: maximized ? '100dvh' : embedded ? 'min(76svh, 680px)' : 'min(92svh, 720px)' }}
         // เล่นเสียงคลิกให้ปุ่มทุกตัวในตัวเล่นอนิเมชั่น (รวม Export) — ดักที่ capture phase ครอบคลุมทุกปุ่มในนี้ในจุดเดียว
         onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) play('click_global.ogg') }}
       >
@@ -3609,7 +3625,7 @@ export default function RangerAnimationPopup({ rangerId, rangerName, attackRange
                   {tStat('Hidden pieces also apply to PNG and video export')}
                 </div>
               </div>
-            ), document.body)}
+            ), maximized && playerRoot.current ? playerRoot.current : document.body)}
           </div>
 
           {/* Status bar + Scrub bar (แบบ YouTube — ลากเพื่อ seek, จุดมาร์คเขียว/แดง = ตัดช่วง Frame เริ่มต้น/สิ้นสุดสำหรับ export) */}
@@ -3822,9 +3838,9 @@ export default function RangerAnimationPopup({ rangerId, rangerName, attackRange
   // React จะสร้าง canvas ใหม่ทั้งก้อน แต่ ResizeObserver / ตัวฟังล้อเมาส์ยังผูกอยู่กับ canvas ตัวเก่า
   // → ภาพแตก ซูมด้วยล้อเมาส์ไม่ได้ จนกว่าจะ F5 (เคยเป็นกับตัวเล่นที่ฝังในหน้า /res)
   return (
-    <div
+    <div ref={playerRoot}
       className={
-        maximized ? 'fixed inset-0 z-[60] bg-[#0d1220]'
+        maximized ? 'fixed inset-0 m-0 h-dvh w-full max-h-none max-w-none border-0 p-0 z-[60] bg-[#0d1220] text-inherit'
           : embedded ? ''
           : 'fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-black/85'
       }

@@ -131,8 +131,8 @@ export function emptyFallback(pathname: string, q: URLSearchParams): unknown {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-async function getData<T = unknown>(file: string): Promise<T | null> {
-  const res = await fetch(`${DATA_BASE}/${file}`)
+async function getData<T = unknown>(file: string, init?: RequestInit): Promise<T | null> {
+  const res = await fetch(`${DATA_BASE}/${file}`, init)
   if (!res.ok) return null
   return res.json() as Promise<T>
 }
@@ -186,7 +186,7 @@ const UNIT_DIR = /^[ug][0-9][a-z0-9_-]*$/
 
 export async function fetchRangerAsset(url: string): Promise<Response> {
   const primary = lericoProxy(url)
-  const path = url.startsWith(LERICO_ORIGIN + '/res/') ? url.slice((LERICO_ORIGIN + '/res/').length) : ''
+  const path = url.startsWith(LERICO_ORIGIN + '/res/') ? url.slice((LERICO_ORIGIN + '/res/').length).split('?')[0] : ''
   if (!/^[ug][0-9][a-z0-9_-]*\/[a-z0-9_.-]+\.(sam|plist|png)$/i.test(path)) return fetch(primary)
   try {
     const res = await fetch(primary)
@@ -272,17 +272,18 @@ async function loadResDirAll(rawPath: string, advanced: boolean): Promise<import
   const { isLocalRes, loadLocalResDir } = await import('./gameRes')
   if (isLocalRes(path)) return loadLocalResDir(path)
   const list = async (p: string) => {
-    const res = await fetch(lericoProxy(`${LERICO_ORIGIN}/res/${p ? `${p}/` : ''}`))
+    const version = Math.floor(Date.now() / 300_000)
+    const res = await fetch(lericoProxy(`${LERICO_ORIGIN}/res/${p ? `${p}/` : ''}?v=dir-${version}`))
     if (!res.ok) throw new Error(`Origin ${res.status}`)
     return parseResIndex(await res.text(), advanced)
   }
   if (path === '') {
-    const d = await getData<{ entries: Entry[] }>(resRootFile)
+    const d = await getData<{ entries: Entry[] }>(resRootFile, { cache: 'no-cache' })
     if (d && !advanced) return d.entries
     if (d && advanced) {
       // โหมดขั้นสูง: เพิ่มโฟลเดอร์เรนเจอร์ที่ build เช็คไว้แล้วว่ามีไฟล์
       // ยังไม่มีไฟล์นี้ (build รอบถัดไปถึงจะมี) → อ่านรายการสดจากต้นทาง ไม่เช็คว่าว่าง (3,000+ โฟลเดอร์ เช็คสดไม่ไหว)
-      const units = (await getData<{ entries: Entry[] }>(resRootUnitsFile))?.entries
+      const units = (await getData<{ entries: Entry[] }>(resRootUnitsFile, { cache: 'no-cache' }))?.entries
         ?? (await list('')).filter(e => e.kind === 'dir' && isUnitDir(e.name))
       const cmp = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
       return [...d.entries, ...units].sort((a, b) =>

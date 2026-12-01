@@ -30,11 +30,11 @@ interface DirEntry {
 
 const ORIGIN = 'https://rangers.lerico.net/res/'
 /** hd/... = ไฟล์ของเราเอง (public/gameres) · อื่นๆ = lerico ผ่าน Worker */
-const fileUrl = (path: string) =>
-  isLocalRes(path) ? localResUrl(path) : proxyFile(ORIGIN + path)
-
-// รายการของแต่ละโฟลเดอร์ — เก็บไว้ทั้ง session เดินกลับไปกลับมาไม่ต้องโหลดซ้ำ
-const dirCache = new Map<string, DirEntry[]>()
+const dirCache = new Map<string, { list: DirEntry[]; expires: number }>()
+function cachedDir(key: string) {
+  const entry = dirCache.get(key)
+  return entry && entry.expires > Date.now() ? entry.list : undefined
+}
 
 // จำว่าจากแต่ละโฟลเดอร์ เรากดเข้าตัวไหนไป — ขากลับจะได้เลื่อนไปหาแถวนั้น
 //
@@ -137,10 +137,10 @@ function SortHeader({ label, col, sort, onClick }: {
 /** ขอรายการของโฟลเดอร์หนึ่ง — ผ่าน cache ระดับ session ก่อนเสมอ */
 async function loadDir(path: string, advanced: boolean): Promise<DirEntry[]> {
   const key = cacheKey(path, advanced)
-  const hit = dirCache.get(key)
+  const hit = cachedDir(key)
   if (hit) return hit
   const list = await loadResDir(path, advanced)
-  dirCache.set(key, list)
+  dirCache.set(key, { list, expires: Date.now() + 300_000 })
   return list
 }
 /** แคชแยกตามโหมด — โหมดขั้นสูงมีโฟลเดอร์เรนเจอร์เพิ่มเข้ามา */
@@ -200,7 +200,7 @@ function ResBrowser() {
 
   useEffect(() => {
     if (proLoading || !isPro) return
-    const hit = dirCache.get(cacheKey(path, advanced))
+    const hit = cachedDir(cacheKey(path, advanced))
     if (hit) { setEntries({ path, list: hit }); setLoading(false); setError(''); return }
 
     let alive = true
@@ -268,6 +268,20 @@ function ResBrowser() {
     if (next.has(name)) next.delete(name); else next.add(name)
     return next
   })
+  const versions = useMemo(() => {
+    const map: Record<string, string> = {}
+    if (entries.path === path && !isLocalRes(path)) {
+      for (const e of entries.list) {
+        if (e.kind === 'file') map[ORIGIN + (path ? path + '/' : '') + e.name] = encodeURIComponent(e.date + '-' + e.size)
+      }
+    }
+    return map
+  }, [entries, path])
+  const fileUrl = (full: string) => {
+    if (isLocalRes(full)) return localResUrl(full)
+    const url = ORIGIN + full
+    return proxyFile(versions[url] ? url + '?v=' + versions[url] : url)
+  }
   const download = async (full: string, name: string) => {
     setDownloading(name)
     try { await downloadUrl(fileUrl(full), name) } catch { window.open(fileUrl(full), '_blank', 'noopener') } finally { setDownloading(null) }
@@ -291,6 +305,7 @@ function ResBrowser() {
   // เช่นด่าน new_ar14 — เกมเก็บ atlas สี 16 บิตไว้ชื่อนี้) → ส่งชื่อ atlas จริงให้ตัวเล่นทาง samAtlas
   // ส่งเป็น URL เต็มให้ตัวเล่น เพราะมันคาดหวังรูปแบบเดียวกับที่ API list คืนมา
   const { samUrls, samAtlas } = useMemo(() => {
+    if (entries.path !== path) return { samUrls: [], samAtlas: {} }
     const names = new Set(entries.list.filter(e => e.kind === 'file').map(e => e.name))
     const toUrl = (name: string) => { const p = path ? `${path}/${name}` : name; return isLocalRes(p) ? localResUrl(p) : ORIGIN + p }
     const atlasOf = (base: string): string | null => {
@@ -472,7 +487,7 @@ function ResBrowser() {
       </div>
 
       {/* ── ตารางรายการ ── */}
-      <div className="rounded-xl border border-white/10 overflow-hidden bg-[#1a0d2e]/[0.72] backdrop-blur-md">
+      <div className="rounded-xl border border-white/10 overflow-hidden bg-[#1a0d2e]/[0.72]">
         {/* โฟลเดอร์ไหนมีไฟล์ .sam ครบชุด →
             จอกว้าง: ฝังตัวเล่นไว้ตรงนี้เลย / จอแคบ: เป็นแถบกดเปิดป๊อปอัพเหมือนเดิม
             (ฝังบนมือถือแล้วตัวเล่นจะกินจอจนเลื่อนดูรายการไฟล์ไม่ไหว) */}
@@ -483,7 +498,7 @@ function ResBrowser() {
               rangerId={path || 'res'}
               rangerName={path.slice(path.lastIndexOf('/') + 1) || 'res'}
               samFilesOverride={samUrls}
-              samAtlasOverride={samAtlas}
+              samAtlasOverride={samAtlas} assetVersions={versions}
               embedded
               onClose={() => {}}
             />
@@ -657,7 +672,7 @@ function ResBrowser() {
           rangerId={path || 'res'}
           rangerName={path.slice(path.lastIndexOf('/') + 1) || 'res'}
           samFilesOverride={samUrls}
-              samAtlasOverride={samAtlas}
+              samAtlasOverride={samAtlas} assetVersions={versions}
           onClose={() => setPlayerOpen(false)}
         />
       )}

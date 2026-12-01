@@ -4,6 +4,7 @@
 // Admin Pools Page - จัดการตู้ Gacha
 // ====================================================
 
+import { gachaBannerUrl } from '@/lib/gachaBannerUrl'
 import { adminFetch, readOk, pendingImageFallback } from '@/lib/adminApi'
 import AdminReplaceBar from '@/components/AdminReplaceBar'
 import { apiFetch } from '@/lib/staticApi'
@@ -292,6 +293,7 @@ export default function AdminPoolsPage() {
   }
 
   async function save() {
+    if (bannerLink.trim() && !gachaBannerUrl(bannerLink)) { setError('กรุณาใส่ลิงก์รูปหรือชื่อไฟล์ gacha_…'); return }
     if (!poolName.trim()) { setError('กรุณาใส่ชื่อตู้กาชา'); return }
     if (!results || results.length === 0) { setError('กรุณาเพิ่มข้อมูลอัตราสุ่มก่อนบันทึก'); return }
     setSaving(true)
@@ -364,9 +366,9 @@ export default function AdminPoolsPage() {
   /** ใส่ลิงก์รูปแทนไฟล์ — บันทึกเป็นลิงก์นั้นตรงๆ (ไม่อัปโหลดรูปขึ้น repo) · ลบลิงก์ = ไม่มีรูป */
   function applyBannerLink(v: string) {
     setBannerLink(v)
-    const url = v.trim()
-    if (!url) { setBannerFile(null); setBannerPreview(''); setExistingImageUrl(null); return }
-    if (!/^https?:\/\/\S+$/i.test(url)) return
+    const url = gachaBannerUrl(v)
+    if (!v.trim()) { setBannerFile(null); setBannerPreview(''); setExistingImageUrl(null); return }
+    if (!url) return
     setBannerFile(null); setExistingImageUrl(url); setBannerPreview(url)
   }
 
@@ -789,8 +791,8 @@ export default function AdminPoolsPage() {
           {/* หรือใส่ลิงก์รูป (เช่นรูปตู้ทางการ https://game.line-scdn.net/...png) — เว็บแสดงจากลิงก์นั้นเลย */}
           <div className="mt-3 flex items-center gap-2">
             <span className="shrink-0 text-xs text-gray-500">หรือลิงก์รูป</span>
-            <input type="url" inputMode="url" value={bannerLink} onChange={e => applyBannerLink(e.target.value)}
-              placeholder="https://game.line-scdn.net/.../gacha_....png"
+            <input type="text" value={bannerLink} onChange={e => applyBannerLink(e.target.value)}
+              placeholder="ชื่อไฟล์ gacha_… (ใส่ .png หรือไม่ก็ได้) หรือลิงก์เต็ม"
               className="min-w-0 flex-1 rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/60" />
             {bannerLink && (
               <button type="button" onClick={() => applyBannerLink('')} title="ล้างลิงก์"
@@ -799,7 +801,7 @@ export default function AdminPoolsPage() {
               </button>
             )}
           </div>
-          {bannerLink && !/^https?:\/\/\S+$/i.test(bannerLink.trim()) && <p className="mt-1 text-xs text-rose-300">ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://</p>}
+          {bannerLink.trim() && !gachaBannerUrl(bannerLink) && <p className="mt-1 text-xs text-rose-300">กรุณาใส่ลิงก์รูปหรือชื่อไฟล์ gacha_…</p>}
         </div>
 
         {/* ③ อัตราสุ่ม */}

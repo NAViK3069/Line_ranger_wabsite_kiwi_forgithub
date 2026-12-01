@@ -6,13 +6,12 @@
 // ตำแหน่งยึดจาก "เงา" ในไฟล์ (byShadow) เหมือนเดิม → ตัวไหนก็ยืนบนฐานพอดี
 // ====================================================
 
+import catalog from './catalog.json'
 import { refToValue, type DrawUnit } from './scene'
 
 const LERICO = 'https://rangers.lerico.net/res'
 
-/** twr01 … twr78 */
-export const FORTRESS_COUNT = 78
-export const FORTRESS_IDS: string[] = Array.from({ length: FORTRESS_COUNT }, (_, i) => `twr${String(i + 1).padStart(2, '0')}`)
+export const FORTRESS_IDS = catalog.fortresses
 
 /** ท่าของป้อม — บังคับท่ายืนปกติเสมอ */
 const FORTRESS_ANIM = 'normal_idle'

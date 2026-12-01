@@ -1,3 +1,4 @@
+import catalog from './catalog.json'
 // ====================================================
 // นิยามฉากของหน้า /lobby — แยกออกมาเพื่อให้หน้าเพจเหลือแต่การวาดกับแผงคุม
 //
@@ -192,25 +193,7 @@ export const PROFILE_FRAME = img(`${IMG}/intro_myhome_profile.png`)
 
 // รูปโปรไฟล์จาก lerico (101 รูป) — โหลดผ่าน Worker เหมือนไฟล์อนิเมชั่น
 const PROFILE_DIR = `${LERICO}/user_profile_img`
-export const PROFILE_IMG_OPTIONS: PartOption[] = [
-  'profile_evt_2603_1', 'profile_evt_2603_2', 'profile_evt_2603_3', 'profile_evt_2603_4', 'profile_img_001', 'profile_img_002',
-  'profile_img_003', 'profile_img_004', 'profile_img_005', 'profile_img_006', 'profile_img_007', 'profile_img_008',
-  'profile_img_009', 'profile_img_010', 'profile_img_011', 'profile_img_012', 'profile_img_013', 'profile_img_014',
-  'profile_img_015', 'profile_img_016', 'profile_img_017', 'profile_img_018', 'profile_img_019', 'profile_img_020',
-  'profile_img_lv100', 'profile_img_lv199', 'profile_img_lv298', 'profile_img_lv397', 'profile_img_lv496', 'profile_laby_2403',
-  'profile_laby_2403_2', 'profile_laby_2405', 'profile_laby_2405_2', 'profile_laby_2407', 'profile_laby_2407_2', 'profile_laby_2409',
-  'profile_laby_2409_1', 'profile_laby_2409_2', 'profile_laby_2411', 'profile_laby_2411_1', 'profile_laby_2411_2', 'profile_laby_2501',
-  'profile_laby_2501_1', 'profile_laby_2501_2', 'profile_laby_2503', 'profile_laby_2503_1', 'profile_laby_2503_2', 'profile_laby_2505',
-  'profile_laby_2505_1', 'profile_laby_2505_2', 'profile_laby_2507', 'profile_laby_2507_1', 'profile_laby_2507_2', 'profile_laby_2509',
-  'profile_laby_2509_1', 'profile_laby_2509_2', 'profile_laby_2511', 'profile_laby_2511_1', 'profile_laby_2511_2', 'profile_laby_2601',
-  'profile_laby_2601_1', 'profile_laby_2601_2', 'profile_laby_2603', 'profile_laby_2603_1', 'profile_laby_2603_2', 'profile_laby_2605',
-  'profile_laby_2605_1', 'profile_laby_2605_2', 'profile_laby_2607', 'profile_laby_2607_1', 'profile_laby_2607_2', 'profile_pkg_2412',
-  'profile_pkg_2502', 'profile_pkg_2508', 'profile_pkg_2508_ak', 'profile_pkg_2508_de', 'profile_pkg_2508_de2', 'profile_pkg_2508_ko',
-  'profile_pkg_2508_ma', 'profile_pkg_2508_po', 'profile_pkg_2508_sa', 'profile_pkg_2512_af', 'profile_pkg_2512_af2', 'profile_pkg_2512_af3',
-  'profile_pkg_2512_af4', 'profile_pkg_2512_af5', 'profile_pkg_2512_af6', 'profile_pkg_2512_bf', 'profile_pkg_2512_bf2', 'profile_pkg_2512_lf',
-  'profile_pkg_2512_yb', 'profile_pkg_2512_yf', 'profile_pkg_2608_ho', 'profile_pkg_2608_ka', 'profile_pkg_2608_ka2', 'profile_pkg_2608_ka3',
-  'profile_pkg_2608_ka4', 'profile_pkg_2608_ki', 'profile_pkg_2608_mi', 'profile_pkg_2608_na', 'profile_pkg_2608_re',
-].map(n => ({ label: n, value: img(`${PROFILE_DIR}/${n}.png`) }))
+export const PROFILE_IMG_OPTIONS: PartOption[] = catalog.profiles.map(n => ({ label: n, value: img(`${PROFILE_DIR}/${n}.png`) }))
 
 export const PROFILE_POLE_OPTIONS: PartOption[] = [
   { label: 'legend', value: img(`${IMG}/intro_myhome_profile_flag_legend_pole.png`) },

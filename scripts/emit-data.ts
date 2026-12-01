@@ -276,21 +276,23 @@ async function emitResRoot() {
     return parseResIndex(await r.text(), showUnits)
   }
   try {
-    const entries = await get('')
+    const allEntries = await get('', true)
+    if (!allEntries.length) throw new Error('Empty Lerico resource index')
+    const entries = allEntries.filter(e => e.kind !== 'dir' || !isUnitDir(e.name))
     const dirs = entries.filter(e => e.kind === 'dir')
     const keep = new Set<string>()
     await pool(dirs, async (d) => {
       try { if ((await get(`${d.name}/`)).length > 0) keep.add(d.name) } catch { keep.add(d.name) }
     }, 'res dirs')
-    writeFile(resRootFile, { path: '', entries: entries.filter(e => (e.kind !== 'dir' || keep.has(e.name)) && !isHiddenRanger(e.name)) })
 
     // โหมดขั้นสูงของหน้า /res: โฟลเดอร์เรนเจอร์ (u…/g…) ที่มีไฟล์ให้ดูจริง — ตัดโฟลเดอร์ว่าง / มีแต่ .db ทิ้งเหมือนกัน
-    const units = (await get('', true)).filter(e => e.kind === 'dir' && isUnitDir(e.name))
+    const units = allEntries.filter(e => e.kind === 'dir' && isUnitDir(e.name))
     const keepUnits = new Set<string>()
     await pool(units, async (d) => {
       try { if ((await get(`${d.name}/`)).length > 0) keepUnits.add(d.name) } catch { keepUnits.add(d.name) }
     }, 'res unit dirs')
     // เรนเจอร์ที่เจ้าของเว็บซ่อนไว้ (src/lib/hiddenRangers.ts) ไม่ใส่ในรายการ
+    writeFile(resRootFile, { path: '', entries: entries.filter(e => (e.kind !== 'dir' || keep.has(e.name)) && !isHiddenRanger(e.name)) })
     writeFile(resRootUnitsFile, { path: '', entries: units.filter(e => keepUnits.has(e.name) && !isHiddenRanger(e.name)) })
   } catch (err) {
     failed++
@@ -301,6 +303,11 @@ async function emitResRoot() {
 async function main() {
   const t0 = Date.now()
   fs.mkdirSync(OUT, { recursive: true })
+  if (!CONTENT_ONLY && ONLY.size === 1 && ONLY.has('res')) {
+    await emitResRoot()
+    if (failed) throw new Error('Could not refresh /res')
+    return
+  }
   if (ONLY.size === 0 || ONLY.has('content')) await emitContent()
   if (!CONTENT_ONLY && !(ONLY.size === 1 && ONLY.has('content'))) await emitGameData()
   console.log(`\n[emit] เสร็จ ${((Date.now() - t0) / 1000).toFixed(0)}s — เขียน ${written} ไฟล์, ข้าม ${skipped}, ล้มเหลว ${failed}`)

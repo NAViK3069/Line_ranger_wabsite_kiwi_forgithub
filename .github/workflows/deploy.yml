@@ -12,9 +12,6 @@ name: Deploy
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - 'worker/**'
-      - '**.md'
   workflow_run:
     workflows: ['Daily Data']
     types: [completed]
@@ -66,6 +63,10 @@ jobs:
       # ข้อมูลที่แอดมินแก้ (gacha / top40 / about) — สร้างใหม่จาก content/*.json ทุกครั้ง (ไม่กี่วินาที)
       - name: Emit content JSON
         run: npx tsx scripts/emit-data.ts --content-only
+
+      - name: Refresh /res from Lerico
+        if: github.event_name == 'push'
+        run: npx tsx scripts/emit-data.ts --only=res
 
       - name: Build (static export)
         run: npx next build

@@ -4,7 +4,13 @@
     "main_home_bg/main_home_bg.png": "e9aa7454732d6632",
     "h_menu_mainstage/h_menu_mainstage.sam": "008ca70bb7d60c65",
     "h_menu_mainstage/h_menu_mainstage.plist": "0a25eef4146fc06a",
-    "h_menu_mainstage/h_menu_mainstage.png": "7fe6444b56669bf7"
+    "h_menu_mainstage/h_menu_mainstage.png": "7fe6444b56669bf7",
+    "h_menu_obj_01/h_menu_obj_01.sam": "58e523dca927796b",
+    "h_menu_obj_01/h_menu_obj_01.plist": "ad2855faf21b0b7d",
+    "h_menu_obj_01/h_menu_obj_01.png": "dfd138ae832af381",
+    "h_menu_gacha/h_menu_gacha.sam": "10e0817e5e4d9a29",
+    "h_menu_gacha/h_menu_gacha.plist": "d235be7182c9811c",
+    "h_menu_gacha/h_menu_gacha.png": "e5d6eb5d2f0f18e8"
   },
   "frames": [
     {

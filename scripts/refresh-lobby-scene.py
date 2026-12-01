@@ -6,7 +6,13 @@ import plistlib
 import re
 from urllib.request import Request, urlopen
 
-folders = {"main_home_bg": ("plist", "png"), "h_menu_mainstage": ("sam", "plist", "png")}
+animation_files = ("sam", "plist", "png")
+folders = {
+    "main_home_bg": ("plist", "png"),
+    "h_menu_mainstage": animation_files,
+    "h_menu_obj_01": animation_files,
+    "h_menu_gacha": animation_files,
+}
 versions = {}
 frames = []
 for folder, extensions in folders.items():

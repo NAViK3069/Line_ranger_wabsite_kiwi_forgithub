@@ -22,7 +22,7 @@ import { GameIcon } from '../infinity-tower/atlas'
 import TowerEnemyPopup from '../infinity-tower/TowerEnemyPopup'
 import { EnemySkeleton, SamLoop } from '../infinity-tower/TowerLoading'
 import SiteHeader from '@/components/SiteHeader'
-import { eventNotice, statusOf, type Status } from './schedule'
+import { eventNotice, statusOf, visibleAreas, type Filter, type Status } from './schedule'
 import DropCards from './DropCards'
 import TowerGuide, { NAME as TOWER_NAME } from './TowerGuide'
 import { STAGE_TOWERS } from './towers'
@@ -60,8 +60,7 @@ const LEVEL_KEY: Record<number, string> = {
   1: 'SPECIAL_AREA_DIFF_TEXT_EASY', 2: 'SPECIAL_AREA_DIFF_TEXT_NORMAL', 3: 'SPECIAL_AREA_DIFF_TEXT_HARD', 4: 'SPECIAL_AREA_DIFF_TEXT_SUPERHARD',
 }
 
-type Filter = 'all' | 'today' | 'DAILY' | 'DAY_WEEK' | 'PERIOD'
-const FILTERS: Filter[] = ['all', 'today', 'DAILY', 'DAY_WEEK', 'PERIOD']
+const FILTERS: Filter[] = ['today', 'DAY_WEEK', 'PERIOD', 'all']
 
 export default function SpecialStagePage() {
   const { lang: siteLang } = useLanguage()
@@ -72,7 +71,7 @@ export default function SpecialStagePage() {
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const [enemy, setEnemy] = useState<TEnemy | null>(null)
-  const [filter, setFilter] = useState<Filter>('all')
+  const [filter, setFilter] = useState<Filter>('today')
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000)
@@ -106,7 +105,9 @@ export default function SpecialStagePage() {
     if (!data || !first.current) return
     first.current = false
     const s = new URLSearchParams(location.search).get('s')
-    if (s && data.areas.some(a => a.stages.some(st => st.code === s))) {
+    const area = data.areas.find(a => a.stages.some(st => st.code === s))
+    if (s && area) {
+      if (statusOf(area, Date.now()) !== 'open') setFilter('all')
       setOpen(s)
       requestAnimationFrame(() => document.getElementById(`st-${s}`)?.closest('article')?.scrollIntoView({ block: 'start' }))
     }
@@ -120,15 +121,11 @@ export default function SpecialStagePage() {
     history.replaceState(null, '', url)
   }
 
-  const areas = useMemo(() => (data?.areas ?? []).filter(a => {
-    if (filter === 'all') return true
-    if (filter === 'today') return statusOf(a, now) === 'open'
-    return a.open === filter
-  }), [data, filter, now])
+  const areas = useMemo(() => visibleAreas(data?.areas ?? [], filter, now), [data, filter, now])
 
   const filterName: Record<Filter, string> = {
-    all: T('ทั้งหมด', 'All'), today: T('เปิดวันนี้', 'Open today'), DAILY: T('ทุกวัน', 'Daily'),
-    DAY_WEEK: T('ตามวัน', 'Weekly'), PERIOD: T('ช่วงอีเวนต์', 'Event'),
+    all: T('ทั้งหมด', 'All'), today: T('เปิดวันนี้', 'Open today'),
+    DAY_WEEK: T('ตามวัน', 'Weekly'), PERIOD: T('ช่วงอีเว้น', 'Event'),
   }
 
   return (

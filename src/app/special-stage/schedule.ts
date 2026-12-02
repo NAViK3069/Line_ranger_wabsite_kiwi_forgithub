@@ -35,3 +35,20 @@ export function statusOf(a: AreaSchedule, now: number): Status {
   if (a.open === 'DAY_WEEK' && a.days) return a.days[(new Date(now).getDay() + 6) % 7] ? 'open' : 'today-off'
   return 'open'
 }
+
+export type Filter = 'today' | 'DAY_WEEK' | 'PERIOD' | 'all'
+
+export function visibleAreas(areas: SpArea[], filter: Filter, now: number): SpArea[] {
+  const open: SpArea[] = []
+  const other: SpArea[] = []
+  for (const area of areas) {
+    const status = statusOf(area, now)
+    if (filter !== 'all') {
+      if (status === 'ended' || status === 'closed') continue
+      if (filter === 'today' ? status !== 'open' : area.open !== filter) continue
+    }
+    if (status === 'open') open.push(area)
+    else other.push(area)
+  }
+  return open.concat(other)
+}

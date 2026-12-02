@@ -22,6 +22,7 @@ import { GameIcon } from '../infinity-tower/atlas'
 import TowerEnemyPopup from '../infinity-tower/TowerEnemyPopup'
 import { EnemySkeleton, SamLoop } from '../infinity-tower/TowerLoading'
 import SiteHeader from '@/components/SiteHeader'
+import { eventNotice, statusOf, type Status } from './schedule'
 import DropCards from './DropCards'
 import TowerGuide, { NAME as TOWER_NAME } from './TowerGuide'
 import { STAGE_TOWERS } from './towers'
@@ -54,18 +55,6 @@ const TIER: Record<number, { key: string }> = {
   3: { key: 'SPECIAL_AREA_DIFF_TEXT_HARD' }, 4: { key: 'SPECIAL_AREA_DIFF_TEXT_SUPERHARD' },
 }
 
-type Status = 'open' | 'today-off' | 'upcoming' | 'ended' | 'closed'
-function statusOf(a: SpArea, now: number): Status {
-  if (!a.useable) return 'closed'
-  if (a.open === 'PERIOD' && a.period) {
-    if (now < a.period[0]) return 'upcoming'
-    if (now > a.period[1]) return 'ended'
-    return 'open'
-  }
-  if (a.open === 'DAY_WEEK' && a.days) return a.days[(new Date(now).getDay() + 6) % 7] ? 'open' : 'today-off'
-  return 'open'
-}
-
 /** ระดับความยาก (special_area.difficulty / หลักสิบของ special_stage.difficulty) → ข้อความเกม */
 const LEVEL_KEY: Record<number, string> = {
   1: 'SPECIAL_AREA_DIFF_TEXT_EASY', 2: 'SPECIAL_AREA_DIFF_TEXT_NORMAL', 3: 'SPECIAL_AREA_DIFF_TEXT_HARD', 4: 'SPECIAL_AREA_DIFF_TEXT_SUPERHARD',
@@ -84,7 +73,11 @@ export default function SpecialStagePage() {
   const [open, setOpen] = useState<string | null>(null)
   const [enemy, setEnemy] = useState<TEnemy | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
-  const [now] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
   /** ขนาดหน้าดาว: px ต่อ pt ของเกม — มือถือ 1.4 · จอใหญ่ 1.35 */
   const [scale, setScale] = useState(1)
   useEffect(() => {
@@ -187,15 +180,17 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
   open: string | null; onToggle: (code: string) => void; onEnemy: (e: TEnemy) => void
 }) {
   const st = statusOf(a, now)
+  const notice = eventNotice(a)
   const sel = a.stages.find(s => s.code === open) ?? null
   const hearts = [...new Set(a.stages.map(s => s.needHeart))]
   const levels = a.stages.map(s => s.minLevel)
   const entries = [...new Set(a.stages.map(s => s.entries))]
-  const date = (ms: number) => new Date(ms).toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  const date = (ms: number, timeZone?: string) => new Date(ms).toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone })
   const STATUS: Record<Status, [string, string]> = {
     open: [T('เปิดอยู่', 'Open'), 'bg-emerald-500/20 text-emerald-200 ring-emerald-400/30'],
     'today-off': [T('วันนี้ไม่เปิด', 'Not today'), 'bg-white/10 text-gray-300 ring-white/15'],
     upcoming: [T('ยังไม่เปิด', 'Upcoming'), 'bg-sky-500/20 text-sky-200 ring-sky-400/30'],
+    maintenance: [T('ปิดเมื่อเริ่มปรับปรุง', 'Ends at maintenance'), 'bg-amber-500/20 text-amber-200 ring-amber-400/30'],
     ended: [T('จบแล้ว', 'Ended'), 'bg-white/10 text-gray-400 ring-white/15'],
     closed: [T('ปิดในเกม', 'Closed in game'), 'bg-rose-500/15 text-rose-200 ring-rose-400/25'],
   }
@@ -239,7 +234,9 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
                 </div>
               )}
               {a.open === 'PERIOD' && a.period && (
-                <p className="flex items-center gap-1.5"><span className="material-icons-round text-[16px] text-sky-300">date_range</span>{date(a.period[0])} – {date(a.period[1])}</p>
+                <p className="flex items-center gap-1.5"><span className="material-icons-round text-[16px] text-sky-300">date_range</span>{notice
+                  ? <>{date(notice.start, 'Asia/Tokyo')} – {date(notice.maintenanceDay, 'Asia/Tokyo')} {T('(ถึงเริ่มปิดปรับปรุง)', '(until maintenance starts)')}</>
+                  : <>{date(a.period[0])} – {date(a.period[1])}</>}</p>
               )}
               {a.hours.length > 0 && (
                 <p className="flex flex-wrap items-center gap-1.5">

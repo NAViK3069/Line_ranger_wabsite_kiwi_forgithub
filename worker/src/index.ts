@@ -3,8 +3,7 @@
 //
 // หน้าที่ (ทุกอย่างที่ static site บน GitHub Pages ทำเองไม่ได้):
 //   1. GET  /lerico/<path>        proxy ไป rangers.lerico.net (ต้นทางไม่มี CORS) + cache ที่ edge
-//   1b. GET /lerico/res/<ไฟล์>     ไฟล์เกมจากที่เก็บของเราเอง (R2) — ยังไม่มี = ดึงจาก lerico แล้วเก็บไว้ (ดูหัวข้อ 1b)
-//       cron (scheduled)          ไล่เทียบไฟล์ใน R2 กับ lerico ทีละโฟลเดอร์ — ไฟล์ที่ lerico ใหม่กว่า = ลบ (รอบหน้าดึงใหม่)
+//   1b. GET /lerico/res/<ไฟล์>     ไฟล์เกม: edge cache + ตรวจของใหม่กับ lerico วันละครั้ง (ดูหัวข้อ 1b)
 //   2. POST /api/admin/login          ล็อกอินแอดมิน → token (HMAC, หมดอายุ 12 ชม.)
 //   3. GET  /api/admin/me             เช็คว่า token ยังใช้ได้
 //   4. GET  /api/admin/file?path=     อ่านไฟล์ล่าสุดใน repo (content/*.json)
@@ -35,8 +34,6 @@ export interface Env {
   CF_RUM_SITE_TAG?: string
   /** Workers Rate Limiting binding (wrangler.toml [[ratelimits]]) — จำกัดจำนวนครั้งล็อกอินต่อ IP */
   LOGIN_LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> }
-  /** ที่เก็บไฟล์เกม (R2 bucket ranger-kiwi-res — wrangler.toml [[r2_buckets]]) · ไม่ผูก = ใช้ proxy แบบเดิม */
-  RES?: R2Bucket
 }
 
 const LERICO = 'https://rangers.lerico.net'
@@ -245,129 +242,103 @@ async function lericoProxy(req: Request, url: URL, ctx: ExecutionContext): Promi
   return res
 }
 
-// ── 1b. ไฟล์เกมของเราเอง (Cloudflare R2) ─────────────
+// ── 1b. ไฟล์เกม (/lerico/res/<ไฟล์>) — cache ที่ edge ของ Cloudflare + ตรวจของใหม่วันละครั้ง ─────────────
 //
-// เว็บโหลดรูปเกมจาก https://res.ranger-kiwi.com/<path> = R2 bucket ที่เปิดสาธารณะ (Cloudflare เสิร์ฟเอง ไม่ผ่าน Worker
-// จึงไม่กินโควตา 100k ครั้ง/วันของ Worker · R2 ไม่คิดค่าส่งข้อมูลออก) — key ใน bucket = พาธใต้ rangers.lerico.net/res/
-// ไฟล์ที่ยังไม่มีใน bucket → R2 ตอบ 404 → เว็บถอยมาขอที่ Worker /lerico/res/<path> (public/game-res.js)
-//   → Worker ดึงจาก lerico ส่งให้ + เก็บลง bucket → ครั้งต่อไปทุกคนได้จาก R2 ตรงๆ (เติมเองเฉพาะไฟล์ที่เว็บใช้จริง)
-// ไฟล์ที่เกมอัปเดตทับชื่อเดิม (เช่น ดาวคอลแลบ sa11 เปลี่ยนเรื่อง): cron เทียบวันที่/ขนาดกับ lerico แล้วลบตัวเก่าทิ้ง
-// lerico ล่ม = ไฟล์ที่เคยเก็บไว้ยังใช้ได้ต่อ (cron ไม่ลบอะไรถ้าอ่านรายการของ lerico ไม่ได้)
+// เว็บเปลี่ยนรูปเกมทุกรูปจาก rangers.lerico.net/res/ มาโหลดผ่านที่นี่ (public/game-res.js) — ไม่ใช้ R2 (ไม่ต้องผูกบัตร)
+//   • มีใน cache → ส่งทันที (เร็ว ไม่รอ lerico) · cache อายุเกิน 1 วัน → ส่งของเดิมไปก่อน แล้วถาม lerico เบื้องหลัง
+//     (If-Modified-Since: 304 = ต่ออายุ · 200 = เก็บไฟล์ใหม่ · 404 = ลบ) — ไฟล์ที่เกมอัปเดตทับชื่อเดิม เช่น ดาวคอลแลบ sa11
+//     จึงเห็นของใหม่ภายในราว 1–2 วัน
+//   • ไม่มีใน cache → ดึงจาก lerico ส่งให้ + เก็บไว้
+// แพลนฟรีของ Worker มีเพดาน 100,000 ครั้ง/วัน — เกินแล้วแค่ใช้ไม่ได้ (ไม่มีค่าใช้จ่าย) และ game-res.js ถอยไปโหลดจาก lerico ตรงๆ
+// edge cache ของ Cloudflare อาจลบไฟล์ที่ไม่ค่อยมีคนเปิดทิ้งเอง — ครั้งต่อไปก็แค่ดึงใหม่
 
-/** browser + edge เก็บไว้ 1 วัน — ไฟล์ที่เกมอัปเดตจะเห็นของใหม่ภายในราว 1 วันหลัง cron ลบตัวเก่า */
+/** browser เก็บไว้ 1 วัน · edge ตรวจกับ lerico เมื่อเกิน 1 วัน */
 const RES_TTL = 24 * 3600
-const RES_MAX_BYTES = 25 * 1024 * 1024
+/** อายุสูงสุดใน edge cache (Cache API) — เก็บยาวไว้ ถึงจะเก่าก็ยังส่งได้ระหว่างตรวจของใหม่ / ระหว่าง lerico ล่ม */
+const RES_KEEP = 365 * 24 * 3600
 const RES_TYPES: Record<string, string> = {
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif',
   json: 'application/json', plist: 'application/xml', m4a: 'audio/mp4', ogg: 'audio/ogg', mp3: 'audio/mpeg',
   sam: 'application/octet-stream', fnt: 'text/plain', atlas: 'text/plain',
 }
-const RES_HEADERS = { 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff' }
 
-/** พาธใต้ /res/ ที่เก็บได้ — เฉพาะไฟล์ชนิดที่เว็บใช้ ไม่รับโฟลเดอร์ (รายการไฟล์) และไม่รับ _raw/ (ฐานข้อมูลเกมที่เข้ารหัส) */
+/** พาธไฟล์เกมใต้ res/ ที่ยอมให้ผ่านทางนี้ (ไม่ใช่รายการโฟลเดอร์ / ไม่ใช่ _raw/ / ชนิดไฟล์ที่รู้จัก) · ไม่ใช่ = null */
 function resKey(path: string): string | null {
-  if (!safeLericoPath(`/res/${path}`)) return null
-  let key: string
-  try { key = decodeURIComponent(path) } catch { return null }
-  if (key.startsWith('_raw/') || key.endsWith('/') || !/^[\w][\w.@+-]*(\/[\w][\w.@+-]*)*$/.test(key)) return null
-  return RES_TYPES[key.split('.').pop()!.toLowerCase()] ? key : null
+  if (!/^(?!_raw\/)[\w][\w.@+-]*(?:\/[\w][\w.@+-]*)*$/.test(path)) return null
+  return RES_TYPES[path.split('.').pop()!.toLowerCase()] ? path : null
 }
-const resType = (key: string) => RES_TYPES[key.split('.').pop()!.toLowerCase()]
 
-/** เวลาไฟล์ของ lerico ปัดเป็นนาที (รายการโฟลเดอร์ของ lerico ละเอียดแค่นาที) */
-const minuteOf = (ms: number) => Math.floor(ms / 60000)
+const FETCHED = 'X-Res-Fetched'
+const UPSTREAM_LM = 'X-Res-Last-Modified'
 
-async function serveRes(req: Request, key: string, env: Env & { RES: R2Bucket }, ctx: ExecutionContext): Promise<Response> {
-  const obj = await env.RES.get(key)
-  if (obj) {
-    const headers = new Headers(RES_HEADERS)
-    headers.set('Content-Type', obj.httpMetadata?.contentType ?? resType(key))
-    headers.set('Cache-Control', `public, max-age=${RES_TTL}`)
-    headers.set('ETag', obj.httpEtag)
-    return new Response(req.method === 'HEAD' ? null : obj.body, { headers })
+function resResponse(body: BodyInit | null, key: string, lastModified: string | null, fetched: number): Response {
+  const headers = new Headers(PROXY_HEADERS)
+  headers.set('Content-Type', RES_TYPES[key.split('.').pop()!.toLowerCase()])
+  headers.set('Cache-Control', `public, max-age=${RES_TTL}`)
+  headers.set(FETCHED, String(fetched))
+  if (lastModified) headers.set(UPSTREAM_LM, lastModified)
+  return new Response(body, { headers })
+}
+
+/** ใส่ cache (Cache API ใช้ Cache-Control ของ response เป็นอายุ → ใส่อายุยาวตอนเก็บ แต่ส่งให้ browser 1 วัน) */
+function putRes(cache: Cache, cacheKey: Request, res: Response): Promise<void> {
+  const keep = new Response(res.body, res)
+  keep.headers.set('Cache-Control', `public, max-age=${RES_KEEP}`)
+  return cache.put(cacheKey, keep)
+}
+
+async function fetchLerico(target: string, lastModified?: string | null): Promise<Response> {
+  const res = await fetch(target, {
+    headers: { 'User-Agent': 'Mozilla/5.0', Accept: '*/*', ...(lastModified ? { 'If-Modified-Since': lastModified } : {}) },
+    // ไม่ให้ cache ของ fetch ตอบแทน lerico (ไม่งั้นตรวจของใหม่ไม่ได้)
+    cf: { cacheTtl: 0, cacheEverything: false },
+  })
+  if (new URL(res.url || target).hostname !== LERICO_HOST) throw new Error('Upstream redirect not allowed')
+  return res
+}
+
+async function serveRes(key: string, ctx: ExecutionContext): Promise<Response> {
+  const target = `${LERICO}/res/${key}`
+  const cache = caches.default
+  const cacheKey = new Request(`${target}?_kc=res1`, { method: 'GET' })
+  const hit = await cache.match(cacheKey)
+  if (hit) {
+    const fetched = Number(hit.headers.get(FETCHED)) || 0
+    if (Date.now() - fetched > RES_TTL * 1000) ctx.waitUntil(refreshRes(cache, cacheKey, hit.clone(), key, target))
+    const out = new Response(hit.body, hit)
+    out.headers.set('Cache-Control', `public, max-age=${RES_TTL}`)
+    return out
   }
   let upstream: Response
   try {
-    upstream = await fetch(`${LERICO}/res/${key}`, {
-      headers: { 'User-Agent': 'Mozilla/5.0', Accept: '*/*' },
-      cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 3600, '404': 300, '500-599': 0 } },
-    })
+    upstream = await fetchLerico(target)
   } catch (err) {
-    console.error('res fetch failed', err)
-    return new Response('Upstream error', { status: 502, headers: RES_HEADERS })
+    console.error('lerico res fetch failed', err)
+    return new Response('Upstream error', { status: 502, headers: { ...PROXY_HEADERS, 'Cache-Control': 'no-store' } })
   }
-  if (new URL(upstream.url || LERICO).hostname !== LERICO_HOST) return new Response('Upstream redirect not allowed', { status: 502, headers: RES_HEADERS })
-  if (!upstream.ok) return new Response('Not found', { status: upstream.status === 404 ? 404 : 502, headers: { ...RES_HEADERS, 'Cache-Control': 'no-store' } })
-  const body = await upstream.arrayBuffer()
-  if (body.byteLength > RES_MAX_BYTES) return new Response('Too large', { status: 413, headers: RES_HEADERS })
-  const lm = Date.parse(upstream.headers.get('Last-Modified') ?? '')
-  ctx.waitUntil(env.RES.put(key, body, {
-    httpMetadata: { contentType: resType(key), cacheControl: `public, max-age=${RES_TTL}` },
-    // m = นาทีของไฟล์ต้นทาง · s = ขนาด — cron ใช้เทียบกับรายการโฟลเดอร์ของ lerico
-    customMetadata: { m: String(Number.isFinite(lm) ? minuteOf(lm) : 0), s: String(body.byteLength) },
-  }).catch(err => console.error('res put failed', key, err)))
-  const headers = new Headers(RES_HEADERS)
-  headers.set('Content-Type', resType(key))
-  headers.set('Cache-Control', `public, max-age=${RES_TTL}`)
-  return new Response(req.method === 'HEAD' ? null : body, { headers })
+  if (!upstream.ok) {
+    return new Response('Not found', { status: upstream.status === 404 ? 404 : 502, headers: { ...PROXY_HEADERS, 'Cache-Control': 'no-store' } })
+  }
+  const res = resResponse(upstream.body, key, upstream.headers.get('Last-Modified'), Date.now())
+  ctx.waitUntil(putRes(cache, cacheKey, res.clone()))
+  return res
 }
 
-/** จำนวนโฟลเดอร์ที่เทียบต่อรอบ cron (แพลนฟรี: CPU 10 ms / ยิงออกนอกได้ 50 ครั้งต่อรอบ) */
-const SYNC_DIRS = 15
-const SYNC_CURSOR = '_sync/cursor'
-const MONTH: Record<string, number> = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 }
-
-/** รายการโฟลเดอร์ของ lerico (nginx autoindex, เวลา UTC) → ชื่อไฟล์ → { นาที, ขนาด } */
-function parseListing(html: string): Map<string, { m: number; s: number }> {
-  const out = new Map<string, { m: number; s: number }>()
-  for (const x of html.matchAll(/<a href="([^"/]+)">[^<]*<\/a>\s+(\d\d)-(\w{3})-(\d{4}) (\d\d):(\d\d)\s+(\d+)/g)) {
-    let name: string
-    try { name = decodeURIComponent(x[1]) } catch { continue }
-    out.set(name, { m: minuteOf(Date.UTC(+x[4], MONTH[x[3]] ?? 0, +x[2], +x[5], +x[6])), s: +x[7] })
-  }
-  return out
-}
-
-/**
- * cron: ไล่ดูไฟล์ใน R2 ต่อจากรอบก่อน ทีละ SYNC_DIRS โฟลเดอร์ — ไฟล์ที่ lerico ใหม่กว่าหรือขนาดเปลี่ยน = ลบ
- * (คนถัดไปที่ขอจะได้ 404 → ดึงไฟล์ใหม่ผ่าน /res/) · ครบทั้ง bucket แล้ววนกลับไปเริ่มใหม่
- */
-async function syncRes(bucket: R2Bucket): Promise<void> {
-  const cursor = (await (await bucket.get(SYNC_CURSOR))?.text()) ?? ''
-  const list = await bucket.list({ startAfter: cursor || undefined, limit: 500, include: ['customMetadata'] })
-  const objects = list.objects.filter(o => !o.key.startsWith('_sync/'))
-  const dirs = new Map<string, R2Object[]>()
-  let full = false // เจอโฟลเดอร์ที่ SYNC_DIRS+1 → โฟลเดอร์ที่เก็บไว้ครบทุกไฟล์แน่นอน
-  for (const o of objects) {
-    const dir = o.key.includes('/') ? o.key.slice(0, o.key.lastIndexOf('/')) : ''
-    if (!dirs.has(dir)) {
-      if (dirs.size >= SYNC_DIRS) { full = true; break }
-      dirs.set(dir, [])
+/** ตรวจกับ lerico ว่าไฟล์เปลี่ยนไหม (เบื้องหลัง) — lerico ล่ม/ตอบแปลก = เก็บของเดิมไว้ ลองใหม่ครั้งหน้า */
+async function refreshRes(cache: Cache, cacheKey: Request, old: Response, key: string, target: string): Promise<void> {
+  try {
+    const lm = old.headers.get(UPSTREAM_LM)
+    const upstream = await fetchLerico(target, lm)
+    if (upstream.status === 304) {
+      await putRes(cache, cacheKey, resResponse(old.body, key, lm, Date.now()))
+    } else if (upstream.ok) {
+      await putRes(cache, cacheKey, resResponse(upstream.body, key, upstream.headers.get('Last-Modified'), Date.now()))
+    } else if (upstream.status === 404) {
+      await cache.delete(cacheKey)
     }
-    dirs.get(dir)!.push(o)
+  } catch (err) {
+    console.error('lerico res refresh failed', err)
   }
-  // list ถูกตัดที่ 500 ไฟล์ → โฟลเดอร์สุดท้ายอาจได้ไม่ครบ ให้รอบหน้าเริ่มที่โฟลเดอร์นั้นใหม่ (ถ้ามีมากกว่า 1 โฟลเดอร์)
-  const entries = [...dirs.entries()]
-  if (!full && list.truncated && entries.length > 1) entries.pop()
-  let last = cursor
-  for (const [dir, objs] of entries) {
-    let listing: Map<string, { m: number; s: number }> | null = null
-    try {
-      const r = await fetch(`${LERICO}/res/${dir ? `${dir}/` : ''}`, { headers: { 'User-Agent': 'Mozilla/5.0' } })
-      if (r.ok && new URL(r.url).hostname === LERICO_HOST) listing = parseListing(await r.text())
-    } catch { /* lerico ล่ม → ข้าม เก็บของเดิมไว้ */ }
-    if (listing) {
-      const stale = objs.filter(o => {
-        const now = listing!.get(o.key.slice(dir ? dir.length + 1 : 0))
-        if (!now) return false // lerico ลบไฟล์นี้ไปแล้ว → เก็บของเราไว้ต่อ
-        return now.s !== Number(o.customMetadata?.s ?? -1) || now.m > Number(o.customMetadata?.m ?? 0)
-      }).map(o => o.key)
-      if (stale.length) await bucket.delete(stale)
-    }
-    last = objs[objs.length - 1].key
-  }
-  // ครบทั้ง bucket (ไม่เหลือให้ list ต่อ) → รอบหน้าเริ่มจากต้น
-  await bucket.put(SYNC_CURSOR, !full && !list.truncated ? '' : last)
 }
 
 // ── 2–7. admin ───────────────────────────────────────
@@ -686,9 +657,9 @@ export default {
     if (url.pathname.startsWith('/lerico/')) {
       if (req.method === 'OPTIONS') return new Response(null, { headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET' } })
       if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 })
-      // ไฟล์เกม (ไม่ใช่รายการโฟลเดอร์) → ใช้ที่เก็บ R2 ด้วย ไฟล์ที่เคยโหลดแล้วไม่ต้องพึ่ง lerico อีก
-      const key = env.RES && url.pathname.startsWith('/lerico/res/') && !url.search ? resKey(url.pathname.slice('/lerico/res/'.length)) : null
-      if (key && env.RES) return serveRes(req, key, env as Env & { RES: R2Bucket }, ctx)
+      // ไฟล์เกม (ไม่ใช่รายการโฟลเดอร์ / ไม่มี query) → cache + ตรวจของใหม่วันละครั้ง (หัวข้อ 1b)
+      const key = url.pathname.startsWith('/lerico/res/') && !url.search ? resKey(url.pathname.slice('/lerico/res/'.length)) : null
+      if (key) return serveRes(key, ctx)
       return lericoProxy(req, url, ctx)
     }
 
@@ -713,10 +684,5 @@ export default {
 
     if (url.pathname === '/') return new Response('Line Ranger Kiwi worker OK', { headers: { 'Content-Type': 'text/plain' } })
     return new Response('Not found', { status: 404 })
-  },
-
-  /** cron (wrangler.toml [triggers]) — ไล่เทียบไฟล์ใน R2 กับ lerico */
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    if (env.RES) ctx.waitUntil(syncRes(env.RES))
   },
 }

@@ -78,8 +78,6 @@ jobs:
         run: npx next build
         env:
           NEXT_PUBLIC_WORKER_URL: ${{ vars.WORKER_URL }}
-          # ที่เก็บไฟล์เกมของเราเอง (R2 เช่น https://res.ranger-kiwi.com) · เว้นว่าง = โหลดรูปเกมจาก lerico
-          NEXT_PUBLIC_RES_ORIGIN: ${{ vars.RES_ORIGIN }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
           # Cloudflare Web Analytics (token ของสคริปต์นับคนเข้า — ไม่ใช่ความลับ) · เว้นว่างได้
           NEXT_PUBLIC_CF_BEACON_TOKEN: ${{ vars.CF_BEACON_TOKEN }}

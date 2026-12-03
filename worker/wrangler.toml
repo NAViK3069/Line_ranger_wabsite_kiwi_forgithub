@@ -33,15 +33,3 @@ simple = { limit = 5, period = 60 }
 [[routes]]
 pattern = "api.ranger-kiwi.com"
 custom_domain = true
-
-# ที่เก็บไฟล์เกมของเราเอง (Cloudflare R2 — ฟรี 10 GB, ไม่คิดค่าส่งข้อมูลออก) · ดูหัวข้อ 1b ใน src/index.ts
-# ต้องสร้าง bucket ก่อน deploy (ครั้งเดียว):  npx wrangler r2 bucket create ranger-kiwi-res
-# เปิดให้เว็บโหลดตรงที่ res.ranger-kiwi.com:  npx wrangler r2 bucket domain add ranger-kiwi-res --domain res.ranger-kiwi.com --zone-id <zone>
-# CORS (ให้หน้าเว็บ fetch ไฟล์ .sam/.plist ได้):  npx wrangler r2 bucket cors set ranger-kiwi-res --file r2-cors.json
-[[r2_buckets]]
-binding = "RES"
-bucket_name = "ranger-kiwi-res"
-
-# cron: เทียบไฟล์ใน R2 กับ lerico ทีละ 15 โฟลเดอร์ ทุก 10 นาที (~2,000 โฟลเดอร์/วัน) — ไฟล์ที่เกมอัปเดตจะถูกลบแล้วดึงใหม่
-[triggers]
-crons = ["*/10 * * * *"]

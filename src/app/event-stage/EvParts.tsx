@@ -107,7 +107,6 @@ export function TowerRoute({ s, structures, T }: { s: EvStage; structures: Recor
     return { i, t, st, m, p, row }
   })
   const twoRows = pins.some(x => x.row)
-  const ticks = Array.from({ length: Math.floor(max / 100) }, (_, k) => (k + 1) * 100).filter(v => v < max - 20)
   return (
     <div className="rounded-xl border border-white/10 bg-gradient-to-b from-[#2a1636] to-[#160d24] px-3 pt-3 pb-2.5 sm:px-4">
       <div className={`relative mx-3 h-[64px] ${twoRows ? 'md:h-[90px]' : 'md:h-[74px]'}`}>
@@ -115,10 +114,6 @@ export function TowerRoute({ s, structures, T }: { s: EvStage; structures: Recor
         <span aria-hidden className="absolute inset-x-0 top-[40px] h-2 -translate-y-1/2 overflow-hidden rounded-full bg-white/10 ring-1 ring-black/30">
           <span className="block h-full w-full bg-gradient-to-r from-emerald-400/80 via-amber-300/80 to-rose-400/80" />
         </span>
-        {/* ขีดทุก 100 m */}
-        {ticks.map(v => (
-          <span key={v} aria-hidden className="absolute top-[47px] h-1.5 w-px -translate-x-1/2 bg-white/20" style={{ left: `${pct(v)}%` }} />
-        ))}
         {/* จุดเริ่ม */}
         <span className="absolute left-0 top-[40px] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-emerald-400 text-[10.5px] font-bold text-emerald-950 shadow-[0_0_10px_rgba(52,211,153,0.55)] ring-2 ring-[#1a1028]">S</span>
         <span className="absolute left-0 top-[58px] hidden -translate-x-1/2 text-[11px] font-semibold tabular-nums text-emerald-300/90 md:block">0 m</span>
@@ -160,7 +155,7 @@ export function TowerCard({ i, t, st, T }: { i: number; t: EvStage['towers'][num
   return (
     <li className={`relative flex items-center gap-2.5 rounded-xl bg-gradient-to-r ${info?.tone ?? 'from-white/10 ring-white/10'} to-transparent p-2 ring-1`}>
       <span className="absolute left-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-black/50 px-1 text-[10px] font-bold text-white ring-1 ring-white/20">{i + 1}</span>
-      {info && <SamLoop base={`special_middle_tower/${info.sprite}`} clip="idle" className="shrink-0 w-14 h-14 sm:w-16 sm:h-16" />}
+      {info && <SamLoop base={`special_middle_tower/${info.sprite}`} clip="idle" className="ml-3 shrink-0 w-14 h-14 sm:w-16 sm:h-16" />}
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-baseline gap-x-1.5 text-[13.5px] font-semibold text-white">
           {towerName(st.type, T)}

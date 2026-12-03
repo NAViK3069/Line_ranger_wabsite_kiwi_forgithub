@@ -52,6 +52,7 @@ const SECTIONS: { title: string; hint: string; items: MenuItem[] }[] = [
     hint: 'ใช้งานในเครื่อง ไม่เปลี่ยนอะไรบนเว็บ',
     items: [
       { href: '/admin/lobby', icon: 'photo_camera', title: 'Lobby', description: 'จัดฉากล็อบบี้ วางวัตถุได้ เลือกเรนเจอร์ได้ทุกตัว แล้วเซฟเป็นรูป', kind: 'tool', tone: 'text-sky-300' },
+      { href: '/admin/billboard', icon: 'sell', title: 'Billboard ป้ายราคา', description: 'ทำป้ายราคา iOS · Android · Ruby ใส่รูปสินค้า ชื่อ ราคา แล้วจัดเรียงให้เอง เซฟเป็นรูป PNG 16:9', kind: 'tool', tone: 'text-emerald-300' },
     ],
   },
 ]

@@ -99,7 +99,8 @@ export interface MainStageIndex {
   ui: Record<string, TText>
 }
 
-export type MSTrigger = 'START' | 'FRONT' | 'ENEMY_HP' | 'TIME' | 'SPECIAL'
+/** BOSS_HP = สเตจจุติ: เมื่อ HP บอสเหลือ value% */
+export type MSTrigger = 'START' | 'FRONT' | 'ENEMY_HP' | 'BOSS_HP' | 'TIME' | 'SPECIAL'
 export interface MSEnemy extends TEnemy {
   /** บัฟของช่องนี้ (stage_productline.buffFactorType / ApplyType / buffFactor) */
   buff: { type: string; apply: string; value: number } | null
@@ -311,10 +312,12 @@ export function stageWaves(aiTable: string, lineTable: string, stageCode: string
     if (!lines.has(l)) lines.set(l, [])
     lines.get(l)!.push(p)
   }
-  const order: Record<string, number> = { START: 0, FRONT: 1, ENEMY_HP: 2, TIME: 3, SPECIAL: 4 }
+  const order: Record<string, number> = { START: 0, FRONT: 1, ENEMY_HP: 2, BOSS_HP: 2.5, TIME: 3, SPECIAL: 4 }
+  // HP บอส: 80% มาก่อน 20% (เรียงจากมากไปน้อย)
+  const val = (a: Row) => (str(a.conditionType) === 'BOSS_HP' ? -1 : 1) * (num(a.conditionValue) ?? 0)
   const waves = ai
     .slice()
-    .sort((a, b) => (order[str(a.conditionType)] ?? 9) - (order[str(b.conditionType)] ?? 9) || (num(a.conditionValue) ?? 0) - (num(b.conditionValue) ?? 0))
+    .sort((a, b) => (order[str(a.conditionType)] ?? 9) - (order[str(b.conditionType)] ?? 9) || val(a) - val(b))
     .map((a): MSWave => ({
       trigger: str(a.conditionType) as MSTrigger,
       value: num(a.conditionValue) ?? 0,

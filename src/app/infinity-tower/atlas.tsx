@@ -47,6 +47,13 @@ const ATLAS: Record<AtlasKey, string> = {
   specialentry: localResUrl('hd/special/special_stage_entry_ui'),
   // ดาวเกรดใต้ไอคอนของ: com_level01 ทอง · 02 ฟ้า · 04 ชมพู (star01 = ดวงเดียว · star06–09 = มีปีก)
   starlayer: localResUrl('hd/common/star_layer'),
+  // Advent Stage: วิหาร advent_main_temple · ปุ่มระดับความยาก advent_popup_level_<ระดับ> · พื้นหลังหน้าหลัก
+  advent: lericoProxy(`${LERICO_ORIGIN}/res/advent_select/advent`),
+  // หน้าต่างเข้าด่านจุติ: ภาพผลลัพธ์ขัดขวาง advent_gimmick_img_<x> · กรอบไอคอนความสามารถ
+  adventui: lericoProxy(`${LERICO_ORIGIN}/res/advent_entry/advent_entry`),
+  // ภาพตัวหนังสือของหน้าหลักสเตจจุติตามภาษา: ปุ่มระดับ ml_advent_popup_level_<ระดับ>_<ภาษา>
+  advml_th: lericoProxy(`${LERICO_ORIGIN}/res/advent_select/ml_advent_th`),
+  advml_en: lericoProxy(`${LERICO_ORIGIN}/res/advent_select/ml_advent_en`),
 }
 
 interface Loaded { img: HTMLImageElement; pieces: Map<string, Piece> }

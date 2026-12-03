@@ -33,6 +33,7 @@ export type TIcon = { atlas: AtlasKey; frame: string } | { url: string }
 export type AtlasKey = 'main' | 'main16' | 'mission' | 'ui' | 'popup' | 'minigacha' | 'endlesspopup'
   | 'area' | 'area2' | 'area3' | 'areahard' | 'entry' | 'entryico' | 'battleicon' | 'commonui' | 'treasure' | 'treasure16'
   | 'specialui' | 'specialui16' | 'specialentry' | 'starlayer'
+  | 'advent' | 'adventui' | 'advml_th' | 'advml_en'
 
 /** ไอเทมรางวัล (เก็บครั้งเดียวใน TowerIndex.items — key = "<rewardType>:<code>") */
 export interface TItem {

@@ -13,7 +13,7 @@ import { fmt, tx, type L } from '../main-stage/StageParts'
 
 const star = (set: number, n: number) => ({ atlas: 'starlayer' as const, frame: `com_level0${set}_star0${n}.png` })
 
-function Stars({ s }: { s: NonNullable<TItem['stars']> }) {
+export function Stars({ s }: { s: NonNullable<TItem['stars']> }) {
   if (s.n >= 6 && s.n <= 9) {
     // ภาพดาวมีปีก 94–198 × 50 px
     const w = { 6: 94, 7: 128, 8: 164, 9: 198 }[s.n as 6 | 7 | 8 | 9]

@@ -249,22 +249,7 @@ export function specialStageIndex(): SpecialStageIndex {
   for (const k of ['SPECIAL_AREA_DIFF_TEXT_EASY', 'SPECIAL_AREA_DIFF_TEXT_NORMAL', 'SPECIAL_AREA_DIFF_TEXT_HARD',
     'SPECIAL_AREA_DIFF_TEXT_SUPERHARD', 'ADDITIONAL_ADMISSION'])
     ui[k] = pick(stageTx, k)
-  // ── ดาวใต้ไอคอนของ (แบบการ์ดรางวัลในหน้าต่างเข้าด่าน) ──
-  //   ไอเทม = ดาว × game_item.grade: วัสดุปลดลิมิต (evolveMaterialType TRANSCEND) ฟ้า · อื่นๆ (EVOLUTION ยาวิวัฒนาการ) ทอง
-  //   เรนเจอร์ = ทอง / ฟ้า (ปลดลิมิต) / ชมพู (ไฮเปอร์) ตาม unit.grade — ตรงกับภาพหน้าต่างเข้าด่านของเกม
-  const itemRow = new Map(gameTable('game_item').map(r => [str(r.itemCode), r]))
-  const unitRow = new Map(gameTable('unit').map(r => [str(r.unitCode), r]))
-  for (const it of Object.values(items)) {
-    if (it.type === 'UNIT') {
-      const u = unitRow.get(it.code)
-      const g = num(u?.grade) ?? 0
-      if (g > 0) it.stars = { set: num(u?.isHyperUnit) === 1 ? 4 : num(u?.isTranscendentUnit) === 1 ? 2 : 1, n: g }
-    } else {
-      const r = itemRow.get(it.code)
-      const g = num(r?.grade) ?? 0
-      if (g > 0) it.stars = { set: str(r?.evolveMaterialType) === 'TRANSCEND' ? 2 : 1, n: g }
-    }
-  }
+  itemStars(items)
 
   // ── ป้อมกลางสนาม ──
   const byType = new Map<number, SpTower>()
@@ -288,6 +273,27 @@ export function specialStageIndex(): SpecialStageIndex {
     'MIDDLETOWER_MESSAGE_CONQUERED_BY_ALLY', 'MIDDLETOWER_MESSAGE_CONQUERED_BY_ENEMY'])
     ui[k] = pick(prop, k)
   return { areas, items, towers, ui }
+}
+
+/**
+ * ดาวใต้ไอคอนของ (แบบการ์ดรางวัลในหน้าต่างเข้าด่าน) — ใส่ให้ทุกชิ้นใน items
+ *   ไอเทม = ดาว × game_item.grade: วัสดุปลดลิมิต (evolveMaterialType TRANSCEND) ฟ้า · อื่นๆ (EVOLUTION ยาวิวัฒนาการ) ทอง
+ *   เรนเจอร์ = ทอง / ฟ้า (ปลดลิมิต) / ชมพู (ไฮเปอร์) ตาม unit.grade — ตรงกับภาพหน้าต่างเข้าด่านของเกม
+ */
+export function itemStars(items: Record<string, TItem>): void {
+  const itemRow = new Map(gameTable('game_item').map(r => [str(r.itemCode), r]))
+  const unitRow = new Map(gameTable('unit').map(r => [str(r.unitCode), r]))
+  for (const it of Object.values(items)) {
+    if (it.type === 'UNIT') {
+      const u = unitRow.get(it.code)
+      const g = num(u?.grade) ?? 0
+      if (g > 0) it.stars = { set: num(u?.isHyperUnit) === 1 ? 4 : num(u?.isTranscendentUnit) === 1 ? 2 : 1, n: g }
+    } else {
+      const r = itemRow.get(it.code)
+      const g = num(r?.grade) ?? 0
+      if (g > 0) it.stars = { set: str(r?.evolveMaterialType) === 'TRANSCEND' ? 2 : 1, n: g }
+    }
+  }
 }
 
 /** ศัตรูของด่านพิเศษ แบ่งตามช่วง · ไม่มีด่านนี้ = null */

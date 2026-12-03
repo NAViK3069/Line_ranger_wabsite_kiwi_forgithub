@@ -70,6 +70,11 @@ const ITEMS: Item[] = [
     iconBg: 'from-sky-400 to-indigo-600', hover: 'hover:border-sky-400/60 hover:shadow-[0_10px_30px_-12px_rgba(56,189,248,0.55)]', glow: 'bg-sky-400',
   },
   {
+    href: '/advent-stage', img: '/home-icons/mission-advent-stage.webp', icon: 'temple_buddhist', title: 'Advent Stage',
+    th: 'สเตจจุติ · เรนเจอร์จุติทุกตัว', en: 'Every advent ranger area',
+    iconBg: 'from-amber-300 to-orange-600', hover: 'hover:border-amber-300/60 hover:shadow-[0_10px_30px_-12px_rgba(252,211,77,0.55)]', glow: 'bg-amber-300',
+  },
+  {
     href: '/infinity-tower', img: '/home-icons/mission-infinity-tower.webp', icon: 'castle', title: 'Infinity Tower',
     th: 'หอคอยอนันต์ทุกชั้น', en: 'Every tower floor',
     iconBg: 'from-purple-400 to-indigo-600', hover: 'hover:border-purple-400/60 hover:shadow-[0_10px_30px_-12px_rgba(192,132,252,0.55)]', glow: 'bg-purple-400',

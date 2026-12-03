@@ -22,6 +22,7 @@ export const TRIGGER_TONE: Record<MSTrigger, string> = {
   START: 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30',
   FRONT: 'bg-sky-500/15 text-sky-200 ring-sky-400/30',
   ENEMY_HP: 'bg-rose-500/15 text-rose-200 ring-rose-400/30',
+  BOSS_HP: 'bg-red-500/20 text-red-200 ring-red-400/40',
   TIME: 'bg-amber-500/15 text-amber-200 ring-amber-400/30',
   SPECIAL: 'bg-fuchsia-500/15 text-fuchsia-200 ring-fuchsia-400/30',
 }
@@ -30,6 +31,7 @@ export function triggerText(w: MSWave, T: Tfn) {
     case 'START': return T('เริ่มด่าน', 'Battle start')
     case 'FRONT': return T(`เมื่อเรนเจอร์บุกถึง ${w.value}% ของสนาม`, `When Rangers reach ${w.value}% of the field`)
     case 'ENEMY_HP': return T(`เมื่อ HP ป้อมศัตรูเหลือ ${w.value}%`, `When the enemy castle drops to ${w.value}% HP`)
+    case 'BOSS_HP': return T(`เมื่อ HP บอสเหลือ ${w.value}%`, `When the boss drops to ${w.value}% HP`)
     case 'TIME': return T(`เมื่อผ่านไป ${w.value} วินาที`, `After ${w.value} seconds`)
     default: return T(`เงื่อนไขพิเศษ (${w.value})`, `Special condition (${w.value})`)
   }

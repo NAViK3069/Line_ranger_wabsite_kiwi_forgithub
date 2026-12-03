@@ -1,0 +1,43 @@
+'use client'
+
+// ====================================================
+// ปุ่มระดับความยากของสเตจจุติแบบในเกม (res/advent_select)
+//   ภาพปุ่ม advent_popup_level_<ระดับ> (atlas advent) + ตัวหนังสือภาพ ml_advent_popup_level_<ระดับ>_<ภาษา>
+//   (atlas advml_th / advml_en) — ขนาดตัวหนังสือเทียบกับปุ่ม 132×142 ตามไฟล์เกม ทุกปุ่มจึงดูเท่ากันแบบในเกม
+// ====================================================
+
+import type { TIcon } from '@/lib/infinityTower'
+import type { AdvDiff } from '@/lib/adventStage'
+import { GameIcon } from '../infinity-tower/atlas'
+import type { L } from '../main-stage/StageParts'
+
+export const mlIcon = (name: string, lang: L): TIcon => ({ atlas: lang === 'th' ? 'advml_th' : 'advml_en', frame: `ml_advent_${name}_${lang}.png` })
+
+/** ขนาดภาพตัวหนังสือ ml_advent_popup_level_<ระดับ>_<ภาษา> (px ในไฟล์ ml_advent_<ภาษา>.plist · ปุ่มกว้าง 132) — แต่ละภาษาขนาดไม่เท่ากัน */
+export const LABEL: Record<L, Record<AdvDiff, [number, number]>> = {
+  th: { very_easy: [104, 36], easy: [54, 36], normal: [62, 30], hard: [54, 22], very_hard: [104, 22] },
+  en: { very_easy: [64, 46], easy: [66, 24], normal: [108, 24], hard: [70, 24], very_hard: [68, 46] },
+}
+
+/** ตัวหนังสือระดับเดี่ยวๆ ขนาดตามไฟล์ × scale (ทุกระดับสเกลเดียวกัน = สัดส่วนเหมือนต้นฉบับ) */
+export function LevelLabel({ diff, name, lang, scale = 0.5 }: { diff: AdvDiff; name: string; lang: L; scale?: number }) {
+  const [w, h] = LABEL[lang][diff]
+  return (
+    <span className="inline-flex shrink-0" style={{ width: w * scale, height: h * scale }}>
+      <GameIcon icon={mlIcon(`popup_level_${diff}`, lang)} alt={name} className="w-full h-full" />
+    </span>
+  )
+}
+
+export function LevelChoice({ diff, name, lang, on, dim, onClick }: { diff: AdvDiff; name: string; lang: L; on?: boolean; dim?: boolean; onClick: () => void }) {
+  return (
+    <button onClick={onClick} aria-pressed={on} aria-label={name} title={name}
+      className={`group relative block w-full aspect-[132/142] transition-transform duration-150 ${on ? 'scale-[1.07] drop-shadow-[0_0_10px_rgba(255,230,140,0.9)]' : 'hover:scale-[1.05] active:scale-[0.97]'} ${dim ? 'opacity-55 hover:opacity-100' : ''}`}>
+      <GameIcon icon={{ atlas: 'advent', frame: `advent_popup_level_${diff}.png` }} className="absolute inset-0 w-full h-full" />
+      {/* ตัวหนังสือวางกึ่งกลางแถบล่างของปุ่ม (y ≈ 69% ของปุ่ม 142) */}
+      <span className="absolute left-1/2 top-[69%] -translate-x-1/2 -translate-y-1/2 flex" style={{ width: `${(LABEL[lang][diff][0] / 132) * 100}%`, aspectRatio: `${LABEL[lang][diff][0]} / ${LABEL[lang][diff][1]}` }}>
+        <GameIcon icon={mlIcon(`popup_level_${diff}`, lang)} alt={name} className="w-full h-full" />
+      </span>
+    </button>
+  )
+}

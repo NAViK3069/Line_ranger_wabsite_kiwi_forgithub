@@ -32,15 +32,12 @@ interface Item {
 }
 
 const ITEMS: Item[] = [
+  // ลำดับ: กาชา → เมต้า → เรนเจอร์ → เกียร์ → เทียร์ลิสต์ → ด่านปกติ → ด่านพิเศษ → หอคอย → (ด่าน/โหมดใหม่ใส่ตรงนี้)
+  //       → เมนูเสริม (Gear Options, Custom) ไว้ท้ายสุดเสมอ
   {
     href: '/gacha-ranger', img: '/home-icons/mission-gacha.webp', icon: 'auto_awesome', title: 'Gacha Simulator',
     th: 'สุ่มตู้เรนเจอร์และเกียร์', en: 'Ranger & gear banners',
     iconBg: 'from-amber-300 to-orange-500', hover: 'hover:border-amber-400/60 hover:shadow-[0_10px_30px_-12px_rgba(251,191,36,0.55)]', glow: 'bg-amber-400',
-  },
-  {
-    href: '/custom-tierlist', img: '/home-icons/mission-tierlist.webp', icon: 'leaderboard', title: 'Tier List',
-    th: 'จัดอันดับเรนเจอร์ของคุณ', en: 'Rank your rangers',
-    iconBg: 'from-sky-400 to-blue-600', hover: 'hover:border-sky-400/60 hover:shadow-[0_10px_30px_-12px_rgba(56,189,248,0.55)]', glow: 'bg-sky-400',
   },
   {
     href: '/meta', img: '/home-icons/mission-meta.webp', icon: 'military_tech', title: 'Meta Ranger',
@@ -58,14 +55,9 @@ const ITEMS: Item[] = [
     iconBg: 'from-violet-400 to-purple-600', hover: 'hover:border-violet-400/60 hover:shadow-[0_10px_30px_-12px_rgba(167,139,250,0.55)]', glow: 'bg-violet-400',
   },
   {
-    href: '/gear-options', img: '/home-icons/mission-gear-options.webp', icon: 'smart_display', title: 'Gear Options',
-    th: 'วิดีโอสอนออพชั่นเกียร์', en: 'Gear option videos',
-    iconBg: 'from-orange-400 to-amber-600', hover: 'hover:border-orange-400/60 hover:shadow-[0_10px_30px_-12px_rgba(251,146,60,0.55)]', glow: 'bg-orange-400',
-  },
-  {
-    href: '/infinity-tower', img: '/home-icons/mission-infinity-tower.webp', icon: 'castle', title: 'Infinity Tower',
-    th: 'หอคอยอนันต์ทุกชั้น', en: 'Every tower floor',
-    iconBg: 'from-purple-400 to-indigo-600', hover: 'hover:border-purple-400/60 hover:shadow-[0_10px_30px_-12px_rgba(192,132,252,0.55)]', glow: 'bg-purple-400',
+    href: '/custom-tierlist', img: '/home-icons/mission-tierlist.webp', icon: 'leaderboard', title: 'Tier List',
+    th: 'จัดอันดับเรนเจอร์ของคุณ', en: 'Rank your rangers',
+    iconBg: 'from-sky-400 to-blue-600', hover: 'hover:border-sky-400/60 hover:shadow-[0_10px_30px_-12px_rgba(56,189,248,0.55)]', glow: 'bg-sky-400',
   },
   {
     href: '/main-stage', img: '/home-icons/mission-main-stage.webp', icon: 'map', title: 'Main Stage',
@@ -76,6 +68,16 @@ const ITEMS: Item[] = [
     href: '/special-stage', img: '/home-icons/mission-special-stage.webp', icon: 'public', title: 'Special Stage',
     th: 'สเตจพิเศษทุกดาว', en: 'Every special planet',
     iconBg: 'from-sky-400 to-indigo-600', hover: 'hover:border-sky-400/60 hover:shadow-[0_10px_30px_-12px_rgba(56,189,248,0.55)]', glow: 'bg-sky-400',
+  },
+  {
+    href: '/infinity-tower', img: '/home-icons/mission-infinity-tower.webp', icon: 'castle', title: 'Infinity Tower',
+    th: 'หอคอยอนันต์ทุกชั้น', en: 'Every tower floor',
+    iconBg: 'from-purple-400 to-indigo-600', hover: 'hover:border-purple-400/60 hover:shadow-[0_10px_30px_-12px_rgba(192,132,252,0.55)]', glow: 'bg-purple-400',
+  },
+  {
+    href: '/gear-options', img: '/home-icons/mission-gear-options.webp', icon: 'smart_display', title: 'Gear Options',
+    th: 'วิดีโอสอนออพชั่นเกียร์', en: 'Gear option videos',
+    iconBg: 'from-orange-400 to-amber-600', hover: 'hover:border-orange-400/60 hover:shadow-[0_10px_30px_-12px_rgba(251,146,60,0.55)]', glow: 'bg-orange-400',
   },
   {
     href: '/custom', img: '/home-icons/mission-custom.webp', icon: 'dashboard_customize', title: 'Custom',

@@ -12,7 +12,7 @@ import { LanguageProvider } from '@/contexts/LanguageContext'
 import { SoundProvider } from '@/contexts/SoundContext'
 import { SITE_URL } from '@/lib/site'
 import UiClickSound from '@/components/UiClickSound'
-import { WORKER_URL } from '@/lib/staticApi'
+import { RES_ORIGIN, WORKER_URL } from '@/lib/staticApi'
 import GameBackground from '@/components/GameBackground'
 
 /**
@@ -25,7 +25,9 @@ import GameBackground from '@/components/GameBackground'
  */
 const isDev = process.env.NODE_ENV === 'development'
 // (Worker ในเครื่องเป็น http://127.0.0.1:8787 — ต้องใส่ origin ตรงๆ เพราะ https: ไม่ครอบคลุม)
-const workerOrigin = (() => { try { return WORKER_URL ? ` ${new URL(WORKER_URL).origin}` : '' } catch { return '' } })()
+const originOf = (u: string) => { try { return u ? ` ${new URL(u).origin}` : '' } catch { return '' } }
+// Worker + ที่เก็บไฟล์เกม (R2) — ปกติเป็น https: อยู่แล้ว ใส่ไว้เผื่อเครื่อง dev ที่ใช้ http://127.0.0.1
+const workerOrigin = originOf(WORKER_URL) + originOf(RES_ORIGIN)
 const CSP = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://static.cloudflareinsights.com`,
@@ -99,6 +101,8 @@ export default function RootLayout({
     <html lang="th">
       <head>
         <meta httpEquiv="Content-Security-Policy" content={CSP} />
+        {/* ไฟล์เกมจากที่เก็บของเราเอง (R2) — ต้องมาก่อน warmycat-images.js · ไม่ตั้ง NEXT_PUBLIC_RES_ORIGIN = ไม่ทำอะไร */}
+        <Script src="/game-res.js" strategy="beforeInteractive" data-res={RES_ORIGIN} data-worker={WORKER_URL} />
         <Script src="/warmycat-images.js" strategy="beforeInteractive" data-worker={WORKER_URL} />
         <meta name="referrer" content="strict-origin-when-cross-origin" />
         <link

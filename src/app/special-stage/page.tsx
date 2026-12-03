@@ -120,6 +120,8 @@ export default function SpecialStagePage() {
    */
   const headerRef = useRef<HTMLElement>(null)
   const pendingAlign = useRef<string | null>(null)
+  /** ของที่เลือกในรางวัลของดาว (มีได้ทีละดาว) */
+  const [pick, setPick] = useState<{ area: string; key: string } | null>(null)
   const alignStop = useRef<(() => void) | null>(null)
   const alignArea = useCallback((areaCode: string) => {
     alignStop.current?.()
@@ -153,15 +155,28 @@ export default function SpecialStagePage() {
     if (!a) return
     pendingAlign.current = null
     alignArea(a)
-  }, [open, filter, alignArea])
+  }, [open, filter, pick, alignArea])
 
-  const toggle = (code: string) => {
-    const next = open === code ? null : code
+  const setStage = (next: string | null) => {
     setOpen(next)
-    if (next) pendingAlign.current = document.getElementById(`st-${next}`)?.closest('article')?.id.replace(/^area-/, '') ?? null
     const url = new URL(location.href)
     if (next) url.searchParams.set('s', next); else url.searchParams.delete('s')
     history.replaceState(null, '', url)
+  }
+  const areaOf = (code: string) => document.getElementById(`st-${code}`)?.closest('article')?.id.replace(/^area-/, '') ?? null
+  const toggle = (code: string) => {
+    const next = open === code ? null : code
+    // แตะด่านของดาวอื่น → ของที่เลือกไว้ในดาวก่อนหน้ารีเซ็ต
+    if (pick && pick.area !== areaOf(code)) setPick(null)
+    setStage(next)
+    if (next) pendingAlign.current = areaOf(next)
+  }
+  /** กดของใน "รางวัลในดาวนี้" → ปิดด่านที่เปิดค้างไว้ (ทุกดาว) แล้วเลื่อนการ์ดดาวนี้ชิดใต้แถบเมนู */
+  const choose = (area: string, key: string | null) => {
+    setPick(key ? { area, key } : null)
+    if (!key) return
+    if (open) setStage(null)
+    pendingAlign.current = area
   }
 
   const areas = useMemo(() => visibleAreas(data?.areas ?? [], filter, now), [data, filter, now])
@@ -199,7 +214,8 @@ export default function SpecialStagePage() {
             {areas.map(a => (
               <li key={a.code}>
                 <AreaCard a={a} data={data} lang={lang} T={T} now={now} scale={scale}
-                  open={a.stages.some(s => s.code === open) ? open : null} onToggle={toggle} onEnemy={setEnemy} />
+                  open={a.stages.some(s => s.code === open) ? open : null} onToggle={toggle} onEnemy={setEnemy}
+                  pick={pick?.area === a.code ? pick.key : null} onPick={key => choose(a.code, key)} />
               </li>
             ))}
           </ol>
@@ -215,9 +231,10 @@ export default function SpecialStagePage() {
 
 // ── การ์ดดาว ──
 
-function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
+function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy, pick, onPick }: {
   a: SpArea; data: SpecialStageIndex; lang: L; T: Tfn; now: number; scale: number
   open: string | null; onToggle: (code: string) => void; onEnemy: (e: TEnemy) => void
+  pick: string | null; onPick: (key: string | null) => void
 }) {
   const st = statusOf(a, now)
   const notice = eventNotice(a)
@@ -227,7 +244,6 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
   const entries = [...new Set(a.stages.map(s => s.entries))]
   /** รางวัลทั้งหมดของดาว + ของที่กดเลือกไว้ (ไฮไลท์ด่านที่มีของนี้) */
   const rewards = useMemo(() => areaItems(a), [a])
-  const [pick, setPick] = useState<string | null>(null)
   const pickItem = rewards.find(x => x.key === pick)
   const mark = pickItem ? a.stages.filter(s => pickItem.drop.has(s.code) || pickItem.first.has(s.code)).map(s => s.code) : null
   const date = (ms: number, timeZone?: string) => new Date(ms).toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone })
@@ -301,11 +317,11 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
               <Chip label={T('เลเวลผู้เล่นขั้นต่ำ', 'Min player level')}><span className="pl-1.5 text-[11px] text-gray-300">Lv.</span>{Math.min(...levels)}-{Math.max(...levels)}</Chip>
             </div>
 
-            <AreaRewards a={a} list={rewards} items={data.items} lang={lang} T={T} pick={pick} onPick={setPick} />
+            <AreaRewards a={a} list={rewards} items={data.items} lang={lang} T={T} pick={pick} onPick={onPick} />
           </div>
         </div>
 
-        {sel && <StageDetail s={sel} a={a} data={data} lang={lang} T={T} onEnemy={onEnemy} hl={pick} />}
+        {sel && <StageDetail s={sel} a={a} data={data} lang={lang} T={T} onEnemy={onEnemy} />}
       </article>
     </>
   )
@@ -313,7 +329,7 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
 
 // ── รายละเอียดด่าน ──
 
-function StageDetail({ s, a, data, lang, T, onEnemy, hl }: { s: SpStage; a: SpArea; data: SpecialStageIndex; lang: L; T: Tfn; onEnemy: (e: TEnemy) => void; hl?: string | null }) {
+function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; data: SpecialStageIndex; lang: L; T: Tfn; onEnemy: (e: TEnemy) => void }) {
   const [detail, setDetail] = useState<MainStageDetail | null>(null)
   const [err, setErr] = useState(false)
   /** รายชื่อป้อม (ชนิด/ระดับ/ระยะ) — ซ่อนไว้ กดหัวข้อเพื่อกางลง */
@@ -457,7 +473,7 @@ function StageDetail({ s, a, data, lang, T, onEnemy, hl }: { s: SpStage; a: SpAr
           {s.drops.length > 0 && (
             <section className="rounded-xl border border-white/10 bg-white/[0.03] p-3 md:col-span-2 lg:col-span-2">
               <H>{T('ของที่อาจได้รับ', 'Possible drops')}</H>
-              <DropCards list={s.drops} items={data.items} lang={lang} hl={hl} />
+              <DropCards list={s.drops} items={data.items} lang={lang} />
             </section>
           )}
         </div>

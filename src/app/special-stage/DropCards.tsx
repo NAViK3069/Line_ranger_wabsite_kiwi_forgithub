@@ -30,9 +30,7 @@ function Stars({ s }: { s: NonNullable<TItem['stars']> }) {
   )
 }
 
-export default function DropCards({ list, items, lang, hl }: { list: TReward[]; items: Record<string, TItem>; lang: L
-  /** ของที่เลือกในรางวัลของดาว (AreaRewards) → เน้นการ์ดนั้น */
-  hl?: string | null }) {
+export default function DropCards({ list, items, lang }: { list: TReward[]; items: Record<string, TItem>; lang: L }) {
   // มือถือ 4 ต่อแถว (2×4) · คอม 8 ต่อแถว (1×8)
   return (
     <ul className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 sm:gap-2 sm:max-w-[848px]">
@@ -41,7 +39,7 @@ export default function DropCards({ list, items, lang, hl }: { list: TReward[]; 
         const name = tx(it?.name, lang)
         return (
           <li key={i} title={r.amount > 1 ? `${name} ×${fmt(r.amount)}` : name} aria-label={name}
-            className={`relative mx-auto w-full max-w-[96px] aspect-[100/120] rounded-lg transition ${hl ? (hl === r.item ? 'ring-2 ring-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.5)]' : 'opacity-40') : ''}`}>
+            className="relative mx-auto w-full max-w-[96px] aspect-[100/120]">
             <GameIcon icon={{ atlas: 'specialentry', frame: 'specialstage_item_bg.png' }} className="absolute inset-0 w-full h-full" />
             {/* ไอคอนของ — กลางกรอบส่วนบน */}
             <span className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 w-[68%] aspect-square flex items-center justify-center">

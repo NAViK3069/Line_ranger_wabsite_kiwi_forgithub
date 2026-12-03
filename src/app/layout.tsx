@@ -13,6 +13,7 @@ import { SoundProvider } from '@/contexts/SoundContext'
 import { SITE_URL } from '@/lib/site'
 import UiClickSound from '@/components/UiClickSound'
 import { WORKER_URL } from '@/lib/staticApi'
+import WorkerDownNotice from '@/components/WorkerDownNotice'
 import GameBackground from '@/components/GameBackground'
 
 /**
@@ -110,7 +111,7 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/icon?family=Material+Icons+Round"
         />
         {/* โหลดฟอนต์หัวข้อ (LineBold) ตั้งแต่ต้น — ไม่งั้นหัวข้อขึ้นเป็นฟอนต์สำรองก่อนแล้วค่อยเปลี่ยน (กระพริบตอน F5) */}
-        <link rel="preload" href="/fonts/linebold.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/linebold.ttf?v=2" as="font" type="font/ttf" crossOrigin="anonymous" />
         <link rel="preload" href="/gacha/images/LogoKiwi-160.webp" as="image" type="image/webp" />
         {/* รูปหน้าโหลด — โหลดก่อนอย่างอื่น ตัวโหลดจะได้ขึ้นทันที (เฉพาะตอนเปิดใช้หน้าโหลด) */}
         {GLOBAL_LOADER_ENABLED && <link rel="preload" href="/loading/sally-idle.webp" as="image" type="image/webp" fetchPriority="high" />}
@@ -149,6 +150,8 @@ export default function RootLayout({
               {GLOBAL_LOADER_ENABLED && <GlobalLoader />}
               {children}
               <DevToolsEgg />
+              {/* แถบแจ้งเมื่อ Worker เกินโควตาฟรีรายวัน (public/game-res.js ตรวจ) */}
+              <WorkerDownNotice />
             </SoundProvider>
         </LanguageProvider>
       </body>

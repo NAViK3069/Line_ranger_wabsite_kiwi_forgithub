@@ -75,6 +75,11 @@ const ITEMS: Item[] = [
     iconBg: 'from-amber-300 to-orange-600', hover: 'hover:border-amber-300/60 hover:shadow-[0_10px_30px_-12px_rgba(252,211,77,0.55)]', glow: 'bg-amber-300',
   },
   {
+    href: '/event-stage', img: '/home-icons/mission-event-stage.webp', icon: 'sports_score', title: 'Event Stage',
+    th: 'สเตจอีเว้นท์ · วิ่งให้ไกล เก็บคะแนน', en: 'Run far, score points',
+    iconBg: 'from-pink-400 to-fuchsia-600', hover: 'hover:border-pink-300/60 hover:shadow-[0_10px_30px_-12px_rgba(244,114,182,0.55)]', glow: 'bg-pink-400',
+  },
+  {
     href: '/infinity-tower', img: '/home-icons/mission-infinity-tower.webp', icon: 'castle', title: 'Infinity Tower',
     th: 'หอคอยอนันต์ทุกชั้น', en: 'Every tower floor',
     iconBg: 'from-purple-400 to-indigo-600', hover: 'hover:border-purple-400/60 hover:shadow-[0_10px_30px_-12px_rgba(192,132,252,0.55)]', glow: 'bg-purple-400',

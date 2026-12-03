@@ -2,7 +2,7 @@
 .anme-root :where(*:not(svg, svg *)) { all: revert; }
 .anme-root :where(svg) { display: revert; vertical-align: revert; }
 .anme-root [hidden] { display: none !important; }
-@font-face { font-family: 'LineBold'; src: url('/fonts/linebold.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'LineBold'; src: url('/fonts/linebold.ttf?v=2') format('truetype'); font-display: swap; }
 
 .anme-root {
   --bg0: #05070f;

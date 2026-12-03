@@ -277,21 +277,36 @@ export function specialStageIndex(): SpecialStageIndex {
 
 /**
  * ดาวใต้ไอคอนของ (แบบการ์ดรางวัลในหน้าต่างเข้าด่าน) — ใส่ให้ทุกชิ้นใน items
- *   ไอเทม = ดาว × game_item.grade: วัสดุปลดลิมิต (evolveMaterialType TRANSCEND) ฟ้า · อื่นๆ (EVOLUTION ยาวิวัฒนาการ) ทอง
+ *   ไอเทม = ดาว × game_item.grade: วัสดุไฮเปอร์ (evolveMaterialType HYPER · hv-*) ชมพู · วัสดุปลดลิมิต (TRANSCEND) ฟ้า · อื่นๆ (EVOLUTION ยาวิวัฒนาการ) ทอง
+ *   เกียร์ = ทอง × game_item_equip.equipGrade · เงิน/ตั๋วกาชา = ไม่มีดาว
  *   เรนเจอร์ = ทอง / ฟ้า (ปลดลิมิต) / ชมพู (ไฮเปอร์) ตาม unit.grade — ตรงกับภาพหน้าต่างเข้าด่านของเกม
  */
+/** ประเภทรางวัลที่ไม่แสดงดาว (สกุลเงิน / ตั๋ว) */
+const NO_STARS = new Set(['COIN', 'RUBY', 'P_GACHA', 'HEART', 'FRIENDSHIP', 'MILEAGE'])
+
 export function itemStars(items: Record<string, TItem>): void {
   const itemRow = new Map(gameTable('game_item').map(r => [str(r.itemCode), r]))
   const unitRow = new Map(gameTable('unit').map(r => [str(r.unitCode), r]))
+  let equipRow: Map<string, Record<string, unknown>> | null = null
   for (const it of Object.values(items)) {
-    if (it.type === 'UNIT') {
+    if (NO_STARS.has(it.type)) continue   // เงิน / ตั๋วกาชา ฯลฯ — ในเกมไม่มีดาว
+    if (it.type === 'UNIT_EQUIP') {
+      // เกียร์ = ดาวทอง × game_item_equip.equipGrade · slot (WPN/AMR/ACC) ใช้เปิด popup รายละเอียดเกียร์
+      equipRow ??= new Map(gameTable('game_item_equip').map(r => [str(r.itemCode), r]))
+      const e = equipRow.get(it.code)
+      const g = num(e?.equipGrade) ?? 0
+      if (g > 0) it.stars = { set: 1, n: g }
+      const slot = str(e?.equipType)
+      if (slot) it.slot = slot
+    } else if (it.type === 'UNIT') {
       const u = unitRow.get(it.code)
       const g = num(u?.grade) ?? 0
       if (g > 0) it.stars = { set: num(u?.isHyperUnit) === 1 ? 4 : num(u?.isTranscendentUnit) === 1 ? 2 : 1, n: g }
     } else {
       const r = itemRow.get(it.code)
       const g = num(r?.grade) ?? 0
-      if (g > 0) it.stars = { set: str(r?.evolveMaterialType) === 'TRANSCEND' ? 2 : 1, n: g }
+      const mt = str(r?.evolveMaterialType)
+      if (g > 0) it.stars = { set: mt === 'HYPER' ? 4 : mt === 'TRANSCEND' ? 2 : 1, n: g }
     }
   }
 }

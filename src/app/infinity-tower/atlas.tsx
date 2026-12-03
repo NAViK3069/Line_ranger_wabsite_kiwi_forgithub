@@ -54,6 +54,23 @@ const ATLAS: Record<AtlasKey, string> = {
   // ภาพตัวหนังสือของหน้าหลักสเตจจุติตามภาษา: ปุ่มระดับ ml_advent_popup_level_<ระดับ>_<ภาษา>
   advml_th: lericoProxy(`${LERICO_ORIGIN}/res/advent_select/ml_advent_th`),
   advml_en: lericoProxy(`${LERICO_ORIGIN}/res/advent_select/ml_advent_en`),
+  // Event Stage (res/event_stage_img): หน้าหลัก (ฉากลูกอม eventstage_main_bg · ชื่อโหมด ml_eventstage_title_<ภาษา> · ปุ่ม)
+  evmain: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_img/event_stage_main`),
+  //   ปุ่มระดับ: ง่าย advent_popup_level_very_easy · ปกติ/ยาก eventstage_popup_level_<ระดับ> · ตัวหนังสือ ml_advent_popup_level_<ระดับ>_<ภาษา>
+  evlevel: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_img/event_stage_level`),
+  //   ภาพประจำธาตุของอีเว้นท์ event_stage_main_info_img_<ธาตุ> (libgame: event_stage_main_info_img_%s.png)
+  evinfo: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_main_info_img/event_stage_main_info_img`),
+  //   หน้าต่างรางวัล: แท็บ ml_popup_eventstage_<point|rank>_<on|off>_<ภาษา> · หัว ml_eventstage_reward_title_<ภาษา>
+  evreward: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_img/event_stage_main_reward_popup`),
+  //   ฉากต่อสู้/ผล: ป้ายระดับ eventbattle_result_level_img_<ระดับ> · ทวีคูณ eventstage_number_info_<1|5|10>
+  evbattle: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_img/event_stage_battle`),
+  //   ตั๋วเข้าสเตจ Event (ไอเทม ni-17 · E_TICKET) pop_bonus_icon_eventstage_ticket — libgame: event_stage_ticket_reward.plist
+  //   ไอเทมจากป้อม (res/event_stage_motion/getitem_<ชนิด>) — ใช้ภาพนิ่ง getitem_<ชนิด>_74x76.png (ไอคอนสี · 74x78 = ตอนยังล็อก สีเทา)
+  evit_heal: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_motion/getitem_heal`),
+  evit_shield: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_motion/getitem_shield`),
+  evit_speedup: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_motion/getitem_speedup`),
+  evit_shelling: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_motion/getitem_shelling`),
+  evticket: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_ticket_reward/event_stage_ticket_reward`),
 }
 
 interface Loaded { img: HTMLImageElement; pieces: Map<string, Piece> }

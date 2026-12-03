@@ -34,6 +34,7 @@ export type AtlasKey = 'main' | 'main16' | 'mission' | 'ui' | 'popup' | 'minigac
   | 'area' | 'area2' | 'area3' | 'areahard' | 'entry' | 'entryico' | 'battleicon' | 'commonui' | 'treasure' | 'treasure16'
   | 'specialui' | 'specialui16' | 'specialentry' | 'starlayer'
   | 'advent' | 'adventui' | 'advml_th' | 'advml_en'
+  | 'evmain' | 'evlevel' | 'evinfo' | 'evreward' | 'evbattle' | 'evticket' | 'evit_heal' | 'evit_shield' | 'evit_speedup' | 'evit_shelling'
 
 /** ไอเทมรางวัล (เก็บครั้งเดียวใน TowerIndex.items — key = "<rewardType>:<code>") */
 export interface TItem {
@@ -43,6 +44,10 @@ export interface TItem {
    * n = จำนวนดาว (≥ 6 = ภาพดาวมีปีก com_level0<set>_star0<n>)
    */
   stars?: { set: 1 | 2 | 4; n: number }
+  /** เกียร์ (UNIT_EQUIP): ช่องสวมใส่ WPN / AMR / ACC — ใช้เปิด popup รายละเอียดเกียร์ */
+  slot?: string
+  /** มีหน้ารายละเอียดบนเว็บ (เรนเจอร์ใน ranger-book · เกียร์ใน gear-book) → กดเปิด popup ได้ */
+  detail?: boolean
 }
 export interface TReward { item: string; amount: number }
 /** ภารกิจ: ข้อความ/ไอคอนอยู่ที่ TowerIndex.missions[code] · value แทน %d */
@@ -177,14 +182,16 @@ export function makeItem(type: string, code: string, c: Ctx): TItem {
   } else if (type === 'UNIT_EQUIP') {
     name = pick(c.equip, `${code}_nm`, code)
     icon = { url: `https://rangers.lerico.net/res/gear_icon/${code}_icon.png` }
-  } else if (type === 'EV_MTRL' || type === 'SHORTEN_TIME') {
+  } else if (type === 'EV_MTRL' || type === 'SHORTEN_TIME' || /^(SWITCH|UNLIMIT|SKILL_PLUS)_MATRL$/.test(type)) {
     // ตั๋วลดเวลา (st-ticket-N) ใช้ไฟล์ชุดเดียวกับวัตถุดิบวิวัฒนาการ — libgame 0x14565c8: %s/evolve_items/evolve_material_%s.png
+    // วัสดุเกียร์ (hv-gear01–03: ปลดลิมิต / สลับ / สกิลพลัส) ก็อยู่ที่ evolve_items เหมือนกัน
     name = pick(c.item, `${code}_nm`, code)
     icon = { url: `https://rangers.lerico.net/res/evolve_items/evolve_material_${code}.png` }
   } else {
     name = pick(c.item, `${ITEM_CODE[type] ?? code}_nm`, type)
     const bi = type === 'ITEM' ? BATTLE_ITEM_ICON(code) : null
     if (bi) icon = { atlas: 'battleicon', frame: bi }
+    else if (type === 'E_TICKET') icon = { atlas: 'evticket', frame: 'pop_bonus_icon_eventstage_ticket.png' }
     else if (GIFT_ICON[type]) icon = { atlas: 'popup', frame: GIFT_ICON[type] }
   }
   return { type, code, name, icon }

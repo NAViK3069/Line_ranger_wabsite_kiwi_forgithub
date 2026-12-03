@@ -72,7 +72,7 @@ async function drawTop40Canvas(canvas: HTMLCanvasElement, rangers: RangerStat[])
 
   // ── Load LineBold font ──
   try {
-    const ff = new FontFace('LineBold', 'url(/fonts/linebold.ttf)')
+    const ff = new FontFace('LineBold', 'url(/fonts/linebold.ttf?v=2)')
     await ff.load()
     document.fonts.add(ff)
   } catch { /* fallback to Arial */ }

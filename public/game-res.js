@@ -43,6 +43,7 @@
     // หยุดไม่ให้ onError ของหน้าเห็น error นี้ (หน้าจะคิดว่าไฟล์ไม่มีแล้วซ่อนรูป)
     event.stopImmediatePropagation()
     fellBack.set(img, back)
+    if (window.__kiwiWorkerSuspect) window.__kiwiWorkerSuspect()
     // lerico ไม่มีหัว CORS — ถ้ารูปขอแบบ crossOrigin จะโหลดไม่ขึ้น
     img.removeAttribute('crossorigin')
     srcProp.set.call(img, back)
@@ -71,4 +72,37 @@
   }
   // รูปที่ตั้ง src ไว้ก่อนแล้ว (ไม่ผ่าน setter) — ดัก error ที่ระดับหน้า
   document.addEventListener('error', onImgError, true)
+
+  // ── แจ้งคนดูเมื่อ Worker ใช้ไม่ได้ (เกินโควตาฟรีรายวัน → Cloudflare ตอบ 429 "error code: 1027") ──
+  // หน้าตอบ 429 ของ Cloudflare ไม่มีหัว CORS → ในเบราว์เซอร์เห็นแค่ fetch ล้ม ("Failed to fetch") อ่าน status ไม่ได้
+  // เลย: มีอะไรผ่าน Worker แล้วล้ม → ยิงไฟล์เล็กๆ ไปเช็ค 1 ครั้ง (ไม่ใช่ทุกครั้ง · พักเช็คซ้ำ 2 นาที)
+  //   เช็คแล้วล้ม/429 = Worker ใช้ไม่ได้จริง → window.__kiwiWorkerDown = true + event 'kiwi:worker-down'
+  //   (src/components/WorkerDownNotice.tsx แสดงแถบบอกเวลารีเซ็ต 00:00 UTC ตามเวลาในเครื่องคนดู)
+  const nativeFetch = window.fetch.bind(window)
+  const PROBE = PROXY + 'event_stage_ticket_reward/event_stage_ticket_reward.plist'
+  let probing = false, lastProbe = 0
+  const markDown = () => {
+    if (window.__kiwiWorkerDown) return
+    window.__kiwiWorkerDown = true
+    window.dispatchEvent(new Event('kiwi:worker-down'))
+  }
+  const suspect = () => {
+    if (window.__kiwiWorkerDown || probing || navigator.onLine === false || Date.now() - lastProbe < 120000) return
+    probing = true
+    lastProbe = Date.now()
+    nativeFetch(PROBE, { cache: 'no-store' })
+      .then(r => { if (r.status === 429 || r.status >= 500) markDown() }, markDown)
+      .finally(() => { probing = false })
+  }
+  window.__kiwiWorkerSuspect = suspect
+  const isWorker = input => {
+    const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input && input.url
+    return typeof u === 'string' && u.startsWith(worker + '/')
+  }
+  window.fetch = function (input, init) {
+    const p = nativeFetch(input, init)
+    if (!isWorker(input)) return p
+    return p.then(r => { if (r.status === 429) suspect(); return r }, e => { suspect(); throw e })
+  }
+  // รูปที่ Worker โหลดไม่ขึ้นแล้วถอยไป lerico ก็เป็นสัญญาณเหมือนกัน (onImgError เรียก __kiwiWorkerSuspect)
 })()

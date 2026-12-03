@@ -41,9 +41,9 @@ const elementKey = (e?: string | null) => {
   return k === 'wood' ? 'tree' : k
 }
 
-/** ฟอนต์ตัวเลขของเกม = LINEBold (assets/font/LINEBold.ttf ใน APK — เว็บเก็บไว้ที่ public/fonts/linebold.ttf) · 9 pt = 18 px */
+/** ฟอนต์ตัวเลขของเกม = LINEBold (assets/font/LINEBold.ttf ใน APK — เว็บเก็บไว้ที่ public/fonts/linebold.ttf?v=2) · 9 pt = 18 px */
 const LABEL_FONT = "18px 'LineBold', 'Kanit', sans-serif"
-const FONT_FACE = "@font-face{font-family:'LineBold';src:url('/fonts/linebold.ttf') format('truetype');font-display:block}"
+const FONT_FACE = "@font-face{font-family:'LineBold';src:url('/fonts/linebold.ttf?v=2') format('truetype');font-display:block}"
 
 export interface SummonUnit {
   grade: number

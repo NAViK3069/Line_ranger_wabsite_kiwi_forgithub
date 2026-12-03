@@ -24,7 +24,8 @@ export function Stars({ s }: { s: NonNullable<TItem['stars']> }) {
     )
   }
   return (
-    <span className="flex justify-center -space-x-[2px]">
+    // ดาวไฮเปอร์ (ชมพู) ภาพมีขอบใสกว้างกว่า → ซ้อนชิดกันมากขึ้นให้ดูเหมือนในเกม
+    <span className={`flex justify-center ${s.set === 4 ? '-space-x-[5px]' : '-space-x-[2px]'}`}>
       {Array.from({ length: Math.min(5, s.n) }, (_, i) => <GameIcon key={i} icon={star(s.set, 1)} className="w-[15px] h-[15px]" />)}
     </span>
   )

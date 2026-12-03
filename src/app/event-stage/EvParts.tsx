@@ -132,8 +132,8 @@ export function TowerRoute({ s, structures, T }: { s: EvStage; structures: Recor
                 <span className={`flex h-5 min-w-5 md:h-6 md:min-w-6 items-center justify-center rounded-full px-0.5 md:px-1 text-[10px] md:text-[11px] font-bold text-black ring-2 ring-[#1a1028] transition-transform group-hover:scale-110 ${end ? 'bg-white shadow-[0_0_10px_rgba(255,255,255,0.5)]' : info?.dot ?? 'bg-gray-300'}`}>
                   {end ? '🏁' : i + 1}
                 </span>
-                <span aria-hidden className="h-[15px] md:h-[11px] w-0.5 bg-white/35" />
-                <span aria-hidden className={`h-2.5 w-2.5 rounded-full ring-2 ring-[#1a1028] ${end ? 'bg-white' : info?.dot ?? 'bg-gray-300'}`} />
+                <span aria-hidden className="h-[17px] md:h-[11px] w-px md:w-0.5 bg-white/35" />
+                <span aria-hidden className={`h-1.5 w-1.5 md:h-2.5 md:w-2.5 rounded-full ring-1 md:ring-2 ring-[#1a1028] ${end ? 'bg-white' : info?.dot ?? 'bg-gray-300'}`} />
               </span>
               {/* ระยะของป้อม (PC) */}
               <span className={`absolute hidden -translate-x-1/2 whitespace-nowrap text-[11px] tabular-nums md:block ${row ? 'top-[74px]' : 'top-[58px]'} ${end ? 'font-bold text-white' : 'font-semibold text-gray-300'}`}

@@ -160,7 +160,7 @@ function Hero({ s, data, lang, T, month, now, latest }: { s: EvSeason; data: Eve
       <GameIcon icon={{ atlas: 'evmain', frame: 'eventstage_main_bg.png' }} fit="cover" className="absolute inset-0 w-full h-full opacity-90" />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#1a0d26]/95 via-[#1a0d26]/70 to-[#1a0d26]/10" />
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#1a0d26]/90 to-transparent" />
-      <div className="relative grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)] md:items-center gap-3 sm:gap-4 lg:gap-6 p-3 sm:p-5 lg:px-6 lg:py-6">
+      <div className="relative grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-center gap-3 sm:gap-4 lg:gap-6 p-3 sm:p-5 lg:px-6 lg:py-6">
         <div className="min-w-0 flex flex-col">
           <GameIcon icon={titleIcon(lang)} alt={tx(data.ui.FRIEND_HOME_EVENT_STAGE, lang)} className="h-[44px] sm:h-[56px] lg:h-[64px] w-auto self-start drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" />
           <div className="mt-2 flex flex-wrap items-center gap-1.5">

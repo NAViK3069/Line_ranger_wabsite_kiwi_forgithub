@@ -26,25 +26,20 @@ type Rank = 'personal' | 'guild'
 /** เปิดรายละเอียดได้: เรนเจอร์ · เกียร์ (ต้องรู้ช่องสวมใส่) ที่มีข้อมูลบนเว็บ (detail) — ข้อมูลเก่าไม่มี detail = กดไม่ได้ */
 const canDetail = (it: TItem | undefined): it is TItem => !!it?.detail && (it.type === 'UNIT' || (it.type === 'UNIT_EQUIP' && !!it.slot))
 
-/** ไอคอนรางวัล (ไอคอน + ดาว + จำนวน) · onPick = กดดูรายละเอียดเรนเจอร์/เกียร์ (ไม่ส่ง = กดไม่ได้ เช่นพรีวิวในการ์ดที่เป็นปุ่มอยู่แล้ว) */
-function Chip({ r, data, lang, size = 'md', onPick }: { r: EvTier['rewards'][number]; data: EventSeasonRewards; lang: L; size?: 'sm' | 'md'; onPick?: (it: TItem) => void }) {
+/** ไอคอนรางวัล (ไอคอน + ดาว + จำนวน) — ช่องขนาดเท่ากันทุกช่อง · ไม่มีดาว = ไอคอนอยู่กลางช่อง
+ *  onPick = กดดูรายละเอียดเรนเจอร์/เกียร์ (ไม่ส่ง = กดไม่ได้ เช่นพรีวิวในการ์ดที่เป็นปุ่มอยู่แล้ว) */
+function Chip({ r, data, lang, onPick }: { r: EvTier['rewards'][number]; data: EventSeasonRewards; lang: L; onPick?: (it: TItem) => void }) {
   const it = data.items[r.item]
   const name = tx(it?.name, lang)
-  const md = size === 'md'
   const body = (
     <>
-      <ItemIcon icon={it?.icon} alt={name} className={md ? 'w-10 h-10 sm:w-11 sm:h-11' : 'w-8 h-8 sm:w-12 sm:h-12'} />
-      {md ? (
-        // ช่องดาวสูงคงที่ (มี/ไม่มีดาวก็เท่ากัน) · ย่อดาว 85% ให้ดาว 5 ดวงพอดีช่อง
-        <span className="mt-auto flex h-[14px] items-center justify-center">
-          {it?.stars && <span className="origin-center scale-[0.85]"><Stars s={it.stars} /></span>}
-        </span>
-      ) : it?.stars && <span className="-mt-1.5 hidden sm:block"><Stars s={it.stars} /></span>}
+      <ItemIcon icon={it?.icon} alt={name} className="w-10 h-10 sm:w-11 sm:h-11" />
+      {/* ย่อดาว 85% ให้ดาว 5 ดวงพอดีช่อง */}
+      {it?.stars && <span className="mt-auto flex h-[14px] items-center justify-center"><span className="origin-center scale-[0.85]"><Stars s={it.stars} /></span></span>}
       <span className="absolute -right-1 -top-1 rounded-full bg-[#1a1028] px-1 text-[10px] font-bold leading-4 text-amber-100 ring-1 ring-amber-300/40 tabular-nums">{short(r.amount)}</span>
     </>
   )
-  // ช่องในรายการ popup ขนาดเท่ากันทุกช่อง
-  const box = `relative flex flex-col items-center rounded-lg bg-black/35 ring-1 ${md ? 'h-[62px] w-[60px] sm:h-[66px] sm:w-[64px] pt-1 pb-0.5' : 'px-1 pt-1 pb-0.5'}`
+  const box = `relative flex h-[62px] w-[60px] flex-col items-center rounded-lg bg-black/35 ring-1 sm:h-[66px] sm:w-[64px] ${it?.stars ? 'pt-1 pb-0.5' : 'justify-center'}`
   return (
     <li title={`${name} ×${fmt(r.amount)}`} className="relative">
       {onPick && canDetail(it) ? (
@@ -86,12 +81,13 @@ export function RewardEntry({ data, lang, T, err }: { data: EventSeasonRewards |
       </div>
       <div className="grid grid-cols-2 gap-2 p-2 sm:gap-3 sm:p-3">
         {err && <p className="col-span-2 py-5 text-center text-sm text-rose-300">{T('โหลดรางวัลไม่ได้', 'Could not load rewards')}</p>}
-        {!data && !err && [0, 1].map(i => <div key={i} className="h-[118px] rounded-xl bg-white/[0.04] animate-pulse" />)}
+        {!data && !err && [0, 1].map(i => <div key={i} className="h-[72px] sm:h-[132px] rounded-xl bg-white/[0.04] animate-pulse" />)}
         {data && btns.map(b => (
           <button key={b.k} onClick={() => setOpen(b.k)} aria-haspopup="dialog"
             className={`group relative flex min-w-0 flex-col items-center gap-2 rounded-xl bg-gradient-to-b ${b.tone} to-transparent px-2 pt-2.5 pb-2 sm:pt-3 sm:pb-2.5 ring-1 transition-all hover:-translate-y-0.5 active:scale-[0.98]`}>
             <span className="flex h-6 sm:h-7 items-center"><GameIcon icon={{ atlas: 'evmain', frame: b.frame }} alt={b.k === 'point' ? T('รางวัลคะแนนรวม', 'Total point reward') : T('รางวัลการจัดอันดับ', 'Rank reward')} className="h-full w-auto max-w-full drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]" /></span>
-            {b.tier && <ul className="flex flex-wrap justify-center gap-1.5">{b.tier.rewards.slice(0, 4).map((r, i) => <Chip key={i} r={r} data={data} lang={lang} size="sm" />)}</ul>}
+            {/* พรีวิวรางวัล — เฉพาะจอ ≥640px (มือถือกดเข้าไปดูเอง) */}
+            {b.tier && <ul className="hidden flex-wrap justify-center gap-1.5 sm:flex">{b.tier.rewards.slice(0, 4).map((r, i) => <Chip key={i} r={r} data={data} lang={lang} />)}</ul>}
             <span className="flex items-center gap-0.5 text-[11px] sm:text-[12.5px] leading-tight text-gray-300">
               <span className="truncate">{b.cap}</span>
               <span className="material-icons-round shrink-0 text-[16px] text-white/50 transition-transform group-hover:translate-x-0.5">chevron_right</span>

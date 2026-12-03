@@ -72,12 +72,11 @@ const ITEMS: Item[] = [
     th: 'ด่านหลัก Normal · Hard · Extreme', en: 'Normal, Hard & Extreme stages',
     iconBg: 'from-amber-400 to-red-600', hover: 'hover:border-amber-400/60 hover:shadow-[0_10px_30px_-12px_rgba(251,191,36,0.55)]', glow: 'bg-amber-400',
   },
-  // Special Stage (/special-stage) — ยังไม่โชว์ในเมนู เข้าได้ด้วยลิงก์อย่างเดียว · เปิดเมนู: เอา comment ออก
-  // {
-  //   href: '/special-stage', img: '/home-icons/mission-special-stage.webp', icon: 'public', title: 'Special Stage',
-  //   th: 'สเตจพิเศษทุกดาว', en: 'Every special planet',
-  //   iconBg: 'from-sky-400 to-indigo-600', hover: 'hover:border-sky-400/60 hover:shadow-[0_10px_30px_-12px_rgba(56,189,248,0.55)]', glow: 'bg-sky-400',
-  // },
+  {
+    href: '/special-stage', img: '/home-icons/mission-special-stage.webp', icon: 'public', title: 'Special Stage',
+    th: 'สเตจพิเศษทุกดาว', en: 'Every special planet',
+    iconBg: 'from-sky-400 to-indigo-600', hover: 'hover:border-sky-400/60 hover:shadow-[0_10px_30px_-12px_rgba(56,189,248,0.55)]', glow: 'bg-sky-400',
+  },
   {
     href: '/custom', img: '/home-icons/mission-custom.webp', icon: 'dashboard_customize', title: 'Custom',
     th: 'Lobby · วิดีโอ · กาชาเอง', en: 'Lobby, video & more',

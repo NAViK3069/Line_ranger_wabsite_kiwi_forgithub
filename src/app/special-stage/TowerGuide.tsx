@@ -61,7 +61,7 @@ function TowerCard({ t, lang, T }: { t: SpTower; lang: L; T: Tfn }) {
   const [th, en] = NAME[t.type] ?? [`ป้อม ${t.type}`, `Tower ${t.type}`]
   const atk = t.atkType === 1 ? T('โจมตีกายภาพ', 'Physical attack') : t.atkType === 2 ? T('โจมตีเวท', 'Magic attack') : T('ไม่โจมตี', 'No attack')
   const first = t.levels[0]
-  const ranges = [...new Set(t.levels.map(l => `${l.range[0]}–${l.range[1]}`))]
+  const ranges = [...new Set(t.levels.map(l => `${l.range[0]}-${l.range[1]}`))]
   return (
     <div className={`rounded-xl border bg-gradient-to-b to-transparent p-3 ${TONE[t.type] ?? 'border-white/10'}`}>
       <div className="flex items-center gap-3">

@@ -12,7 +12,7 @@
 // ====================================================
 
 import dynamic from 'next/dynamic'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { apiFetch, LERICO_ORIGIN } from '@/lib/staticApi'
 import type { TEnemy, TIcon } from '@/lib/infinityTower'
@@ -24,6 +24,7 @@ import { EnemySkeleton, SamLoop } from '../infinity-tower/TowerLoading'
 import SiteHeader from '@/components/SiteHeader'
 import { eventNotice, statusOf, visibleAreas, type Filter, type Status } from './schedule'
 import DropCards from './DropCards'
+import AreaRewards, { areaItems } from './AreaRewards'
 import TowerGuide, { NAME as TOWER_NAME } from './TowerGuide'
 import { STAGE_TOWERS } from './towers'
 import { Chip, EnemyList, fmt, H, RewardGrid, RewardList, triggerText, TRIGGER_TONE, tx, type L, type Tfn } from '../main-stage/StageParts'
@@ -109,13 +110,55 @@ export default function SpecialStagePage() {
     if (s && area) {
       if (statusOf(area, Date.now()) !== 'open') setFilter('all')
       setOpen(s)
-      requestAnimationFrame(() => document.getElementById(`st-${s}`)?.closest('article')?.scrollIntoView({ block: 'start' }))
+      pendingAlign.current = area.code
     }
   }, [data])
+
+  /**
+   * เลื่อนให้ขอบบนการ์ดดาวอยู่ใต้แถบเมนูพอดี (แบบหน้า Main Stage / หอคอย)
+   * การ์ดอื่นที่เพิ่งหุบ / รูปที่โหลดตามมา ทำให้หน้าขยับ → คอยปรับซ้ำ ~1.5 วิ · ผู้ใช้เลื่อนเอง = หยุดทันที
+   */
+  const headerRef = useRef<HTMLElement>(null)
+  const pendingAlign = useRef<string | null>(null)
+  const alignStop = useRef<(() => void) | null>(null)
+  const alignArea = useCallback((areaCode: string) => {
+    alignStop.current?.()
+    const el = document.getElementById(`area-${areaCode}`)
+    if (!el) return
+    const target = () => {
+      const bar = headerRef.current?.getBoundingClientRect().bottom ?? 0
+      return Math.max(0, el.getBoundingClientRect().top + window.scrollY - bar - 8)
+    }
+    window.scrollTo({ top: target(), behavior: 'smooth' })
+    let done = false
+    const timers: ReturnType<typeof setTimeout>[] = []
+    const stop = () => {
+      done = true
+      timers.forEach(clearTimeout)
+      removeEventListener('wheel', stop); removeEventListener('touchstart', stop); removeEventListener('keydown', stop)
+      if (alignStop.current === stop) alignStop.current = null
+    }
+    alignStop.current = stop
+    addEventListener('wheel', stop, { passive: true }); addEventListener('touchstart', stop, { passive: true }); addEventListener('keydown', stop)
+    for (const t of [650, 900, 1200, 1500]) timers.push(setTimeout(() => {
+      if (done) return
+      const want = target()
+      if (Math.abs(want - window.scrollY) > 2) window.scrollTo({ top: want, behavior: 'auto' })
+      if (t === 1500) stop()
+    }, t))
+  }, [])
+  // หลัง render (การ์ดเดิมที่หุบลงจะไม่ทำให้คลาด)
+  useLayoutEffect(() => {
+    const a = pendingAlign.current
+    if (!a) return
+    pendingAlign.current = null
+    alignArea(a)
+  }, [open, filter, alignArea])
 
   const toggle = (code: string) => {
     const next = open === code ? null : code
     setOpen(next)
+    if (next) pendingAlign.current = document.getElementById(`st-${next}`)?.closest('article')?.id.replace(/^area-/, '') ?? null
     const url = new URL(location.href)
     if (next) url.searchParams.set('s', next); else url.searchParams.delete('s')
     history.replaceState(null, '', url)
@@ -130,7 +173,7 @@ export default function SpecialStagePage() {
 
   return (
     <div className="relative min-h-screen pb-10">
-      <SiteHeader icon="/home-icons/mission-special-stage.webp" title="Special Stage">
+      <SiteHeader ref={headerRef} icon="/home-icons/mission-special-stage.webp" title="Special Stage">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 pb-2.5 overflow-x-auto">
           <div role="tablist" aria-label={T('ตัวกรอง', 'Filter')} className="flex w-max items-center gap-1 rounded-2xl bg-black/35 p-1 ring-1 ring-white/10">
             {FILTERS.map(f => (
@@ -182,6 +225,11 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
   const hearts = [...new Set(a.stages.map(s => s.needHeart))]
   const levels = a.stages.map(s => s.minLevel)
   const entries = [...new Set(a.stages.map(s => s.entries))]
+  /** รางวัลทั้งหมดของดาว + ของที่กดเลือกไว้ (ไฮไลท์ด่านที่มีของนี้) */
+  const rewards = useMemo(() => areaItems(a), [a])
+  const [pick, setPick] = useState<string | null>(null)
+  const pickItem = rewards.find(x => x.key === pick)
+  const mark = pickItem ? a.stages.filter(s => pickItem.drop.has(s.code) || pickItem.first.has(s.code)).map(s => s.code) : null
   const date = (ms: number, timeZone?: string) => new Date(ms).toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone })
   const STATUS: Record<Status, [string, string]> = {
     open: [T('เปิดอยู่', 'Open'), 'bg-emerald-500/20 text-emerald-200 ring-emerald-400/30'],
@@ -194,12 +242,19 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
 
   return (
     <>
-      <article id={`area-${a.code}`} className={`overflow-hidden rounded-2xl border bg-gradient-to-r from-black/30 via-[#120a20]/70 to-[#120a20]/85 backdrop-blur-[2px] ${open ? 'border-fuchsia-300/45' : 'border-white/10'}`}>
+      <article id={`area-${a.code}`} className={`relative overflow-hidden rounded-2xl border bg-gradient-to-r from-black/30 via-[#120a20]/70 to-[#120a20]/85 backdrop-blur-[2px] ${open ? 'border-fuchsia-300/45' : 'border-white/10'}`}>
+        {/* ระดับความยากของดาว — มุมซ้ายบนของการ์ด (ไอคอนของเกม specialstage_difficulty_icon_<สี> + ง่าย/ปกติ/ยาก) */}
+        {LEVEL_COLOR[a.level] && LEVEL_KEY[a.level] && (
+          <span className={`absolute left-3 top-3 sm:left-4 sm:top-4 z-10 inline-flex items-center gap-1 rounded-full bg-black/60 h-7 pl-1 pr-2.5 ring-1 backdrop-blur ${LEVEL_RING[LEVEL_COLOR[a.level]]}`}>
+            <GameIcon icon={{ atlas: 'specialui', frame: `specialstage_difficulty_icon_${LEVEL_COLOR[a.level]}.png` }} className="shrink-0" size={22} />
+            <span className={`font-[family-name:var(--font-line)] text-[13px] leading-none ${LEVEL_TEXT[LEVEL_COLOR[a.level]]}`}>{tx(data.ui[LEVEL_KEY[a.level]], lang)}</span>
+          </span>
+        )}
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 sm:p-4">
           {/* หน้าดาวแบบในเกม — ดาว ปุ่มด่าน ป้ายชื่อ ป้ายระดับ วางตามพิกัดเกม (PlanetLayer.tsx) */}
           <div className="shrink-0 mx-auto">
             <PlanetLayer a={a} lang={lang} open={open} onToggle={onToggle} scale={scale}
-              lit={st === 'open'} />
+              lit={st === 'open'} mark={mark} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -208,19 +263,14 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={`/tierlist/el-${EL_IMG[a.element]}.png`} alt={a.element} className="w-5 h-5" />
               )}
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${STATUS[st][1]}`}>{STATUS[st][0]}</span>
-              {/* ระดับความยากของดาว (ไอคอนของเกม specialstage_difficulty_icon_<สี> + ง่าย/ปกติ/ยาก) */}
-              {LEVEL_COLOR[a.level] && LEVEL_KEY[a.level] && (
-                <span className={`flex items-center gap-1 rounded-md bg-black/60 h-6 pr-2 ring-1 ${LEVEL_RING[LEVEL_COLOR[a.level]]}`}>
-                  <GameIcon icon={{ atlas: 'specialui', frame: `specialstage_difficulty_icon_${LEVEL_COLOR[a.level]}.png` }} className="-ml-1.5 shrink-0" size={28} />
-                  <span className={`font-[family-name:var(--font-line)] text-[13px] leading-none ${LEVEL_TEXT[LEVEL_COLOR[a.level]]}`}>{tx(data.ui[LEVEL_KEY[a.level]], lang)}</span>
-                </span>
-              )}
             </div>
 
             {/* ตารางเปิด */}
             <div className="mt-2 space-y-1.5 text-[12.5px] text-gray-300">
-              {a.open === 'DAILY' && <p className="flex items-center gap-1.5"><span className="material-icons-round text-[16px] text-sky-300">event_repeat</span>{T('เปิดทุกวัน', 'Open every day')}</p>}
+              {/* สถานะ (เปิดอยู่ / วันนี้ไม่เปิด / จบแล้ว …) นำหน้าตารางเปิดของดาว */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${STATUS[st][1]}`}>{STATUS[st][0]}</span>
+              {a.open === 'DAILY' && <span>{T('เปิดทุกวัน', 'Open every day')}</span>}
               {a.open === 'DAY_WEEK' && a.days && (
                 <div className="flex flex-wrap gap-1" aria-label={T('วันที่เปิด', 'Open days')}>
                   {a.days.map((on, i) => (
@@ -231,28 +281,31 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
                 </div>
               )}
               {a.open === 'PERIOD' && a.period && (
-                <p className="flex items-center gap-1.5"><span className="material-icons-round text-[16px] text-sky-300">date_range</span>{notice
-                  ? <>{date(notice.start, 'Asia/Tokyo')} – {date(notice.maintenanceDay, 'Asia/Tokyo')} {T('(ถึงเริ่มปิดปรับปรุง)', '(until maintenance starts)')}</>
-                  : <>{date(a.period[0])} – {date(a.period[1])}</>}</p>
+                <span>{notice
+                  ? <>{date(notice.start, 'Asia/Tokyo')} - {date(notice.maintenanceDay, 'Asia/Tokyo')} {T('(ถึงเริ่มปิดปรับปรุง)', '(until maintenance starts)')}</>
+                  : <>{date(a.period[0])} - {date(a.period[1])}</>}</span>
               )}
+              </div>
               {a.hours.length > 0 && (
                 <p className="flex flex-wrap items-center gap-1.5">
                   <span className="material-icons-round text-[16px] text-sky-300">schedule</span>
-                  {a.hours.map(([s, e]) => <span key={s} className="rounded bg-white/[0.06] px-1.5 tabular-nums">{s}–{e}</span>)}
+                  {a.hours.map(([s, e]) => <span key={s} className="rounded bg-white/[0.06] px-1.5 tabular-nums">{s}-{e}</span>)}
                 </p>
               )}
             </div>
 
             {/* สรุปของดาว */}
             <div className="mt-2.5 flex flex-wrap gap-1.5">
-              <Chip icon={IC.heart} label={T('ใช้หัวใจ', 'Hearts')}>×{hearts.length > 1 ? `${Math.min(...hearts)}–${Math.max(...hearts)}` : hearts[0]}</Chip>
+              <Chip icon={IC.heart} label={T('ใช้หัวใจ', 'Hearts')}>×{hearts.length > 1 ? `${Math.min(...hearts)}-${Math.max(...hearts)}` : hearts[0]}</Chip>
               <Chip label={T('เข้าได้ต่อวัน', 'Entries per day')}><span className="pl-1.5 text-[11px] text-gray-300">{T('เข้าได้', 'Entries')}</span>{entries.join('/')}{T(' ครั้ง', '')}</Chip>
-              <Chip label={T('เลเวลผู้เล่นขั้นต่ำ', 'Min player level')}><span className="pl-1.5 text-[11px] text-gray-300">Lv.</span>{Math.min(...levels)}–{Math.max(...levels)}</Chip>
+              <Chip label={T('เลเวลผู้เล่นขั้นต่ำ', 'Min player level')}><span className="pl-1.5 text-[11px] text-gray-300">Lv.</span>{Math.min(...levels)}-{Math.max(...levels)}</Chip>
             </div>
+
+            <AreaRewards a={a} list={rewards} items={data.items} lang={lang} T={T} pick={pick} onPick={setPick} />
           </div>
         </div>
 
-        {sel && <StageDetail s={sel} a={a} data={data} lang={lang} T={T} onEnemy={onEnemy} />}
+        {sel && <StageDetail s={sel} a={a} data={data} lang={lang} T={T} onEnemy={onEnemy} hl={pick} />}
       </article>
     </>
   )
@@ -260,7 +313,7 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy }: {
 
 // ── รายละเอียดด่าน ──
 
-function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; data: SpecialStageIndex; lang: L; T: Tfn; onEnemy: (e: TEnemy) => void }) {
+function StageDetail({ s, a, data, lang, T, onEnemy, hl }: { s: SpStage; a: SpArea; data: SpecialStageIndex; lang: L; T: Tfn; onEnemy: (e: TEnemy) => void; hl?: string | null }) {
   const [detail, setDetail] = useState<MainStageDetail | null>(null)
   const [err, setErr] = useState(false)
   /** รายชื่อป้อม (ชนิด/ระดับ/ระยะ) — ซ่อนไว้ กดหัวข้อเพื่อกางลง */
@@ -286,14 +339,6 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
         <StageScene bg={s.bg} field={SCENE_FIELD} seed={s.bg} />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/25 to-transparent" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/60 to-transparent" />
-        {/* มุมขวาบน: หัวใจ + เลเวลขั้นต่ำใต้หัวใจ (+ เข้าได้ บนมือถือ) · คอม: เข้าได้อยู่แถวล่าง */}
-        <span className="absolute right-2 top-2 sm:right-3 sm:top-3 z-10 flex flex-col items-end gap-1.5">
-          <Chip icon={IC.heart} label={T('ใช้หัวใจ', 'Hearts')}>×{s.needHeart}</Chip>
-          <Chip label={T('เลเวลผู้เล่นขั้นต่ำ', 'Min player level')}><span className="pl-1.5 text-[11px] text-gray-300">Lv.</span>{s.minLevel}+</Chip>
-          <span className="sm:hidden contents">
-            <Chip label={T('เข้าได้ต่อวัน', 'Entries per day')}><span className="pl-1.5 text-[11px] text-gray-300">{T('เข้าได้', 'Entries')}</span>{s.entries}{T(' ครั้ง/วัน', '/day')}</Chip>
-          </span>
-        </span>
         {/* ระดับความยาก — มุมซ้ายบนของฉาก (แบบหน้าต่างเข้าด่านของเกม) */}
         {/* มุมซ้ายบน: ระดับความยาก + ธาตุของด่าน (ชิดขวาของระดับความยาก) */}
         <div className="absolute left-2 top-2 sm:left-4 sm:top-3 z-10 flex items-center gap-1.5">
@@ -330,9 +375,6 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
               {s.distance != null && (
                 <Chip label={T('ระยะสนาม', 'Field length')}><span className="pl-1.5 text-[11px] text-gray-300">{T('ระยะ', 'Distance')}</span>{fmt(s.distance)}<span className="text-[11px] text-gray-300">pt</span></Chip>
               )}
-              <span className="hidden sm:contents">
-                <Chip label={T('เข้าได้ต่อวัน', 'Entries per day')}><span className="pl-1.5 text-[11px] text-gray-300">{T('เข้าได้', 'Entries')}</span>{s.entries}{T(' ครั้ง/วัน', '/day')}</Chip>
-              </span>
             </div>
           </div>
           {/* คอม: รางวัลลอยอยู่บนฉากข้างป้อม (แบบหน้าด่านหลัก) — มือถืออยู่ข้างล่างตามเดิม */}
@@ -357,8 +399,16 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
       </div>
 
       <div className="p-3 sm:p-4 space-y-4">
+        {/* แถวใต้ฉาก: เงื่อนไขเข้าด่าน หัวใจ / เลเวล / จำนวนครั้ง (บน) + ป้อมในด่าน (ล่าง)
+            — ย้ายออกจากฉาก ไม่ให้ทับป้อมศัตรู และให้หัวด่านทุกด่านหน้าตาเหมือนกัน */}
+        <div className="flex flex-col gap-3">
+        <ul className="flex flex-wrap items-center gap-1.5" aria-label={T('เงื่อนไขเข้าด่าน', 'Entry requirements')}>
+          <li><Chip icon={IC.heart} label={T('ใช้หัวใจ', 'Hearts')}>×{s.needHeart}</Chip></li>
+          <li><Chip label={T('เลเวลผู้เล่นขั้นต่ำ', 'Min player level')}><span className="pl-1.5 text-[11px] text-gray-300">Lv.</span>{s.minLevel}+</Chip></li>
+          <li><Chip label={T('เข้าได้ต่อวัน', 'Entries per day')}><span className="pl-1.5 text-[11px] text-gray-300">{T('เข้าได้', 'Entries')}</span>{s.entries}{T(' ครั้ง/วัน', '/day')}</Chip></li>
+        </ul>
         {/* ป้อมกลางสนามของด่าน — มินิแมพแบบหน้าต่างเข้าด่านของเกม (ข้อมูลบันทึกจากภาพเกม: towers.ts) */}
-        <section>
+        <section className="min-w-0">
           {STAGE_TOWERS[s.code]?.length ? (
             <>
               {/* มือถือ: กดหัวข้อเพื่อกางรายชื่อป้อม · คอม: แสดงเลย ไม่มีปุ่ม */}
@@ -390,6 +440,7 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
             )}
           </div>
         </section>
+        </div>
 
         {/* รางวัล */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -406,7 +457,7 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
           {s.drops.length > 0 && (
             <section className="rounded-xl border border-white/10 bg-white/[0.03] p-3 md:col-span-2 lg:col-span-2">
               <H>{T('ของที่อาจได้รับ', 'Possible drops')}</H>
-              <DropCards list={s.drops} items={data.items} lang={lang} />
+              <DropCards list={s.drops} items={data.items} lang={lang} hl={hl} />
             </section>
           )}
         </div>

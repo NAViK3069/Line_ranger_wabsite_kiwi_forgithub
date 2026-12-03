@@ -38,17 +38,18 @@ export function statusOf(a: AreaSchedule, now: number): Status {
 
 export type Filter = 'today' | 'DAY_WEEK' | 'PERIOD' | 'all'
 
+/** ลำดับกลุ่มในรายการ: เปิดอยู่ → เปิดวันอื่น/กำลังจะเปิด → จบแล้ว → ปิดในเกม (ในกลุ่มเรียงตามลำดับเกม) */
+const RANK: Record<Status, number> = { open: 0, maintenance: 1, upcoming: 1, 'today-off': 1, ended: 2, closed: 3 }
+
 export function visibleAreas(areas: SpArea[], filter: Filter, now: number): SpArea[] {
-  const open: SpArea[] = []
-  const other: SpArea[] = []
+  const groups: SpArea[][] = [[], [], [], []]
   for (const area of areas) {
     const status = statusOf(area, now)
     if (filter !== 'all') {
       if (status === 'ended' || status === 'closed') continue
       if (filter === 'today' ? status !== 'open' : area.open !== filter) continue
     }
-    if (status === 'open') open.push(area)
-    else other.push(area)
+    groups[RANK[status]].push(area)
   }
-  return open.concat(other)
+  return groups.flat()
 }

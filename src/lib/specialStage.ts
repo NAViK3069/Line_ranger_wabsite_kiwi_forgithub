@@ -16,7 +16,7 @@
 // ====================================================
 
 import { gameTable } from './gameData'
-import { ctx, makeItem, pick, texts, type TItem, type TReward, type TText } from './infinityTower'
+import { ctx, makeItem, pick, texts, type TItem, type TReward, type TText, type Tx } from './infinityTower'
 import { stageWaves, type MainStageDetail } from './mainStage'
 
 type Row = Record<string, unknown>
@@ -147,20 +147,34 @@ export function specialStageIndex(): SpecialStageIndex {
     stagesOf.get(k)!.push(s)
   }
 
-  /** ชื่อด่าน "<ชื่อดาว> N" — ข้อความเกมตัดบรรทัดไว้ (\n) */
-  const stageName = (sc: string) => {
-    const t = pick(stageTx, `${sc}_nm_nl`, sc)
-    const join = (v: string) => v.replace(/(\p{Script=Thai})\s*\n\s*(?=\p{Script=Thai})/gu, '$1').replace(/\s*\n\s*/g, ' ').trim()
-    return { en: join(t.en), th: join(t.th) }
+  /**
+   * ข้อความชื่อของเกมตัดบรรทัดไว้สำหรับป้ายบนดาว (\n จริง หรือ "\\n" ตัวอักษร) — ต้องต่อก่อน pick()/clean()
+   * ซึ่งแปลงตัดบรรทัดเป็นช่องว่าง: ไทยต่อไทย = ต่อกันเลย ("ดาวเคราะห์\nอินุยาฉะ" → "ดาวเคราะห์อินุยาฉะ") · อื่นๆ = ช่องว่าง
+   */
+  const unwrap = (t: Tx): Tx => {
+    const one = (r: Record<string, string>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k,
+      v.replace(/(\p{Script=Thai})[ \t]*(?:\r?\n|\\n)[ \t]*(?=\p{Script=Thai})/gu, '$1')]))
+    return { en: one(t.en), th: one(t.th) }
   }
-  /** ชื่อดาว: ข้อความเกม <sa>_nm — บางดาวยังเป็นภาษาเกาหลี → ใช้ชื่อด่านแรกตัดเลขท้ายออก */
+  const areaTxt = unwrap(areaTx), stageTxt = unwrap(stageTx)
+  /** ชื่อด่าน "<ชื่อดาว> N" · บางข้อความเลขติดชื่อ ("Planet Inuyasha1") → เว้นวรรคก่อนเลขท้าย */
+  const stageName = (sc: string): TText => {
+    const t = pick(stageTxt, `${sc}_nm_nl`, sc)
+    const num = (v: string) => v.replace(/(\D)(\d+)$/, (_, a: string, n: string) => `${a.trimEnd()} ${n}`)
+    return { en: num(t.en), th: num(t.th) }
+  }
+  /**
+   * ชื่อดาว: ข้อความเกม <sa>_nm — บางดาวยังเป็นภาษาเกาหลี → ใช้ชื่อด่านแรกตัดเลขท้ายออก
+   * ชื่อดาวที่เป็นส่วนต้นของชื่อด่าน = ข้อความดาวพิมพ์ตกหล่น ("ต้นไม้เขียวชอุ่" / ด่าน "ต้นไม้เขียวชอุ่ม 1") → ใช้ชื่อด่าน
+   */
   const areaName = (code: string, first: string | undefined): TText => {
-    const t = pick(areaTx, `${code}_nm`, code)
+    const t = pick(areaTxt, `${code}_nm`, code)
     const fromStage = first ? stageName(first) : null
     const strip = (v: string) => v.replace(/\s*\d+$/, '')
     const fix = (v: string, alt: string | undefined) => {
-      const one = v.replace(/(\p{Script=Thai})\s*\n\s*(?=\p{Script=Thai})/gu, '$1').replace(/\s*\n\s*/g, ' ').trim()
-      return (!one || HANGUL.test(one)) && alt ? strip(alt) : one
+      const s = alt ? strip(alt) : ''
+      if ((!v || HANGUL.test(v)) && s) return s
+      return s.length > v.length && s.startsWith(v) && !/\s/.test(s[v.length]) ? s : v
     }
     return { en: fix(t.en, fromStage?.en), th: fix(t.th, fromStage?.th) }
   }

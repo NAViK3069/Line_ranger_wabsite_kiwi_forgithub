@@ -12,6 +12,7 @@
 //   ป้ายชื่อ   ml_specialstage_star_<sa>_txt_<ภาษา>.png กลางภาพที่ (115, 92) ของหน้า (ไม่ใช้ name_point)
 //   (ป้ายระดับ ง่าย/ปกติ/ยาก ของเกมอยู่ใต้ชื่อ — บนเว็บย้ายไปไว้คอลัมน์ข้อมูลทางขวา: page.tsx LevelBadge)
 //   ป้ายพิเศษ  res/<sa>/specialstage_badge_<sa>.png ที่ P + (30, −52) anchor กลางล่าง (มีบางดาว เช่น 100M)
+//              + ข้อความ res/<sa>/ml_specialstage_badge_<sa>_txt_<ภาษา>.png ต่ำกว่าขอบบนป้าย 10 pt (libgame 0x17720d8)
 //   ธงอีเวนต์  specialstage_icon_event + ml_specialstage_icon_event_txt มุมซ้ายล่างที่ P + evt_flag_point (exps_evt_badge = 1)
 // ตรวจกับภาพหน้าจอเกมจริง (เหรียญทองยักษ์ / หอสมุดลึกลับ / ลูกบาศก์เวทมนตร์ / กะโหลกหินอมตะ):
 //   ปุ่ม ดาว ชื่อ และป้ายระดับ ตรงตำแหน่งข้างบนทุกจุด (คลาดไม่เกิน ~2 pt)
@@ -43,8 +44,10 @@ const ui16 = (frame: string): TIcon => ({ atlas: 'specialui16', frame })
 /** pt ของหน้า → px บนเว็บ (y กลับด้าน) */
 const at = (x: number, y: number, s: number) => ({ left: x * s, top: (TOP - y) * s })
 
-export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit }: {
+export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit, mark }: {
   a: SpArea; lang: 'th' | 'en'; open: string | null; onToggle: (code: string) => void; scale?: number
+  /** ด่านที่มีของที่เลือก (AreaRewards) → ปุ่มนี้ใหญ่ขึ้น ปุ่มอื่นมืดลง · null = ไม่ไฮไลท์ */
+  mark?: string[] | null
   /** ดาวที่เปิดอยู่ตอนนี้ = ปุ่มม่วง · ไม่เปิด = ปุ่มเทา (แบบในเกม) */
   lit: boolean
 }) {
@@ -52,6 +55,7 @@ export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit }:
   const [px, py] = a.pagePt
   const [nameOk, setNameOk] = useState(true)
   const [badgeOk, setBadgeOk] = useState(true)
+  const [badgeTxtOk, setBadgeTxtOk] = useState(true)
   const L = lang === 'th' ? 'th' : 'en'
   const showFlag = a.eventBadge && a.open === 'PERIOD'
 
@@ -77,7 +81,16 @@ export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit }:
           <img src={`${LERICO_ORIGIN}/res/${a.code}/specialstage_badge_${a.code}.png`} alt="" draggable={false}
             onError={() => setBadgeOk(false)}
             onLoad={e => { const im = e.currentTarget; im.style.width = `${im.naturalWidth * PX * s}px` }}
-            className="max-w-none" />
+            className="block max-w-none" />
+          {/* ข้อความบนป้าย (คำพูด เช่น "อีเว้นท์คอลาโบ!") = ลูกของป้าย กลางภาพที่ (กว้างป้าย × 0.5, สูงป้าย − 10 pt)
+              → ต่ำกว่าขอบบนป้าย 10 pt — libgame 0x17720d8 · มีเฉพาะบางดาว (sa09–sa12) ไม่มีไฟล์ = ไม่แสดง */}
+          {badgeTxtOk && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`${LERICO_ORIGIN}/res/${a.code}/ml_specialstage_badge_${a.code}_txt_${L}.png`} alt="" draggable={false}
+              onError={() => setBadgeTxtOk(false)}
+              onLoad={e => { const im = e.currentTarget; im.style.width = `${im.naturalWidth * PX * s}px` }}
+              className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 max-w-none" style={{ top: 10 * s }} />
+          )}
         </span>
       )}
 
@@ -99,12 +112,14 @@ export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit }:
         // ปุ่มหัวกะโหลก = ด่านสุดท้ายของดาว (ข้อมูลบางดาวตั้ง bossType ด่าน 5 ด้วย แต่ในเกมปุ่ม 5 ยังเป็นเลข)
         const final = i === a.stages.length - 1
         const on = open === st.code
+        const marked = mark ? mark.includes(st.code) : null
         const n = Math.min(5, Math.max(1, Number(st.code.slice(4, 6)) || st.idx))
         return (
           <button key={st.code} id={`st-${st.code}`} onClick={() => onToggle(st.code)}
             aria-label={`${final ? 'BOSS' : n}`} aria-pressed={on}
-            className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-[transform,filter] duration-200
-              ${on ? 'z-10 scale-[1.15] brightness-125 drop-shadow-[0_0_10px_rgba(232,121,249,0.95)]' : 'hover:scale-110 hover:brightness-110'}`}
+            className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-[transform,filter] duration-300
+              ${on ? 'z-10 scale-[1.2]' : 'hover:scale-110'}
+              ${marked === true && !on ? 'z-10 scale-[1.2]' : marked === false ? 'brightness-[0.35] saturate-50' : ''}`}
             style={{ ...at(px + st.pt[0], py + st.pt[1], s), width: BTN * s, height: BTN * s }}>
             <GameIcon icon={ui(`specialstage_btn_${final ? 'final' : 'normal'}${lit ? '' : '01'}.png`)} className="absolute inset-0 w-full h-full" />
             {!final && (

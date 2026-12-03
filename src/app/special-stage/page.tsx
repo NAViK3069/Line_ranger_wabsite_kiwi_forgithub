@@ -171,10 +171,13 @@ export default function SpecialStagePage() {
     setStage(next)
     if (next) pendingAlign.current = areaOf(next)
   }
-  /** กดของใน "รางวัลในดาวนี้" → ปิดด่านที่เปิดค้างไว้ (ทุกดาว) แล้วเลื่อนการ์ดดาวนี้ชิดใต้แถบเมนู */
+  /** กดของใน "รางวัลในดาวนี้" → ปิดด่านที่เปิดค้างไว้ถ้าด่านนั้นไม่มีของนี้ แล้วเลื่อนการ์ดดาวนี้ชิดใต้แถบเมนู */
   const choose = (area: string, key: string | null) => {
     setPick(key ? { area, key } : null)
     if (!key) return
+    // ด่านที่เปิดอยู่ (ดาวเดียวกัน) มีของนี้ด้วย → เปิดค้างไว้ ไม่เลื่อนจอ · ไม่มี / อยู่ดาวอื่น → ปิดแล้วเลื่อนดาวนี้ชิดบน
+    const cur = open ? data?.areas.find(a => a.code === area)?.stages.find(s => s.code === open) : null
+    if (cur && [...cur.drops, ...cur.first].some(r => r.item === key)) return
     if (open) setStage(null)
     pendingAlign.current = area
   }

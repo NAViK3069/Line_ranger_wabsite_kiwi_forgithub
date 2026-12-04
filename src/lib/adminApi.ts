@@ -6,6 +6,12 @@
 //   เขียน → Worker /api/admin/commit (commit ขึ้น GitHub → Actions build เว็บใหม่ภายใน ~2–5 นาที)
 //
 // adminFetch('/api/admin/...') คืน Response หน้าตาเดียวกับ route เดิม หน้าแอดมินจึงแทบไม่ต้องแก้
+//
+// ทางสำรองไม่ผ่าน Worker (Worker หมดโควต้าฟรีรายวัน = ล็อกอินไม่ได้ทั้งระบบ):
+//   ล็อกอินด้วย GitHub token ของแอดมินเอง (fine-grained · repo นี้ · Contents + Actions อ่าน/เขียน)
+//   → อ่าน/commit/ดู run/สั่ง workflow คุยกับ api.github.com ตรงจากเบราว์เซอร์ (GitHub API เปิด CORS)
+//   token อยู่ใน localStorage ของเครื่องนั้นเท่านั้น · ตรวจไฟล์ที่เขียนได้ด้วยกฎเดียวกับ Worker
+//   ใช้ไม่ได้: หน้าสถิติ (ต้องใช้ Cloudflare token ที่อยู่ใน Worker)
 // ====================================================
 
 import { WORKER_URL, apiFetch, lericoProxy } from './staticApi'
@@ -13,7 +19,10 @@ import { cleanUnitName } from './unitName'
 
 const TOKEN_KEY = 'lr:admin_token'
 
-interface Session { token: string; exp: number; username: string }
+interface Session { token: string; exp: number; username: string; kind?: 'worker' | 'github' }
+
+/** ล็อกอินแบบ GitHub token (ไม่ผ่าน Worker) อยู่ไหม */
+export const isGithubSession = () => getSession()?.kind === 'github'
 
 export function getSession(): Session | null {
   try {
@@ -38,15 +47,170 @@ export async function login(username: string, password: string): Promise<{ ok: b
     })
     const data = await res.json() as Partial<Session> & { error?: string }
     if (!res.ok || !data.token) return { ok: false, error: data.error ?? `เข้าสู่ระบบไม่สำเร็จ (${res.status})` }
-    localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: data.token, exp: data.exp, username: data.username }))
+    localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: data.token, exp: data.exp, username: data.username, kind: 'worker' }))
     return { ok: true }
   } catch {
     return { ok: false, error: 'เชื่อมต่อ Worker ไม่ได้' }
   }
 }
 
+// ── GitHub ตรง (ไม่ผ่าน Worker) ──────────────────────────
+const GH_API = 'https://api.github.com'
+const GH_REPO = 'NAViK3069/Line_ranger_wabsite_kiwi_forgithub'
+const GH_BRANCH = 'main'
+const GH_TTL_SEC = 30 * 86400
+// กฎเดียวกับ Worker (isWritable / READABLE)
+const JSON_PATH = /^content\/[\w-][\w.-]*\.json$/
+const IMAGE_PATH = /^public\/content-images\/(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.(png|jpe?g|webp|gif)$/
+const isWritable = (p: unknown): p is string =>
+  typeof p === 'string' && p.length <= 200 && !p.includes('..') && (JSON_PATH.test(p) || IMAGE_PATH.test(p))
+
+function gh(token: string, path: string, init: RequestInit = {}): Promise<Response> {
+  return fetch(`${GH_API}${path}`, {
+    ...init,
+    cache: 'no-store',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(init.headers as Record<string, string> | undefined),
+    },
+  })
+}
+async function ghJson<T>(token: string, path: string, init: RequestInit = {}): Promise<T> {
+  const res = await gh(token, path, init)
+  if (!res.ok) {
+    const msg = ((await res.json().catch(() => ({}))) as { message?: string }).message
+    throw Object.assign(new Error(`GitHub ${res.status}${msg ? `: ${msg}` : ''}`), { status: res.status })
+  }
+  return res.json() as Promise<T>
+}
+
+/** ล็อกอินด้วย GitHub token — ต้องมีสิทธิ์เขียน repo นี้ */
+export async function loginWithGithubToken(token: string): Promise<{ ok: boolean; error?: string }> {
+  token = token.trim()
+  if (!/^(github_pat_|ghp_)[\w]{20,}$/.test(token)) return { ok: false, error: 'รูปแบบ token ไม่ถูกต้อง (ขึ้นต้นด้วย github_pat_ หรือ ghp_)' }
+  try {
+    const repo = await gh(token, `/repos/${GH_REPO}`)
+    if (repo.status === 401) return { ok: false, error: 'token ไม่ถูกต้องหรือหมดอายุแล้ว' }
+    if (!repo.ok) return { ok: false, error: `token นี้เข้า repo ไม่ได้ (${repo.status})` }
+    const r = (await repo.json()) as { permissions?: { push?: boolean } }
+    if (!r.permissions?.push) return { ok: false, error: 'token นี้ไม่มีสิทธิ์เขียน repo (ต้องให้ Contents: Read and write)' }
+    // fine-grained token อ่าน /user ไม่ได้เสมอไป — ไม่ได้ก็ใช้ชื่อกลางๆ
+    const user = await gh(token, '/user').then(x => (x.ok ? x.json() as Promise<{ login?: string }> : {})).catch(() => ({})) as { login?: string }
+    const s: Session = { token, exp: Math.floor(Date.now() / 1000) + GH_TTL_SEC, username: user.login ?? 'GitHub', kind: 'github' }
+    localStorage.setItem(TOKEN_KEY, JSON.stringify(s))
+    return { ok: true }
+  } catch {
+    return { ok: false, error: 'เชื่อมต่อ GitHub ไม่ได้' }
+  }
+}
+
+const out = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+/** endpoint เดียวกับ Worker (/api/admin/*) แต่ทำด้วย GitHub API ตรง — รูปแบบผลลัพธ์เหมือนกันทุกอย่าง */
+async function githubAdmin(s: Session, path: string, init: RequestInit): Promise<Response> {
+  const url = new URL(path, 'http://x')
+  const route = url.pathname.slice('/api/admin'.length)
+  const method = (init.method ?? 'GET').toUpperCase()
+  const body = typeof init.body === 'string' && init.body ? JSON.parse(init.body) as Record<string, unknown> : {}
+  const t = s.token
+  try {
+    if (route === '/me') {
+      const res = await gh(t, `/repos/${GH_REPO}`)
+      return res.ok ? out({ username: s.username }) : out({ error: 'Unauthorized' }, 401)
+    }
+    if (route === '/file' && method === 'GET') {
+      const p = url.searchParams.get('path') ?? ''
+      if (!JSON_PATH.test(p)) return out({ error: 'Path not allowed' }, 403)
+      const res = await gh(t, `/repos/${GH_REPO}/contents/${p}?ref=${GH_BRANCH}`, { headers: { Accept: 'application/vnd.github.raw+json' } })
+      if (res.status === 404) return out({ error: 'Not found' }, 404)
+      if (!res.ok) return out({ error: `GitHub ${res.status}` }, res.status === 401 ? 401 : 502)
+      return new Response(await res.text(), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
+    if (route === '/commit' && method === 'POST') {
+      const files = body.files as { path?: unknown; content?: unknown; delete?: unknown }[] | undefined
+      if (!Array.isArray(files) || files.length === 0 || files.length > 30) return out({ error: 'files: 1–30 ไฟล์' }, 400)
+      for (const f of files) {
+        if (!isWritable(f?.path)) return out({ error: `แก้ไฟล์นี้ไม่ได้: ${String(f?.path ?? '').slice(0, 100)}` }, 403)
+        if (f.delete !== true && typeof f.content !== 'string') return out({ error: `${f.path}: ไม่มีเนื้อหา` }, 400)
+      }
+      const msg = (typeof body.message === 'string' && body.message.trim() ? body.message : 'admin: update content').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '').slice(0, 300)
+      // commit หลายไฟล์ในครั้งเดียว: blob → tree → commit → เลื่อน branch (เหมือน commitFiles ใน Worker)
+      const ref = await ghJson<{ object: { sha: string } }>(t, `/repos/${GH_REPO}/git/ref/heads/${GH_BRANCH}`)
+      const head = await ghJson<{ tree: { sha: string } }>(t, `/repos/${GH_REPO}/git/commits/${ref.object.sha}`)
+      const tree = await Promise.all(files.map(async f => {
+        const path = f.path as string
+        if (f.delete === true) return { path, mode: '100644', type: 'blob', sha: null }
+        const blob = await ghJson<{ sha: string }>(t, `/repos/${GH_REPO}/git/blobs`, {
+          method: 'POST', body: JSON.stringify({ content: f.content, encoding: JSON_PATH.test(path) ? 'utf-8' : 'base64' }),
+        })
+        return { path, mode: '100644', type: 'blob', sha: blob.sha }
+      }))
+      const newTree = await ghJson<{ sha: string }>(t, `/repos/${GH_REPO}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: head.tree.sha, tree }) })
+      const commit = await ghJson<{ sha: string; html_url: string }>(t, `/repos/${GH_REPO}/git/commits`, {
+        method: 'POST', body: JSON.stringify({ message: `${msg}\n\nvia admin panel (${s.username}, GitHub token)`, tree: newTree.sha, parents: [ref.object.sha] }),
+      })
+      await ghJson(t, `/repos/${GH_REPO}/git/refs/heads/${GH_BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha }) })
+      return out({ ok: true, sha: commit.sha, url: commit.html_url })
+    }
+    if (route === '/dispatch' && method === 'POST') {
+      if (body.workflow !== 'data.yml' && body.workflow !== 'deploy.yml') return out({ error: 'Unknown workflow' }, 400)
+      const res = await gh(t, `/repos/${GH_REPO}/actions/workflows/${body.workflow}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: GH_BRANCH }) })
+      return res.ok ? out({ ok: true }) : out({ error: `GitHub ${res.status}` }, res.status === 401 ? 401 : 502)
+    }
+    if (route === '/runs' && method === 'GET') {
+      const int = (v: string | null, d: number, lo: number, hi: number) => { const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : d }
+      const page = int(url.searchParams.get('page'), 1, 1, 100)
+      const perPage = int(url.searchParams.get('per_page'), 6, 1, 50)
+      const wf = url.searchParams.get('workflow') ?? ''
+      const base = ['data.yml', 'deploy.yml'].includes(wf) ? `/actions/workflows/${wf}/runs` : '/actions/runs'
+      const d = await ghJson<{ total_count: number; workflow_runs: Record<string, unknown>[] }>(t, `/repos/${GH_REPO}${base}?per_page=${perPage}&page=${page}`)
+      const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '')
+      return out({
+        total: d.total_count, page, perPage,
+        runs: d.workflow_runs.map(r => ({
+          id: r.id, name: r.name, status: r.status, conclusion: r.conclusion, event: r.event,
+          createdAt: r.created_at, updatedAt: r.updated_at, startedAt: r.run_started_at, url: r.html_url,
+          workflow: str(r.path).split('/').pop() ?? '', title: str(r.display_title),
+          runNumber: r.run_number, attempt: r.run_attempt, sha: str(r.head_sha).slice(0, 7),
+          actor: str((r.actor as { login?: unknown } | null)?.login, 60),
+        })),
+      })
+    }
+    if (route === '/run-jobs' && method === 'GET') {
+      const id = url.searchParams.get('id') ?? ''
+      if (!/^\d{1,20}$/.test(id)) return out({ error: 'Invalid run id' }, 400)
+      const d = await ghJson<{ jobs: Record<string, unknown>[] }>(t, `/repos/${GH_REPO}/actions/runs/${id}/jobs?per_page=20`)
+      return out({
+        jobs: d.jobs.map(j => ({
+          name: j.name, status: j.status, conclusion: j.conclusion, startedAt: j.started_at, completedAt: j.completed_at, url: j.html_url,
+          steps: ((j.steps as Record<string, unknown>[] | undefined) ?? []).map(x => ({
+            name: x.name, status: x.status, conclusion: x.conclusion, number: x.number, startedAt: x.started_at, completedAt: x.completed_at,
+          })),
+        })),
+      })
+    }
+    if (route === '/analytics') return out({ error: 'หน้าสถิติต้องล็อกอินผ่าน Worker (ใช้ Cloudflare token ใน Worker)' }, 503)
+    return out({ error: 'Not found' }, 404)
+  } catch (e) {
+    const status = (e as { status?: number }).status
+    return out({ error: e instanceof Error ? e.message : 'GitHub error' }, status === 401 ? 401 : 502)
+  }
+}
+
 async function worker(path: string, init: RequestInit = {}): Promise<Response> {
   const s = getSession()
+  if (s?.kind === 'github') {
+    const res = await githubAdmin(s, path, init)
+    if (res.status === 401) {
+      logout()
+      if (typeof window !== 'undefined' && !location.pathname.startsWith('/admin/login')) location.href = '/admin/login'
+    }
+    return res
+  }
   const res = await fetch(`${WORKER_URL}${path}`, {
     ...init,
     headers: {

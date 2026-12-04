@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import AdminPageHeader from '@/components/AdminPageHeader'
-import { getSession } from '@/lib/adminApi'
+import { getSession, isGithubSession } from '@/lib/adminApi'
 import { WORKER_URL } from '@/lib/staticApi'
 
 interface Point { date: string; views: number; visits: number }
@@ -30,6 +30,10 @@ const DEVICE_TH: Record<string, string> = { desktop: 'คอมพิวเต�
 
 /** ดึงผ่าน Worker โดยตรงด้วย token ของแอดมิน */
 async function fetchStats(days: number): Promise<Response> {
+  // ล็อกอินด้วย GitHub token = ห้ามส่ง token นั้นไปที่ Worker · สถิติต้องใช้ Cloudflare token ที่อยู่ใน Worker เท่านั้น
+  if (isGithubSession()) {
+    return new Response(JSON.stringify({ error: 'หน้าสถิติใช้ได้เมื่อล็อกอินด้วยรหัสผ่าน (ผ่าน Worker) เท่านั้น' }), { status: 503, headers: { 'Content-Type': 'application/json' } })
+  }
   return fetch(`${WORKER_URL}/api/admin/analytics?days=${days}`, { headers: { Authorization: `Bearer ${getSession()?.token ?? ''}` } })
 }
 

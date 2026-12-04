@@ -1,0 +1,43 @@
+{
+  "_comment": "Hot lerico res/ files copied to GitHub Pages at deploy time (scripts/mirror-res.ts). Paths are under rangers.lerico.net/res/. {a,b} expands. hd/... must already exist in public/gameres/hd.",
+  "files": [
+    "special_area_effect/sp_bg_{1,2,3}.{sam,plist,png}",
+    "special_area_ui/specialstage_common_bg.png",
+
+    "advent_select/advent.{plist,png}",
+    "advent_select/ml_advent_{th,en}.{plist,png}",
+    "advent_select/fx81-adventstage0{1,2,3}-{b,f}.{sam,plist,png}",
+    "advent_entry/advent_entry.{plist,png}",
+
+    "special_area_ui/special_stage_area_ui.{plist,png}",
+    "special_area_ui/special_stage_area_ui.16.{plist,png}",
+    "mini_gacha/mini_gacha_icon.{plist,png}",
+    "event_stage_ticket_reward/event_stage_ticket_reward.{plist,png}",
+
+    "event_stage_img/event_stage_{main,level,battle,main_reward_popup}.{plist,png}",
+    "event_stage_main_info_img/event_stage_main_info_img.{plist,png}",
+    "event_stage_motion/getitem_{heal,shield,speedup,shelling}.{plist,png}",
+    "special_middle_tower/twm-ev0{1,2,3,4}-body.{sam,plist,png}",
+
+    "endless_main/endless_main.{plist,png}",
+    "endless_main/endless_main.16.{plist,png}",
+    "endless_popup/endless_popup.{plist,png}",
+    "endless_battle_ui/endless_battle_ui.{plist,png}",
+    "endless_battle_mission_icon/endless_battle_mission_icon.{plist,png}",
+    "endless_mission_result/endless_mission_result.{sam,plist,png}",
+    "endless_main_effect/endless_maintop_{time,siege,boss,normal}.{sam,plist,png}",
+
+    "area_hard_mode/area_hard_mode.{plist,png}",
+    "area2_common/area2_common.{plist,png}",
+    "area3_common/area3_common.{plist,png}",
+
+    "main_home_bg/main_home_bg.{plist,png}",
+    "h_menu_mainstage/h_menu_mainstage.{sam,plist,png}",
+    "h_menu_obj_01/h_menu_obj_01.{sam,plist,png}",
+    "h_menu_gacha/h_menu_gacha.{sam,plist,png}",
+    "home_anim_icon/{event,intro_myhome_icon_buff}.{sam,plist,png}",
+    "twr45/twr45-body.{sam,plist,png}",
+    "user_profile_img/profile_img_001.png",
+    "hd/common/balance/fx2{5-ruby,6-coin}.{sam,plist,png}"
+  ]
+}

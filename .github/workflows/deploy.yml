@@ -74,6 +74,11 @@ jobs:
       - name: Refresh lobby scene from Lerico
         run: python3 scripts/refresh-lobby-scene.py
 
+      # รูป/อนิเมชั่นเกมที่ทุกคนโหลด (พื้นหลังเว็บ · หน้าสเตจ · ล็อบบี้) → copy มาไว้บนเว็บเรา ไม่กินโควตาฟรีของ Worker
+      # รายชื่อ: scripts/res-mirror.json · lerico ล่ม = ข้ามไป (หน้าเว็บโหลดผ่าน Worker เหมือนเดิม) ไม่ทำให้ deploy ล้ม
+      - name: Mirror hot game files from Lerico
+        run: npx tsx scripts/mirror-res.ts
+
       - name: Build (static export)
         run: npx next build
         env:

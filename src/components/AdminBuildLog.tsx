@@ -151,6 +151,7 @@ const STEP_LABEL: Record<string, string> = {
   'Restore previous data (branch `data`)': 'โหลดข้อมูลเมื่อวาน',
   'Load game data (branch `data`)': 'โหลดข้อมูลเกม',
   'Emit content JSON': 'เนื้อหาจากแอดมิน',
+  'Mirror hot game files from Lerico': 'รูปเกมยอดนิยมขึ้นเว็บ',
   'Build (static export)': 'Build หน้าเว็บ',
   'Custom domain + no Jekyll': 'ตั้งโดเมน',
   'Run npm ci': 'ติดตั้งแพ็กเกจ',

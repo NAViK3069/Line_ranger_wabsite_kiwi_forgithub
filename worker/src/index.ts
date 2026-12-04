@@ -317,7 +317,9 @@ async function serveRes(key: string, ctx: ExecutionContext): Promise<Response> {
     return new Response('Upstream error', { status: 502, headers: { ...PROXY_HEADERS, 'Cache-Control': 'no-store' } })
   }
   if (!upstream.ok) {
-    return new Response('Not found', { status: upstream.status === 404 ? 404 : 502, headers: { ...PROXY_HEADERS, 'Cache-Control': 'no-store' } })
+    // ไฟล์ไม่มีจริง → ให้ browser จำไว้ 6 ชม. (เดิม no-store = ขอซ้ำทุกครั้งที่เปิดหน้า กินโควตาฟรีเปล่าๆ)
+    const notFound = upstream.status === 404
+    return new Response('Not found', { status: notFound ? 404 : 502, headers: { ...PROXY_HEADERS, 'Cache-Control': notFound ? 'public, max-age=21600' : 'no-store' } })
   }
   const res = resResponse(upstream.body, key, upstream.headers.get('Last-Modified'), Date.now())
   ctx.waitUntil(putRes(cache, cacheKey, res.clone()))

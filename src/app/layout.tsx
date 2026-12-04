@@ -102,7 +102,9 @@ export default function RootLayout({
     <html lang="th">
       <head>
         <meta httpEquiv="Content-Security-Policy" content={CSP} />
-        {/* รูปเกมของ lerico → โหลดผ่าน Worker (cache ที่ edge) — ต้องมาก่อน warmycat-images.js · ไม่ตั้ง NEXT_PUBLIC_WORKER_URL = ไม่ทำอะไร */}
+        {/* รูป/ไฟล์เกมของ lerico: ไฟล์ยอดนิยมที่ copy ไว้บนเว็บเรา (_list.js ← scripts/mirror-res.ts ตอน deploy · ไม่มีไฟล์ = ข้าม)
+            → <img> ธรรมดาโหลดจาก lerico ตรง → ที่เหลือผ่าน Worker — game-res.js ต้องมาก่อน warmycat-images.js */}
+        <Script src="/gameres/res/_list.js" strategy="beforeInteractive" />
         <Script src="/game-res.js" strategy="beforeInteractive" data-worker={WORKER_URL} />
         <Script src="/warmycat-images.js" strategy="beforeInteractive" data-worker={WORKER_URL} />
         <meta name="referrer" content="strict-origin-when-cross-origin" />

@@ -20,6 +20,8 @@ node_modules/
 # ข้อมูลเกมที่สร้างอัตโนมัติ — เก็บใน branch `data` โดย workflow Daily Data (ไม่ใช่ใน main)
 /.data/
 /public/data/
+# ไฟล์เกมยอดนิยมที่ copy จาก lerico ตอน deploy (scripts/mirror-res.ts) — สร้างใหม่ทุกรอบ ไม่เก็บใน git
+/public/gameres/res/
 
 # Worker
 worker/node_modules/

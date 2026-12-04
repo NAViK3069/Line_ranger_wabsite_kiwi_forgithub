@@ -35,6 +35,7 @@ export type AtlasKey = 'main' | 'main16' | 'mission' | 'ui' | 'popup' | 'minigac
   | 'specialui' | 'specialui16' | 'specialentry' | 'starlayer'
   | 'advent' | 'adventui' | 'advml_th' | 'advml_en'
   | 'evmain' | 'evlevel' | 'evinfo' | 'evreward' | 'evbattle' | 'evticket' | 'evit_heal' | 'evit_shield' | 'evit_speedup' | 'evit_shelling'
+  | 'laby' | 'laby16' | 'labyicon' | 'labyicon16' | 'labybattle'
 
 /** ไอเทมรางวัล (เก็บครั้งเดียวใน TowerIndex.items — key = "<rewardType>:<code>") */
 export interface TItem {

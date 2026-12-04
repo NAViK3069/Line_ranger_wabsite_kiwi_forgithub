@@ -71,6 +71,16 @@ const ATLAS: Record<AtlasKey, string> = {
   evit_speedup: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_motion/getitem_speedup`),
   evit_shelling: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_motion/getitem_shelling`),
   evticket: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_ticket_reward/event_stage_ticket_reward`),
+  // Labyrinth (res/labyrinth): ช่องแผนที่ labyrinth_area_block (ลูกบาศก์ 248×312 · หน้าบน 248×122) · ภาพประจำช่อง labyrinth_landmark_*
+  //   · ภาพหัวหน้าต่างเข้าช่อง labyrinth_landmark_*_img · ฉากอวกาศ labyrinth_map_space_bg · ไอคอนห้ามธาตุ labyrinth_icon_no_<ธาตุ>
+  laby: lericoProxy(`${LERICO_ORIGIN}/res/labyrinth/labyrinth`),
+  //   .16 = ตัวเลข / ปุ่มตามภาษา (ml_labyrinth_*_<ภาษา>) / ไอคอนหน้าหลัก
+  laby16: lericoProxy(`${LERICO_ORIGIN}/res/labyrinth/labyrinth.16`),
+  //   ไอคอนโบราณวัตถุ a_<bf|df>_<ชนิด>_icon + กรอบบัฟ/ดีบัฟ
+  labyicon: lericoProxy(`${LERICO_ORIGIN}/res/labyrinth_artifact_icon/labyrinth_artifact_icon`),
+  labyicon16: lericoProxy(`${LERICO_ORIGIN}/res/labyrinth_artifact_icon/labyrinth_artifact_icon.16`),
+  //   แถบ/ป้อมในฉากต่อสู้ (labyrinth_battle_tower_img · labyrinth_battle_focus_a/b)
+  labybattle: lericoProxy(`${LERICO_ORIGIN}/res/labyrinth_battle_ui/labyrinth_battle_ui`),
 }
 
 interface Loaded { img: HTMLImageElement; pieces: Map<string, Piece> }

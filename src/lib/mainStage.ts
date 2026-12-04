@@ -324,30 +324,33 @@ export function stageWaves(aiTable: string, lineTable: string, stageCode: string
       delay: num(a.delay) ?? 0,
       enemies: (lines.get(num(a.productionLine) ?? -1) ?? [])
         .sort((x, y) => (num(x.slotNo) ?? 0) - (num(y.slotNo) ?? 0))
-        .map((p): MSEnemy => {
-          const code = str(p.unitCode), u = c.units.get(code), r = rates.get(code)
-          const L = num(p.enemyLevel) ?? 1
-          const n = (k: string) => num(p[k]) ?? 0
-          const un = (k: string) => num(u?.[k]) ?? 0
-          const bt = str(p.buffFactorType)
-          return {
-            slot: n('slotNo'), unitCode: code, name: unitDisplayName(code, c),
-            type: str(u?.unitCategoryType), element: str(u?.unitElement), boss: false,
-            level: L, initDelay: n('initDelay'), minSec: n('minSec'), maxSec: n('maxSec'), maxCount: n('maxCount'),
-            unique: n('isUnique') === 1, range: un('attackRange'), splash: un('attackScope'),
-            hp: atLevel(u, r, 'initialHp', 'hpIncreaseAmount', 'hpIncreaseAmountMax', L),
-            attack: atLevel(u, r, 'initialAttack', 'attackIncreaseAmount', 'attackIncreaseAmountMax', L),
-            specialAttack: atLevel(u, r, 'specialAttack', 'specialAttackDelta', 'specialAttackDeltaMax', L),
-            defence: atLevel(u, r, 'defence', 'generalDefenceDelta', 'generalDefenceDeltaMax', L),
-            specialDefence: atLevel(u, r, 'specialDefence', 'specialDefenceDelta', 'specialDefenceDeltaMax', L),
-            critRate: un('criticalProbability'), critRatio: un('criticalRatio'), avoid: un('avoidProbability'),
-            skillAvoid: un('skillAvoidProbability'), skillResist: un('skillResistance'),
-            antiAvoid: un('antiAvoidProb'), antiSkillAvoid: un('antiSkillAvoidProb'),
-            buff: bt ? { type: bt, apply: str(p.buffFactorApplyType), value: n('buffFactor') } : null,
-          }
-        }),
+        .map(p => makeEnemy(p, c, rates)),
     }))
   return { stage: stageCode, waves }
+}
+
+/** ศัตรู 1 ช่องของสายการผลิต (unitCode + enemyLevel + เวลาเกิด) → ค่าพลังตามเลเวล */
+export function makeEnemy(p: Row, c = ctx(), rates = stats().rates): MSEnemy {
+  const code = str(p.unitCode), u = c.units.get(code), r = rates.get(code)
+  const L = num(p.enemyLevel) ?? 1
+  const n = (k: string) => num(p[k]) ?? 0
+  const un = (k: string) => num(u?.[k]) ?? 0
+  const bt = str(p.buffFactorType)
+  return {
+    slot: n('slotNo'), unitCode: code, name: unitDisplayName(code, c),
+    type: str(u?.unitCategoryType), element: str(u?.unitElement), boss: false,
+    level: L, initDelay: n('initDelay'), minSec: n('minSec'), maxSec: n('maxSec'), maxCount: n('maxCount'),
+    unique: n('isUnique') === 1, range: un('attackRange'), splash: un('attackScope'),
+    hp: atLevel(u, r, 'initialHp', 'hpIncreaseAmount', 'hpIncreaseAmountMax', L),
+    attack: atLevel(u, r, 'initialAttack', 'attackIncreaseAmount', 'attackIncreaseAmountMax', L),
+    specialAttack: atLevel(u, r, 'specialAttack', 'specialAttackDelta', 'specialAttackDeltaMax', L),
+    defence: atLevel(u, r, 'defence', 'generalDefenceDelta', 'generalDefenceDeltaMax', L),
+    specialDefence: atLevel(u, r, 'specialDefence', 'specialDefenceDelta', 'specialDefenceDeltaMax', L),
+    critRate: un('criticalProbability'), critRatio: un('criticalRatio'), avoid: un('avoidProbability'),
+    skillAvoid: un('skillAvoidProbability'), skillResist: un('skillResistance'),
+    antiAvoid: un('antiAvoidProb'), antiSkillAvoid: un('antiSkillAvoidProb'),
+    buff: bt ? { type: bt, apply: str(p.buffFactorApplyType), value: n('buffFactor') } : null,
+  }
 }
 
 /** รหัสด่านทั้งหมดที่มีศัตรู (สำหรับ emit ไฟล์รายด่าน) */

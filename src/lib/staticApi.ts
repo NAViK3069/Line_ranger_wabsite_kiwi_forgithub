@@ -66,6 +66,7 @@ export function dataFile(pathname: string, q: URLSearchParams): string | null {
     case 'special-stage': return b ? `special-stage/${enc(b)}.json` : 'special-stage.json'
     case 'advent-stage': return b ? `advent-stage/${enc(b)}.json` : 'advent-stage.json'
     case 'event-stage': return b ? `event-stage/${enc(b)}.json` : 'event-stage.json'
+    case 'labyrinth': return b ? `labyrinth/${enc(b)}.json` : 'labyrinth.json'
     case 'custom-assets': return 'custom-assets.json'
     case 'site-profile': return 'site-profile.json'
     case 'tierlist': return 'tierlist.json'

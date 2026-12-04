@@ -26,6 +26,7 @@ import { mainStageCodes } from '../src/lib/mainStage'
 import { specialStageCodes } from '../src/lib/specialStage'
 import { adventStageCodes } from '../src/lib/adventStage'
 import { eventSeasonNos, eventStageCodes } from '../src/lib/eventStage'
+import { labyrinthStageCodes } from '../src/lib/labyrinth'
 import { isHiddenRanger } from '../src/lib/hiddenRangers'
 
 const ROOT = process.cwd()
@@ -173,6 +174,12 @@ async function emitGameData() {
   let evKeys: string[] = []
   try { evKeys = [...eventStageCodes(), ...eventSeasonNos().map(n => `s${n}`)] } catch (e) { console.warn('  ! event-stage: ไม่มีตารางด่าน —', e instanceof Error ? e.message : e) }
   for (const key of evKeys) await emit(eventKey, `/api/event-stage/${key}`, { key })
+  // Labyrinth (เขาวงกต): แผนที่ + ด่าน + โบราณวัตถุ + โทษปรับ + รางวัล · ศัตรูรายด่าน (ข้อมูลเกม labyrinth_*) — ยังไม่มีตาราง = ข้าม
+  await emit(await route('labyrinth'), '/api/labyrinth')
+  const labyStage = await route('labyrinth/[stage]')
+  let labyCodes: string[] = []
+  try { labyCodes = labyrinthStageCodes() } catch (e) { console.warn('  ! labyrinth: ไม่มีตารางด่าน —', e instanceof Error ? e.message : e) }
+  for (const stage of labyCodes) await emit(labyStage, `/api/labyrinth/${stage}`, { stage })
   await emit(await route('lerico/ranger-names'), '/api/lerico/ranger-names')
   await emit(await route('lerico/equip-names'), '/api/lerico/equip-names')
   const tr = await route('translations/[lang]')

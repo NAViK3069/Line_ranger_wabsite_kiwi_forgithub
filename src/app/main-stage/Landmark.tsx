@@ -19,7 +19,11 @@ const url = (land: string, file: string) => lericoProxy(`${LERICO_ORIGIN}/res/ne
 export const landStill = (land: string) => `${LERICO_ORIGIN}/res/new_${land}/${land}-lm-body_ss.png`
 
 async function fetchAtlas(land: string): Promise<[ArrayBuffer, Blob] | null> {
-  for (const base of [`${land}-lm-body`, `${land}-lm-body.16`]) {
+  // ไฟล์ที่ copy ไว้บนเว็บเรา (_list.js) มาก่อน — ไม่งั้นพื้นที่ที่มีแค่ .16 จะยิงชื่อปกติไป 404 ผ่าน Worker ทุกครั้ง
+  const mirror = (globalThis as { __kiwiMirror?: Set<string> }).__kiwiMirror
+  const bases = [`${land}-lm-body`, `${land}-lm-body.16`]
+  if (mirror) bases.sort((a, b) => Number(mirror.has(`new_${land}/${b}.plist`)) - Number(mirror.has(`new_${land}/${a}.plist`)))
+  for (const base of bases) {
     const [p, i] = await Promise.all([fetch(url(land, `${base}.plist`)), fetch(url(land, `${base}.png`))])
     if (p.ok && i.ok) return [await p.arrayBuffer(), await i.blob()]
   }

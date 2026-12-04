@@ -282,7 +282,7 @@ export function specialStageIndex(): SpecialStageIndex {
  *   เรนเจอร์ = ทอง / ฟ้า (ปลดลิมิต) / ชมพู (ไฮเปอร์) ตาม unit.grade — ตรงกับภาพหน้าต่างเข้าด่านของเกม
  */
 /** ประเภทรางวัลที่ไม่แสดงดาว (สกุลเงิน / ตั๋ว) */
-const NO_STARS = new Set(['COIN', 'RUBY', 'P_GACHA', 'HEART', 'FRIENDSHIP', 'MILEAGE'])
+const NO_STARS = new Set(['COIN', 'RUBY', 'P_GACHA', 'HEART', 'FRIENDSHIP', 'MILEAGE', 'GEM', 'PROFILE_IMAGE', 'L_SOUL'])
 
 export function itemStars(items: Record<string, TItem>): void {
   const itemRow = new Map(gameTable('game_item').map(r => [str(r.itemCode), r]))

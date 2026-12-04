@@ -13,7 +13,7 @@ GitHub Actions
   └─ Deploy (push main / หลัง Daily Data)  next build (static export) → GitHub Pages
 
 Cloudflare Worker (ฟรี)  worker/  →  https://api.ranger-kiwi.com
-  ├─ /lerico/*   proxy ไป rangers.lerico.net (ต้นทางไม่มี CORS) — ตัวเล่นอนิเมชัน, /res, Lobby, export รูป
+  ├─ /lerico/*   proxy ไป rangers.lerico.net (ต้นทางไม่มี CORS) — ทางสุดท้าย: ไฟล์ยอดนิยม copy ไว้ที่ /gameres ตอน deploy แล้ว
   └─ /api/admin/*  ล็อกอินแอดมิน, commit content/*.json ขึ้น GitHub (→ Deploy รันเอง), ดู build log, สถิติคนเข้า
 ```
 
@@ -28,6 +28,8 @@ Cloudflare Worker (ฟรี)  worker/  →  https://api.ranger-kiwi.com
 | `worker/` | Cloudflare Worker |
 | `src/anme/` | Video Studio (`/custom-video`) — โคลนจากโปรเจค Line_ranger_ANME · CSS แก้ที่ `styles.src.css` แล้วรัน `node scripts/scope-anme-css.cjs` |
 
+**กฎและเหตุผลของสถาปัตยกรรม (โควตา Worker, ชั้นของโค้ด, ความปลอดภัย):** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — อ่านก่อนเพิ่มหน้าใหม่
+
 ## ที่มาของข้อมูล
 
 | ข้อมูล | มาจาก |
@@ -35,7 +37,7 @@ Cloudflare Worker (ฟรี)  worker/  →  https://api.ranger-kiwi.com
 | เรนเจอร์ / สกิล / ความสามารถ / ทาเลนต์ / ตื่นพลัง / เกียร์ / Spec+ / ข้อความทุกภาษา | ข้อมูลเกมที่เราถอดเองจากไฟล์ล่าสุดของเกม (branch `gamedata` → `src/lib/gameData.ts`) |
 | อันดับ PvP + เกียร์ที่ผู้เล่นใช้ (หน้า /meta) | API ของ rangers.lerico.net (`scripts/refresh-pvp.ts`) |
 | อัตราใช้ตื่นพลัง / ทาเลนต์ใน PvP | pvp-data.warmycat.com (`src/lib/pvpUsage.ts`) |
-| รูป / เสียง / ไฟล์อนิเมชัน (.sam) / หน้า /res | rangers.lerico.net/res ผ่าน Worker |
+| รูป / เสียง / ไฟล์อนิเมชัน (.sam) / หน้า /res | rangers.lerico.net/res — mirror บนเว็บเรา (`scripts/res-mirror.json`) → lerico ตรง → Worker |
 
 ## รันในเครื่อง
 

@@ -381,12 +381,12 @@ export function GearSlots({ t, equip, filled }: {
             )}
             {pre && !eq && (
               /* eslint-disable-next-line @next/next/no-img-element */
-              <img src={pre.icon} alt="" crossOrigin="anonymous" className="absolute w-[76px] h-[76px] object-contain"
+              <img src={pre.icon} alt="" className="absolute w-[76px] h-[76px] object-contain"
                 style={{ left: cx - 38, top: SLOT_Y + 6 - 38 }} />
             )}
             {eq && (
               /* eslint-disable-next-line @next/next/no-img-element */
-              <img src={eq.icon} alt="" crossOrigin="anonymous" className="absolute w-[76px] h-[76px] object-contain"
+              <img src={eq.icon} alt="" className="absolute w-[76px] h-[76px] object-contain"
                 style={{ left: cx - 38, top: SLOT_Y + 6 - 38, transform: `scale(${pop})` }} />
             )}
             {/* ป้ายทองแดงทับขอบบนของกรอบ + ไอคอนชนิดช่อง */}
@@ -429,7 +429,7 @@ export function RangerCard({ r, name, rows, s, x, y, tag, tagColor, slots, T }: 
     <FitCard className="w-[560px] p-5" style={{ left: x, top: y, ...popStyle(s, 34) }}>
       <div className="flex items-center gap-4 mb-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={lericoProxy(r.imageUrl)} alt="" crossOrigin="anonymous" className="w-[88px] h-[88px] shrink-0 rounded-2xl bg-white/5 object-contain" />
+        <img src={lericoProxy(r.imageUrl)} alt="" className="w-[88px] h-[88px] shrink-0 rounded-2xl bg-white/5 object-contain" />
         <div className="min-w-0 flex-1">
           <Fit1><span className={`text-[18px] font-black px-3 py-0.5 rounded-lg ${tagColor}`}>{tag}</span></Fit1>
           <Fit1 className="mt-1"><span className="text-[32px] font-black text-white leading-tight">{name}</span></Fit1>
@@ -521,7 +521,7 @@ export function GearCard({ t, T, gear, icon, name, effName, switchable: switchab
     <FitCard className="left-[120px] top-[34px] w-[720px] p-6" style={popStyle(s, 40)}>
       <div className="flex items-center gap-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={icon} alt="" crossOrigin="anonymous" className="w-[110px] h-[110px] shrink-0 object-contain drop-shadow-[0_8px_20px_rgba(56,189,248,0.45)]" />
+        <img src={icon} alt="" className="w-[110px] h-[110px] shrink-0 object-contain drop-shadow-[0_8px_20px_rgba(56,189,248,0.45)]" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -676,7 +676,7 @@ export function SkillFormulaCard({ t, T, skill, skillName, mul, atkLabel, atk, r
     <FitCard className="left-1/2 top-[34px] w-[860px] -ml-[430px] p-7" style={popStyle(s, 36)}>
       <div className="flex items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {skill.iconUrl && <img src={lericoProxy(skill.iconUrl)} alt="" crossOrigin="anonymous" className="w-[76px] h-[76px] shrink-0 rounded-2xl" />}
+        {skill.iconUrl && <img src={lericoProxy(skill.iconUrl)} alt="" className="w-[76px] h-[76px] shrink-0 rounded-2xl" />}
         <div className="min-w-0 flex-1">
           <div className="text-[22px] font-black text-fuchsia-300">{T('สกิลโจมตี', 'Attack skill')}</div>
           <Fit1><span className="text-[40px] font-black text-white leading-tight">{skillName}</span></Fit1>
@@ -743,7 +743,7 @@ export function EquipCard({ t, T, gearIcon, gearName, bonusPct, kind = 'weapon',
     <FitCard className="w-[560px] p-6" style={{ left: EQ_CARD.x, top: EQ_CARD.y, ...popStyle(s) }}>
         <div className="flex items-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={gearIcon} alt="" crossOrigin="anonymous" className="w-16 h-16 object-contain" />
+          <img src={gearIcon} alt="" className="w-16 h-16 object-contain" />
           {/* ชื่อบรรทัดเดียวเสมอ (ยาวไป = ย่อตัวหนังสือ) */}
           <div className="min-w-0 flex-1">
             <div className="text-[20px] text-gray-400 font-bold">{t >= at ? T('ใส่เกียร์แล้ว', 'Equipped') : T('กำลังใส่เกียร์', 'Equipping')}</div>

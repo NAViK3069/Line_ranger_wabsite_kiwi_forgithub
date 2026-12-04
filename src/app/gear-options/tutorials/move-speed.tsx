@@ -309,7 +309,7 @@ function EquipSetCard({ t, T, names, perGear, add, slots, speed, speedGear }: {
         {names.map((n, i) => (
           <div key={n} className="flex items-center gap-3" style={step(t, TL.equip[0] + 0.15 + i * 0.12)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={gearIconUrl(GEARS[i].code)} alt="" crossOrigin="anonymous" className="w-12 h-12 shrink-0 object-contain" />
+            <img src={gearIconUrl(GEARS[i].code)} alt="" className="w-12 h-12 shrink-0 object-contain" />
             <Fit1 className="flex-1"><span className="text-[24px] font-bold text-white">{n}</span></Fit1>
             <span className="shrink-0 text-[24px] font-black text-amber-300 tabular-nums">+{Math.round(perGear[i])}</span>
           </div>

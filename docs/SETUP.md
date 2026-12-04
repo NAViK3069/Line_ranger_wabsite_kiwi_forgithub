@@ -71,8 +71,15 @@ npx wrangler secret put CF_API_TOKEN      # (หน้าสถิติแอ�
 
 ### 3.4 กันเดารหัสผ่าน
 - Worker จำกัดล็อกอินไว้แล้ว 5 ครั้ง / 60 วินาที / IP (`[[ratelimits]]` ใน wrangler.toml)
-- (เสริม) Cloudflare → โดเมน → **Security → WAF → Rate limiting rules**:
-  URI Path contains `/api/admin/login` → 10 requests / 1 minute → Block
+- ชั้นนอกเพิ่มเติม ดู 3.5 (กฎเดียวครอบทั้ง Worker)
+
+### 3.5 กันคนยิง Worker ให้โควตาหมด (ทำครั้งเดียวใน dashboard)
+แพลนฟรีของ Worker นับทุกครั้ง (100,000/วัน) — ใครก็ยิงรัวให้หมดได้ คำขอที่ WAF บล็อก **ไม่นับ** เป็นครั้งของ Worker
+แพลนฟรีของ Cloudflare ให้ Rate limiting rule ได้ 1 กฎ → ใช้กฎนี้:
+- Cloudflare → ranger-kiwi.com → **Security → WAF → Rate limiting rules → Create rule**
+- If incoming requests match: `Hostname` equals `api.ranger-kiwi.com`
+- Characteristics: IP · Period **10 seconds** · Requests **100** → Action **Block** · Duration 10 seconds
+(หน้าเว็บสาธารณะไม่ยิง Worker แล้ว — คนปกติไม่ถึง 100 ครั้ง/10 วิ แม้เปิด /res หรือ Video Studio)
 
 ## 4. ของเก่า
 

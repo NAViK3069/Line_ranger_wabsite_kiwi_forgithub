@@ -2,7 +2,7 @@
 // Line Ranger Kiwi — Cloudflare Worker
 //
 // หน้าที่ (ทุกอย่างที่ static site บน GitHub Pages ทำเองไม่ได้):
-//   1. GET  /lerico/<path>        proxy ไป rangers.lerico.net (ต้นทางไม่มี CORS) + cache ที่ edge
+//   1. GET  /lerico/<path>        proxy ไป rangers.lerico.net (ต้นทางไม่มี CORS) + cache ที่ edge — /res/ + API ใน LERICO_API
 //   1b. GET /lerico/res/<ไฟล์>     ไฟล์เกม: edge cache + ตรวจของใหม่กับ lerico วันละครั้ง (ดูหัวข้อ 1b)
 //   2. POST /api/admin/login          ล็อกอินแอดมิน → token (HMAC, หมดอายุ 12 ชม.)
 //   3. GET  /api/admin/me             เช็คว่า token ยังใช้ได้
@@ -178,9 +178,15 @@ async function ghJson<T>(env: Env, path: string, init: RequestInit = {}): Promis
 /** query ที่เว็บใช้จริงกับ lerico (?keys= ของ translate, ?v= ของไฟล์ locale) — ตัวอื่นตัดทิ้ง กันยิง query สุ่มทะลุ cache */
 const LERICO_QUERY_KEYS = new Set(['keys', 'v'])
 
-/** พาธที่ส่งต่อไป lerico ได้ — เฉพาะ /res/ กับ /api/ และห้ามมีอะไรที่พาออกนอกโฟลเดอร์นั้น */
+/**
+ * API ของ lerico ที่เว็บยังเรียกผ่าน Worker — ที่เหลือ build ดึงเองตอน Daily Data (scripts/, src/lib/pvpScraper.ts)
+ * ตอนนี้เหลือแค่อันดับลีก PvP สด (หน้าแอดมิน top40-legend) · เพิ่ม API ใหม่ = เพิ่มที่นี่ (ไม่เปิดทั้ง /api/ กันเป็น open proxy)
+ */
+const LERICO_API = /^\/api\/v2\/pvp\/league\/rank\/[A-Z_]{1,20}$/
+
+/** พาธที่ส่งต่อไป lerico ได้ — ไฟล์ใต้ /res/ หรือ API ใน LERICO_API และห้ามมีอะไรที่พาออกนอกโฟลเดอร์นั้น */
 function safeLericoPath(path: string): string | null {
-  if (path.length > 512 || (!path.startsWith('/res/') && !path.startsWith('/api/'))) return null
+  if (path.length > 512 || (!path.startsWith('/res/') && !LERICO_API.test(path))) return null
   // %2F / %5C = ทับที่ซ่อนไว้ (ต้นทางอาจถอดเป็น / แล้วหลุดโฟลเดอร์) · ตัวควบคุม/NUL ไม่มีในชื่อไฟล์จริง
   if (/%2f|%5c|%00/i.test(path)) return null
   let decoded: string
@@ -198,7 +204,7 @@ const PROXY_HEADERS = {
 }
 
 async function lericoProxy(req: Request, url: URL, ctx: ExecutionContext): Promise<Response> {
-  // อนุญาตเฉพาะไฟล์เกม (/res/) และ API ข้อมูล (/api/) ของ rangers.lerico.net — กันใช้ Worker เป็น open proxy
+  // อนุญาตเฉพาะไฟล์เกม (/res/) และ API ที่อยู่ใน LERICO_API ของ rangers.lerico.net — กันใช้ Worker เป็น open proxy
   const path = safeLericoPath(url.pathname.slice('/lerico'.length))
   if (!path) return new Response('Not allowed', { status: 403, headers: PROXY_HEADERS })
   const isFile = path.startsWith('/res/')

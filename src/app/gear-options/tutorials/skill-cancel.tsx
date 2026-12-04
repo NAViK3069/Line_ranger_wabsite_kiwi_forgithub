@@ -155,7 +155,7 @@ function EquipCard({ t, T, gearName, optName, totalTxt }: { t: number; T: Tr; ge
       <div className="text-[20px] font-bold text-gray-400">{t >= at ? T('ใส่เกียร์แล้ว', 'Equipped') : T('กำลังใส่เกียร์', 'Equipping')}</div>
       <div className="mt-2 flex items-center gap-3" style={step(t, TL.equip[0] + 0.15)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={gearIconUrl(GEAR.code)} alt="" crossOrigin="anonymous" className="w-14 h-14 shrink-0 object-contain" />
+        <img src={gearIconUrl(GEAR.code)} alt="" className="w-14 h-14 shrink-0 object-contain" />
         <Fit1 className="flex-1"><span className="text-[24px] font-bold text-white">{gearName} +{GEAR_LEVEL}</span></Fit1>
       </div>
       <div className="mt-3 pt-3 border-t-2 border-white/10 flex items-baseline justify-between gap-3">
@@ -180,7 +180,7 @@ function SureEquipCard({ t, T, gearName, optName, sure, shooterName }: { t: numb
       <div className="text-[20px] font-bold text-rose-300">{T(`ผู้ยิง ${shooterName} ใส่เกียร์สู้กลับ`, `The shooter ${shooterName} gears up`)}</div>
       <div className="mt-2 flex items-center gap-3" style={step(t, TL.equip2[0] + 0.15)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={gearIconUrl(SURE_GEAR.code)} alt="" crossOrigin="anonymous" className="w-14 h-14 shrink-0 object-contain" />
+        <img src={gearIconUrl(SURE_GEAR.code)} alt="" className="w-14 h-14 shrink-0 object-contain" />
         <Fit1 className="flex-1"><span className="text-[24px] font-bold text-white">{gearName} +{GEAR_LEVEL}</span></Fit1>
       </div>
       <div className="mt-3 pt-3 border-t-2 border-white/10 flex items-baseline justify-between gap-3">

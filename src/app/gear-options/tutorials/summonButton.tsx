@@ -76,7 +76,7 @@ export function SummonButton({ unit, cost, cool, noMineral = false, gear, x, y, 
         {/* รูปหน้า: จุด faceCenter ไว้กลางปุ่ม · ตัดด้วยกรอบหน้ากาก 100×104 */}
         <div className="absolute overflow-hidden" style={{ left: 12, top: 14, width: 100, height: 104, borderRadius: 10 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={lericoProxy(unit.imageUrl)} alt="" crossOrigin="anonymous" className="absolute max-w-none"
+          <img src={lericoProxy(unit.imageUrl)} alt="" className="absolute max-w-none"
             style={{ left: W / 2 - 12, top: H / 2 - 14, transformOrigin: `${fx * 100}% ${(1 - fy) * 100}%`,
               transform: `translate(${-fx * 100}%, ${-(1 - fy) * 100}%) scale(${s})` }} />
         </div>

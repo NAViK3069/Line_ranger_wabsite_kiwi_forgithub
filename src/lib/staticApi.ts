@@ -226,7 +226,8 @@ export async function fetchSamList(id: string): Promise<Response> {
   const dirUrl = `${LERICO_ORIGIN}/res/${unit}/`
   let originStatus = 502
   try {
-    const res = await fetch(lericoProxy(dirUrl))
+    const { mirrorDirIndexUrl } = await import('./resMirror')
+    const res = await fetch(mirrorDirIndexUrl(unit) ?? lericoProxy(dirUrl))
     originStatus = res.status
     if (res.ok) {
       const { parseSamLinks } = await import('./resIndex')
@@ -276,7 +277,9 @@ async function loadResDirAll(rawPath: string, advanced: boolean): Promise<import
   if (isLocalRes(path)) return loadLocalResDir(path)
   const list = async (p: string) => {
     const version = Math.floor(Date.now() / 300_000)
-    const res = await fetch(lericoProxy(`${LERICO_ORIGIN}/res/${p ? `${p}/` : ''}?v=dir-${version}`))
+    // โฟลเดอร์ที่ copy ไว้ทั้งโฟลเดอร์ตอน deploy → รายชื่อจากเว็บเรา (ไม่กินโควตา Worker)
+    const { mirrorDirIndexUrl } = await import('./resMirror')
+    const res = await fetch(mirrorDirIndexUrl(p) ?? lericoProxy(`${LERICO_ORIGIN}/res/${p ? `${p}/` : ''}?v=dir-${version}`))
     if (!res.ok) throw new Error(`Origin ${res.status}`)
     return parseResIndex(await res.text(), advanced)
   }

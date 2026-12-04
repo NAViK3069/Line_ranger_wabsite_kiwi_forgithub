@@ -18,13 +18,15 @@ export type StorageMode = 'disk' | 'browser'
 //   ข้อมูลจุดเงา/กระสุน → /anme/gamedata-index.json
 // ไฟล์อัปโหลดกับโปรเจคเก็บใน IndexedDB ของเบราว์เซอร์ (โหมด browser) เหมือน ANME บน Netlify
 import { fetchRangerAsset, fetchSamList, LERICO_ORIGIN, WORKER_URL } from '@/lib/staticApi'
+import { mirrorDirIndexUrl, mirrorFileUrl } from '@/lib/resMirror'
 
 export const api = (path: string) => path
 
 /** แปลง path ภายในแอพเป็น URL จริง: /api/res/… → Worker · /maps/… → /anme/maps/… */
 export function appUrl(url: string): string {
   if (url.startsWith('/api/res/hd/')) return `/gameres/${url.slice('/api/res/'.length)}`   // ไฟล์ APK ล่าสุดที่เว็บเก็บเอง
-  if (url.startsWith('/api/res/')) return `${WORKER_URL}/lerico/res/${url.slice('/api/res/'.length)}`
+  // ไฟล์ที่ copy ไว้บนเว็บเรา (รวมเสียง _raw/sounds ของฉากตัวอย่าง) → ไม่ผ่าน Worker
+  if (url.startsWith('/api/res/')) return mirrorFileUrl(url.slice('/api/res/'.length)) ?? `${WORKER_URL}/lerico/res/${url.slice('/api/res/'.length)}`
   if (url.startsWith('/maps/')) return '/anme' + url
   return url
 }
@@ -41,9 +43,9 @@ function gamedataIndex(): Promise<Record<string, unknown>> {
   return gamedataPromise
 }
 
-/** ชื่อไฟล์ทั้งหมดในโฟลเดอร์ของ lerico (อ่าน directory index ผ่าน Worker) */
+/** ชื่อไฟล์ทั้งหมดในโฟลเดอร์ของ lerico (โฟลเดอร์ที่ copy ไว้บนเว็บเรา → _index.txt · ที่เหลืออ่าน directory index ผ่าน Worker) */
 async function listDir(dir: string): Promise<string[]> {
-  const r = await fetch(`${WORKER_URL}/lerico/res/${encodeURIComponent(dir)}/`)
+  const r = await fetch(mirrorDirIndexUrl(dir) ?? `${WORKER_URL}/lerico/res/${encodeURIComponent(dir)}/`)
   if (!r.ok) throw Object.assign(new Error(`ไม่พบ "${dir}" บน lerico (${r.status})`), { status: 404 })
   const html = await r.text()
   return [...html.matchAll(/href="([^"]+)"/gi)].map(m => decodeURIComponent(m[1]))

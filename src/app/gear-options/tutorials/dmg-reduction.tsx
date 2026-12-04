@@ -139,7 +139,7 @@ export default function DmgReductionTutorial({ autoPlay }: { autoPlay: boolean }
               {GEARS.map((g, i) => (
                 <div key={g.code} className="flex items-center gap-3" style={step(t, at - 0.75 + i * 0.12)}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={gearIconUrl(g.code)} alt="" crossOrigin="anonymous" className="w-12 h-12 shrink-0 object-contain" />
+                  <img src={gearIconUrl(g.code)} alt="" className="w-12 h-12 shrink-0 object-contain" />
                   <Fit1 className="flex-1"><span className="text-[23px] font-bold text-white">{gearName(i)}</span></Fit1>
                   <span className="shrink-0 text-[24px] font-black text-amber-300 tabular-nums">−{pctAuto(d.parts[i].reduce((s, v) => s + v, 0))}</span>
                 </div>

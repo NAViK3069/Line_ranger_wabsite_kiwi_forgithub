@@ -185,7 +185,7 @@ function EquipCard({ t, T, gear, gearName, optName, totalTxt }: { t: number; T: 
       <div className="text-[20px] font-bold text-gray-400">{t >= at ? T('ใส่เกียร์แล้ว', 'Equipped') : T('กำลังใส่เกียร์', 'Equipping')}</div>
       <div className="mt-2 flex items-center gap-3" style={step(t, TL.equip[0] + 0.15)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={gearIconUrl(gear.code)} alt="" crossOrigin="anonymous" className="w-14 h-14 shrink-0 object-contain" />
+        <img src={gearIconUrl(gear.code)} alt="" className="w-14 h-14 shrink-0 object-contain" />
         <Fit1 className="flex-1"><span className="text-[24px] font-bold text-white">{gearName} +{GEAR_LEVEL}</span></Fit1>
       </div>
       <div className="mt-3 pt-3 border-t-2 border-white/10 flex items-baseline justify-between gap-3">

@@ -157,12 +157,13 @@ const typeSrc = (t?: string) => (t && TYPE_SRC[t.toUpperCase()]) || null
 /** ขนาดวงกลมธาตุ / ไอคอนชนิด เทียบกับการ์ด (ต้องตรงกับ .tl-el / .tl-type ใน tierlist.css) */
 const EL_BADGE = 0.31, TYPE_BADGE = 0.27
 
-type FrameKind = 'gold' | 'hyper' | 'ultra' | 'brown'
-/** 4 ดาวลงมา = น้ำตาล · ไฮเปอร์ = ชมพู · อัลตร้า = ฟ้าเขียว · ร่างธรรมดา/9 ดาว = ทอง */
+type FrameKind = 'gold' | 'purple' | 'hyper' | 'ultra' | 'brown'
+/** 4 ดาวลงมา = น้ำตาล · ไฮเปอร์ = ชมพู · อัลตร้า = ฟ้าเขียว · ร่างธรรมดา 8 ดาว = ม่วงเข้ม · ร่างธรรมดาอื่น/9 ดาว = ทอง */
 function frameOf(info?: RangerInfo): FrameKind {
   if (info?.grade && info.grade <= 4) return 'brown'
   if (info?.evolution === 'hyper') return 'hyper'
   if (info?.evolution === 'ultra') return 'ultra'
+  if (info?.grade === 8) return 'purple'
   return 'gold'
 }
 /**
@@ -171,6 +172,7 @@ function frameOf(info?: RangerInfo): FrameKind {
  */
 const THEMES: Record<FrameKind, { frame: string[]; dark: [string, string] }> = {
   gold: { frame: ['#ffe36e', '#ffb300', '#f39800', '#ffd84d', '#e48a00'], dark: ['#3b3b3e', '#141416'] },
+  purple: { frame: ['#c99bff', '#7a2fd6', '#4b148f', '#a467f0', '#3a0c73'], dark: ['#33204f', '#120a1f'] },
   ultra: { frame: ['#b0fff9', '#1fe6e2', '#08bfcc', '#74f3ee', '#07a2b2'], dark: ['#2c2f72', '#0c0d2c'] },
   hyper: { frame: ['#ffb8ef', '#ff30ca', '#de12a0', '#ff7fe0', '#bd0c87'], dark: ['#521046', '#1a0517'] },
   brown: { frame: ['#8b5529', '#8b5529'], dark: ['#5f3a1b', '#2f1b0b'] },

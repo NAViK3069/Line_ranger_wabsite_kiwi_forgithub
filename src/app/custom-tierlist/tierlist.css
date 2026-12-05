@@ -96,7 +96,7 @@
 .tl-add-row:hover { color: #fff; background: #1b1d23; }
 
 /* รูปเรนเจอร์ */
-/* การ์ด = กรอบ (พื้นหลังของปุ่ม: ทอง / ชมพูม่วง / ฟ้า / ไม้) → .tl-card (พื้นหลังธาตุ + รูป) · .tl-el มุมซ้ายล่าง · .tl-stars บนขอบบน */
+/* การ์ด = กรอบ (พื้นหลังของปุ่ม: ทอง / ม่วงเข้ม 8 ดาว / ชมพูม่วง / ฟ้า / ไม้) → .tl-card (พื้นหลังธาตุ + รูป) · .tl-el มุมซ้ายล่าง · .tl-stars บนขอบบน */
 .tl-item {
   --f: calc(var(--tl-cell) * 0.07);
   position: relative; flex: none; width: var(--tl-cell); height: var(--tl-cell); padding: var(--f); border: none;

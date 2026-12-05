@@ -244,7 +244,7 @@ export default function ExpCalculatorPage() {
                       disabled={curTotal >= maxLevel} aria-label={T('EXP ที่มีในเลเวลนี้', 'EXP into this level')}
                       onChange={e => { const d = e.target.value.replace(/\D/g, '').slice(0, 15); setExpText(d) }}
                       onBlur={() => setExpText(String(calc.startExp))}
-                      className="flex-1 sm:flex-none sm:w-40 min-w-0 h-10 rounded-xl bg-black/40 px-3 text-right text-[15px] font-bold tabular-nums text-white ring-1 ring-white/10 outline-none focus:ring-amber-300/50 disabled:opacity-30" />
+                      className="flex-1 sm:flex-none sm:w-40 min-w-0 h-10 rounded-xl bg-black/40 px-3 text-right text-[15px] font-bold tabular-nums text-white ring-1 ring-white/10 outline-none disabled:opacity-30" />
                     {curTotal < maxLevel
                       ? <span className="shrink-0 text-[12px] tabular-nums text-gray-500 whitespace-nowrap">/ {fmt(calc.need0)}</span>
                       : <span className="shrink-0 text-[12px] text-amber-200">MAX</span>}
@@ -356,7 +356,7 @@ function Stepper({ value, onChange, onBlur, min, max, label, T, wide, step10 }: 
   const btn = 'shrink-0 w-9 h-10 flex items-center justify-center rounded-lg text-gray-200 hover:bg-white/10 active:scale-95 disabled:opacity-30'
   const btn10 = 'shrink-0 w-8 sm:w-9 h-10 flex items-center justify-center rounded-lg text-[12px] font-bold tabular-nums text-amber-200/90 hover:bg-white/10 active:scale-95 disabled:opacity-30'
   return (
-    <div className="inline-flex items-center rounded-xl bg-black/40 ring-1 ring-white/10 focus-within:ring-amber-300/50">
+    <div className="inline-flex items-center rounded-xl bg-black/40 ring-1 ring-white/10">
       {step10 && (
         <button type="button" onClick={() => onChange(String(Math.max(min, n - 10)))} disabled={n <= min} aria-label={T('ลด 10', 'Decrease by 10')} className={`${btn10} border-r border-white/10 rounded-r-none`}>−10</button>
       )}

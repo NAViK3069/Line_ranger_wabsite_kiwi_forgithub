@@ -81,6 +81,15 @@ const ATLAS: Record<AtlasKey, string> = {
   labyicon16: lericoProxy(`${LERICO_ORIGIN}/res/labyrinth_artifact_icon/labyrinth_artifact_icon.16`),
   //   แถบ/ป้อมในฉากต่อสู้ (labyrinth_battle_tower_img · labyrinth_battle_focus_a/b)
   labybattle: lericoProxy(`${LERICO_ORIGIN}/res/labyrinth_battle_ui/labyrinth_battle_ui`),
+  // Space Train (res/space_train_ui): หน้าหลัก (ชานชาลา spacetrain_result_bg · รถไฟ spacetrain_main_list_train · ปุ่มระดับ spacetrain_popup_level_<ระดับ>)
+  //   · ไอคอนกล่องดาว spacetrain_reward_icon_<normal|rare> · เหรียญอันดับ spacetrain_top10_rank0N · ตัวหนังสือตามภาษา ml_space_train_ui_<ภาษา>
+  stui: lericoProxy(`${LERICO_ORIGIN}/res/space_train_ui/space_train_ui`),
+  stml_th: lericoProxy(`${LERICO_ORIGIN}/res/space_train_ui/ml_space_train_ui_th`),
+  stml_en: lericoProxy(`${LERICO_ORIGIN}/res/space_train_ui/ml_space_train_ui_en`),
+  //   ฉากต่อสู้ (res/space_train_battle): ห้องโดยสาร · แผ่นพื้นธาตุ spacetrain_battle_element_floor_<ธาตุ> · START/FINISH
+  stbattle: lericoProxy(`${LERICO_ORIGIN}/res/space_train_battle/space_train_battle`),
+  //   กรวยกีดขวาง (res/space_train_motion/spacetrain_battle_pylon): เล็ก 57x70 · กลาง 68x83 · ใหญ่ 76x122
+  stpylon: lericoProxy(`${LERICO_ORIGIN}/res/space_train_motion/spacetrain_battle_pylon`),
 }
 
 interface Loaded { img: HTMLImageElement; pieces: Map<string, Piece> }

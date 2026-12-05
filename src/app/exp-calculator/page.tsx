@@ -88,6 +88,8 @@ export default function ExpCalculatorPage() {
   const [doubleDay, setDoubleDay] = useState(false)
   const [entries, setEntries] = useState<Entry[]>([])
   const [picking, setPicking] = useState(false)
+  /** ปุ่มเป้า: id ของด่านที่เปิดหน้าต่างเลเวลเป้าหมายอยู่ */
+  const [targetFor, setTargetFor] = useState<number | null>(null)
   const [restored, setRestored] = useState(false)
 
   useEffect(() => {
@@ -129,7 +131,7 @@ export default function ExpCalculatorPage() {
     const startExp = curTotal < maxLevel ? clamp(Math.floor(Number(expText) || 0), 0, Math.max(0, need0 - 1)) : 0
     const rows = entries.map(e => {
       const f = findStage(data, e.cat, e.stage)
-      const times = toInt(e.times, 0, 1_000_000)
+      const times = toInt(e.times, 0, 9_999_999)
       const perRun = f ? playerExp(f.stage.e, doubleDay, boostCan, treasure ? 9 : 0) : 0
       return { e, f, times, perRun, exp: perRun * times, feathers: (f?.stage.h ?? 0) * times }
     })
@@ -142,7 +144,7 @@ export default function ExpCalculatorPage() {
   const nextId = () => entries.reduce((m, e) => Math.max(m, e.id), 0) + 1
   const addStage = (cat: ExpCat, stage: string) => { setEntries(es => [...es, { id: nextId(), cat, stage, times: '1' }]); setPicking(false) }
   const setTimes = (id: number, times: string) => setEntries(es => es.map(e => (e.id === id ? { ...e, times } : e)))
-  const remove = (id: number) => setEntries(es => es.filter(e => e.id !== id))
+  const remove = (id: number) => { setEntries(es => es.filter(e => e.id !== id)); setTargetFor(t => (t === id ? null : t)) }
 
   const after = calc ? splitLevel(calc.after.level) : null
   const gauge = calc && calc.need0 > 0 ? (calc.startExp / calc.need0) * 100 : 0
@@ -287,7 +289,8 @@ export default function ExpCalculatorPage() {
               </h2>
               {calc.rows.map(({ e, f, perRun, exp, feathers }) => f && (
                 <StageCard key={e.id} cat={e.cat} f={f} perRun={perRun} exp={exp} feathers={feathers} times={e.times}
-                  onTimes={v => setTimes(e.id, v)} onRemove={() => remove(e.id)} lang={lang} T={T} />
+                  onTimes={v => setTimes(e.id, v)} onRemove={() => remove(e.id)} lang={lang} T={T}
+                  canTarget={perRun > 0 && curTotal < maxLevel} onTarget={() => setTargetFor(e.id)} />
               ))}
               <button onClick={() => setPicking(true)}
                 className="group w-full flex flex-col items-center justify-center gap-1 rounded-3xl border-2 border-dashed border-white/20 bg-white/[0.02] py-6 sm:py-8 text-gray-400 hover:border-amber-300/60 hover:bg-amber-300/[0.04] hover:text-amber-100 transition-colors">
@@ -314,6 +317,18 @@ export default function ExpCalculatorPage() {
           </span>
         </div>
       )}
+
+      {(() => {
+        const row = targetFor != null ? calc?.rows.find(r => r.e.id === targetFor) : undefined
+        if (!data || !calc || !row?.f || row.perRun <= 0 || curTotal >= maxLevel) return null
+        return (
+          <TargetDialog levels={data.levels} maxLevel={maxLevel} cur={curTotal} startExp={calc.startExp}
+            others={calc.totalExp - row.exp} perRun={row.perRun} featherPerRun={row.f.stage.h}
+            stageName={`${tx(row.f.group.name, lang)} · ${stageLabel(row.e.cat, row.f.stage, T)}`}
+            initial={calc.after.level > curTotal ? calc.after.level : curTotal + 1}
+            onConfirm={n => { setTimes(row.e.id, String(n)); setTargetFor(null) }} onClose={() => setTargetFor(null)} T={T} />
+        )
+      })()}
 
       {picking && data && <StagePicker data={data} lang={lang} T={T} onPick={addStage} onClose={() => setPicking(false)} />}
     </div>
@@ -366,7 +381,7 @@ function Stepper({ value, onChange, onBlur, min, max, label, T, wide, step10 }: 
       <input type="text" inputMode="numeric" value={value} aria-label={label}
         onChange={e => { const d = e.target.value.replace(/\D/g, ''); onChange(d ? String(Math.min(max, Number(d))) : '') }}
         onBlur={onBlur ?? (() => onChange(String(n)))}
-        className={`${step10 ? 'w-[60px] sm:w-[72px]' : wide ? 'w-20' : 'w-12'} h-10 bg-transparent text-center text-[16px] font-bold text-white tabular-nums outline-none`} />
+        className={`${step10 ? 'w-[78px] sm:w-[84px]' : wide ? 'w-20' : 'w-12'} h-10 bg-transparent text-center text-[16px] font-bold text-white tabular-nums outline-none`} />
       <button type="button" onClick={() => onChange(String(Math.min(max, n + 1)))} disabled={n >= max} aria-label={T('เพิ่ม', 'Increase')} className={btn}>
         <span className="material-icons-round text-[20px]">add</span>
       </button>
@@ -377,11 +392,12 @@ function Stepper({ value, onChange, onBlur, min, max, label, T, wide, step10 }: 
   )
 }
 
-function StageCard({ cat, f, perRun, exp, feathers, times, onTimes, onRemove, lang, T }: {
+function StageCard({ cat, f, perRun, exp, feathers, times, onTimes, onRemove, canTarget, onTarget, lang, T }: {
   cat: ExpCat
   f: NonNullable<ReturnType<typeof findStage>>
   perRun: number; exp: number; feathers: number; times: string
   onTimes: (v: string) => void; onRemove: () => void
+  canTarget: boolean; onTarget: () => void
   lang: L; T: Tfn
 }) {
   const m = CAT[cat], s = f.stage, d = diffOf(s.d)
@@ -450,15 +466,151 @@ function StageCard({ cat, f, perRun, exp, feathers, times, onTimes, onRemove, la
             {s.x != null && s.x < 999 && <span className="text-gray-500">{T('เข้าได้', 'Limit')} {s.x}/{T('วัน', 'day')}</span>}
           </p>
         </div>
-        <div className="col-span-2 sm:col-span-1 sm:w-[300px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 sm:flex-col sm:items-end gap-2 sm:gap-1.5 rounded-2xl sm:rounded-none bg-black/25 sm:bg-transparent px-2.5 py-2 sm:p-0 sm:pr-8 sm:pt-1">
-          <label className="flex items-center gap-2">
-            <Stepper value={times} onChange={onTimes} min={0} max={999999} label={T('จำนวนครั้ง', 'Times played')} T={T} wide step10 />
-            <span className="hidden sm:inline text-[13px] font-semibold text-gray-300">{T('ครั้ง', 'runs')}</span>
-          </label>
+        <div className="col-span-2 sm:col-span-1 sm:w-[364px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 sm:flex-col sm:items-end gap-2 sm:gap-1.5 rounded-2xl sm:rounded-none bg-black/25 sm:bg-transparent px-2.5 py-2 sm:p-0 sm:pr-8 sm:pt-1">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <label className="flex items-center gap-2">
+              <Stepper value={times} onChange={onTimes} min={0} max={9999999} label={T('จำนวนครั้ง', 'Times played')} T={T} wide step10 />
+              <span className="hidden sm:inline text-[13px] font-semibold text-gray-300">{T('ครั้ง', 'runs')}</span>
+            </label>
+            {/* ปุ่มเป้า: ตั้งเลเวลที่อยากไปถึง → ใส่จำนวนครั้งของด่านนี้ให้ */}
+            <button type="button" onClick={onTarget} disabled={!canTarget}
+              aria-label={T('ตั้งเลเวลเป้าหมาย', 'Set a target level')} title={T('ตั้งเลเวลเป้าหมาย', 'Set a target level')}
+              className="shrink-0 w-10 h-10 flex items-center justify-center rounded-xl bg-amber-300/15 text-amber-200 ring-1 ring-amber-300/40 hover:bg-amber-300/25 active:scale-95 disabled:opacity-30 disabled:pointer-events-none">
+              <span className="material-icons-round text-[22px]">track_changes</span>
+            </button>
+          </div>
           <div className="ml-auto shrink-0 text-right text-[12px] leading-tight whitespace-nowrap">
             <span className="flex items-center justify-end gap-1 text-gray-300"><GameIcon icon={IC.heart} className="w-4 h-4" /><span className="font-semibold text-white tabular-nums">{fmt(feathers)}</span> {T('ขนนก', 'feathers')}</span>
             <span className="flex items-center justify-end gap-1 text-gray-400"><GameIcon icon={IC.exp} className="w-4 h-4" /><span className="tabular-nums text-amber-200">{fmt(exp)}</span> EXP</span>
           </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * EXP ที่ยังขาดเพื่อไปถึงเลเวลรวม target (จาก cur + startExp ในหลอด) — ข้อมูลเลเวลขาดช่วง = ไปไม่ถึง (Infinity)
+ * ใช้ลำดับเดียวกับ levelAfter (บวกทีละเลเวล) → จำนวนครั้งที่ได้ถึงเป้าแน่นอน
+ */
+function expToReach(levels: number[], cur: number, startExp: number, target: number) {
+  let need = 0
+  for (let L = cur; L < target; L++) {
+    const x = levels[L - 1]
+    if (x == null || !Number.isFinite(x)) return Infinity
+    need += x
+  }
+  return Math.max(0, need - startExp)
+}
+
+/** หน้าต่างเลเวลเป้าหมาย — เลือกระดับ + เลเวล (ต้องสูงกว่าเลเวลตอนนี้) แล้วใส่จำนวนครั้งของด่านนี้ให้ */
+function TargetDialog({ levels, maxLevel, cur, startExp, others, perRun, featherPerRun, stageName, initial, onConfirm, onClose, T }: {
+  levels: number[]; maxLevel: number; cur: number; startExp: number
+  /** EXP จากด่านอื่นในรายการ (นับรวมด้วย) */
+  others: number; perRun: number; featherPerRun: number; stageName: string
+  initial: number; onConfirm: (runs: number) => void; onClose: () => void; T: Tfn
+}) {
+  const lo = cur + 1, hi = maxLevel
+  const init = splitLevel(clamp(initial, lo, hi))
+  const [tTier, setTTier] = useState(init.tier)
+  const [lvText, setLvText] = useState(String(init.lv))
+
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', h)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', h); document.body.style.overflow = prev }
+  }, [onClose])
+
+  // ช่วงเลเวลที่เลือกได้ในระดับนี้ (เลเวลรวม lo..hi)
+  const range = (t: number) => ({ min: clamp(lo - t * PER_TIER, 1, PER_TIER), max: clamp(hi - t * PER_TIER, 1, PER_TIER) })
+  const tierOk = (t: number) => t * PER_TIER + PER_TIER >= lo && t * PER_TIER + 1 <= hi
+  const { min, max } = range(tTier)
+  const tLv = toInt(lvText, min, max)
+  const target = clamp(tTier * PER_TIER + tLv, lo, hi)
+  const tgt = splitLevel(target)
+  const pickTier = (t: number) => { if (!tierOk(t)) return; const r = range(t); setTTier(t); setLvText(String(clamp(toInt(lvText, 1, PER_TIER), r.min, r.max))) }
+
+  const needExp = expToReach(levels, cur, startExp, target)
+  const missing = Math.max(0, needExp - others)
+  const runs = Number.isFinite(missing) ? Math.ceil(missing / perRun) : Infinity
+  const ok = Number.isFinite(runs) && runs <= 9_999_999
+  const curS = splitLevel(cur)
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4"
+      onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div role="dialog" aria-modal="true" aria-label={T('เลเวลเป้าหมาย', 'Target level')}
+        className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-white/10 bg-[#170f25] shadow-2xl p-4 space-y-3.5">
+        <div className="flex items-start gap-2">
+          <span className="material-icons-round text-[24px] text-amber-300 mt-0.5">track_changes</span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-[family-name:var(--font-line)] text-[17px] text-white">{T('เลเวลเป้าหมาย', 'Target level')}</h2>
+            <p className="text-[12px] text-gray-400 truncate">{stageName}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label={T('ปิด', 'Close')}
+            className="-mt-1 -mr-1 w-9 h-9 flex items-center justify-center rounded-full text-gray-400 hover:bg-white/10 hover:text-white">
+            <span className="material-icons-round text-[22px]">close</span>
+          </button>
+        </div>
+
+        {/* ตอนนี้ → เป้าหมาย */}
+        <div className="flex items-center justify-center gap-1 sm:gap-3">
+          <div className="flex flex-col items-center w-[128px]">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{T('ตอนนี้', 'Now')}</span>
+            <LevelBadge badge tier={PROFILE_TIERS[curS.tier].key} level={curS.lv} gauge={0} size={72} />
+            <span className="mt-0.5 max-w-full truncate text-[12px] text-gray-300">{T(TIER_TH[curS.tier], PROFILE_TIERS[curS.tier].label)} {curS.lv}</span>
+          </div>
+          <span className="material-icons-round text-[26px] text-amber-300">double_arrow</span>
+          <div className="flex flex-col items-center w-[128px]">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-200/80">{T('เป้าหมาย', 'Target')}</span>
+            <LevelBadge badge tier={PROFILE_TIERS[tgt.tier].key} level={tgt.lv} gauge={0} size={72} />
+            <span className="mt-0.5 max-w-full truncate text-[12px] font-semibold text-amber-100">{T(TIER_TH[tgt.tier], PROFILE_TIERS[tgt.tier].label)} {tgt.lv}</span>
+          </div>
+        </div>
+
+        <div role="group" aria-label={T('ระดับเป้าหมาย', 'Target rank')} className="grid grid-cols-3 gap-1.5">
+          {PROFILE_TIERS.map((t, i) => (
+            <button key={t.key} type="button" onClick={() => pickTier(i)} disabled={!tierOk(i)} aria-pressed={tTier === i}
+              className={`h-10 rounded-xl px-1 text-[12.5px] font-semibold ring-1 transition-colors leading-tight disabled:opacity-25 disabled:pointer-events-none ${tTier === i ? TIER_TONE[i] : 'bg-white/[0.03] text-gray-400 ring-white/10 hover:bg-white/[0.07]'}`}>
+              {T(TIER_TH[i], t.label)}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[13px] text-gray-300">{T('เลเวล', 'Level')} <span className="text-gray-500">({min}–{max})</span></span>
+          <Stepper value={lvText} onChange={setLvText} onBlur={() => setLvText(String(tLv))} min={min} max={max} label={T('เลเวลเป้าหมาย', 'Target level')} T={T} />
+        </div>
+
+        {/* ผล: ต้องเล่นด่านนี้กี่ครั้ง */}
+        <div className="rounded-2xl bg-black/30 ring-1 ring-white/10 px-3 py-2.5">
+          {ok ? (
+            <>
+              <p className="flex items-baseline justify-between gap-2">
+                <span className="text-[13px] text-gray-300">{T('ต้องเล่นด่านนี้', 'Runs of this stage')}</span>
+                <span className="text-[22px] font-bold tabular-nums text-amber-200">{fmt(runs)} <span className="text-[13px] font-semibold text-gray-300">{T('ครั้ง', runs === 1 ? 'run' : 'runs')}</span></span>
+              </p>
+              <p className="mt-0.5 flex flex-wrap justify-end gap-x-3 text-[12px] text-gray-400">
+                <span className="inline-flex items-center gap-1"><GameIcon icon={IC.heart} className="w-4 h-4" /><span className="tabular-nums text-white">{fmt(runs * featherPerRun)}</span> {T('ขนนก', 'feathers')}</span>
+                <span className="inline-flex items-center gap-1"><GameIcon icon={IC.exp} className="w-4 h-4" />{T('ขาดอีก', 'Missing')} <span className="tabular-nums text-white">{fmt(missing)}</span> EXP</span>
+              </p>
+              {runs === 0 && <p className="mt-1 text-[12px] text-emerald-300">{T('ด่านอื่นในรายการพอถึงเลเวลนี้แล้ว', 'Your other stages already reach this level')}</p>}
+              {others > 0 && runs > 0 && <p className="mt-1 text-[11.5px] text-gray-500">{T('นับ EXP จากด่านอื่นในรายการแล้ว', 'Includes EXP from your other stages')}</p>}
+            </>
+          ) : (
+            <p className="text-[13px] text-rose-300">{Number.isFinite(runs)
+              ? T(`ต้องเล่นเกิน 9,999,999 ครั้ง (${fmt(runs)}) — เลือกเลเวลที่ต่ำลง`, `Needs more than 9,999,999 runs (${fmt(runs)}) — pick a lower level`)
+              : T('ไม่มีข้อมูล EXP ถึงเลเวลนี้', 'No EXP data up to this level')}</p>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 pt-0.5">
+          <button type="button" onClick={onClose} className="h-11 rounded-xl bg-white/[0.06] text-[14px] font-semibold text-gray-200 ring-1 ring-white/10 hover:bg-white/10">{T('ยกเลิก', 'Cancel')}</button>
+          <button type="button" onClick={() => { if (ok) onConfirm(runs) }} disabled={!ok}
+            className="h-11 rounded-xl bg-gradient-to-b from-amber-300 to-orange-500 text-[14px] font-bold text-[#3a1d05] shadow-[0_4px_14px_rgba(251,146,60,0.35)] hover:brightness-110 active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none">
+            {T('ยืนยัน', 'Confirm')}
+          </button>
         </div>
       </div>
     </div>

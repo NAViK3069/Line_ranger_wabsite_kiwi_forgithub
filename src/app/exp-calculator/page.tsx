@@ -210,7 +210,7 @@ export default function ExpCalculatorPage() {
             {/* ── เลเวลตอนนี้: ระดับ + เลเวล + หลอด ── */}
             <section className="rounded-3xl border border-white/10 bg-[#181026]/95 p-3 sm:p-4 space-y-3">
               <h2 className="flex items-center gap-2 font-[family-name:var(--font-line)] text-[16px] text-white">
-                <span className="material-icons-round text-[20px] text-sky-300">military_tech</span>{T('เลเวลของคุณตอนนี้', 'Your current level')}
+                <GameIcon icon={IC.medal} className="w-6 h-6 shrink-0" />{T('เลเวลของคุณตอนนี้', 'Your current level')}
               </h2>
               <div role="group" aria-label={T('ระดับ', 'Rank')} className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                 {PROFILE_TIERS.map((t, i) => (
@@ -256,7 +256,7 @@ export default function ExpCalculatorPage() {
             {/* ── บัฟ (เปิดพร้อมกันได้) ── */}
             <section className="rounded-3xl border border-white/10 bg-[#181026]/95 p-3 sm:p-4">
               <h2 className="flex items-center gap-2 font-[family-name:var(--font-line)] text-[16px] text-white mb-2.5">
-                <span className="material-icons-round text-[20px] text-amber-300">bolt</span>{T('บัฟ EXP', 'EXP buffs')}
+                <GameIcon icon={IC.can} className="w-6 h-6 shrink-0" />{T('บัฟ EXP', 'EXP buffs')}
                 <span className="ml-auto text-[12px] font-sans text-gray-500">{T('เปิดพร้อมกันได้', 'Stackable')}</span>
               </h2>
               <div className="grid grid-cols-3 gap-2">

@@ -8,11 +8,13 @@ import type { ExpCalcData, ExpCat, ExpGroup, ExpStage } from '@/lib/expCalc'
 import { statusOf, type Status } from '../special-stage/schedule'
 
 /** ไอคอนของเกม (atlas popup = ไฟล์บนเว็บเราเอง ไม่ผ่าน Worker) */
-export const IC: Record<'heart' | 'exp' | 'can', TIcon> = {
+export const IC: Record<'heart' | 'exp' | 'can' | 'medal', TIcon> = {
   heart: { atlas: 'popup', frame: 'pop_gift_icon_03.png' },
   exp: { atlas: 'popup', frame: 'pop_gift_icon_09.png' },
   /** กระป๋องบูสเตอร์ EXP */
   can: { atlas: 'popup', frame: 'pop_gift_icon_08.png' },
+  /** เหรียญอันดับ (หัวข้อ เลเวลตอนนี้) */
+  medal: { atlas: 'popup', frame: 'pop_gift_icon_medal_rank100.png' },
 }
 
 export type Tfn = (th: string, en: string) => string

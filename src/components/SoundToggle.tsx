@@ -15,7 +15,7 @@ interface SoundToggleProps {
 }
 
 export default function SoundToggle({ className = '', dropUp = false }: SoundToggleProps) {
-  const { volume, setVolume, toggleMute, play } = useSound()
+  const { volume, setVolume, toggleMute, bgmOn, setBgmOn, play } = useSound()
   const { lang } = useLanguage()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -97,6 +97,23 @@ export default function SoundToggle({ className = '', dropUp = false }: SoundTog
             className="w-full h-1.5 rounded-lg appearance-none cursor-pointer bg-white/15 accent-purple-500"
             aria-label="Volume level"
           />
+
+          {/* เพลงพื้นหลังของแต่ละโหมด — เปิด/ปิดแยกจากเสียงปุ่ม (จำค่าไว้) */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={bgmOn}
+            onClick={() => setBgmOn(!bgmOn)}
+            className="mt-3 w-full flex items-center justify-between gap-2 text-xs font-semibold text-gray-300"
+          >
+            <span className="flex items-center gap-1.5">
+              <span className={`material-icons-round text-base ${bgmOn ? 'text-purple-300' : 'text-gray-500'}`}>{bgmOn ? 'music_note' : 'music_off'}</span>
+              {lang === 'th' ? 'เพลงพื้นหลัง' : 'Background music'}
+            </span>
+            <span className={`relative inline-block w-8 h-[18px] rounded-full transition-colors ${bgmOn ? 'bg-purple-500' : 'bg-white/15'}`}>
+              <span className={`absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white shadow transition-all ${bgmOn ? 'left-[16px]' : 'left-[2px]'}`} />
+            </span>
+          </button>
         </div>
       )}
     </div>

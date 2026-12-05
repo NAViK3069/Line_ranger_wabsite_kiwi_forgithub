@@ -12,6 +12,7 @@ import { LanguageProvider } from '@/contexts/LanguageContext'
 import { SoundProvider } from '@/contexts/SoundContext'
 import { SITE_URL } from '@/lib/site'
 import UiClickSound from '@/components/UiClickSound'
+import BackgroundMusic from '@/components/BackgroundMusic'
 import { WORKER_URL } from '@/lib/staticApi'
 import WorkerDownNotice from '@/components/WorkerDownNotice'
 import GameBackground from '@/components/GameBackground'
@@ -145,6 +146,8 @@ export default function RootLayout({
         <LanguageProvider>
             <SoundProvider>
               <UiClickSound />
+              {/* เพลงพื้นหลังของแต่ละโหมด (75% ของ volume หลัก · เริ่มหลังผู้ใช้แตะหน้าเว็บ) */}
+              <BackgroundMusic />
               {/* พื้นหลังทั้งเว็บ = หน้าสเตจพิเศษของเกม (ภาพอวกาศ + อนิเมชัน sp_bg_1–3) */}
               <GameBackground />
               {/* หน้าโหลดกลาง (Sally) — เปิดเว็บ / เปลี่ยนหน้า / หน้าที่ยังรอข้อมูล (usePageLoading)

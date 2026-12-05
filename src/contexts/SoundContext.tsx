@@ -8,6 +8,7 @@
 //   • tick() เสียงสไลเดอร์ (ch_expup ของเกม) — throttle ~1 ครั้ง/70ms ระหว่างลาก ไม่รัว
 //   • SFX = ชื่อไฟล์เสียงตามชนิดการกระทำ — การกระทำแบบเดียวกันใช้เสียงเดียวกันทั้งเว็บ
 //   • mute: toggleMute() ปิด/เปิดเสียง — จำระดับก่อนปิดไว้ ('sound-volume-prev') เปิดกลับได้ระดับเดิม
+//   • bgmOn: เปิด/ปิดเพลงพื้นหลัง (ตัวเล่นอยู่ที่ components/BackgroundMusic.tsx — ดังเป็น 75% ของ volume หลัก)
 //   • playedWithin(ms): มีเสียงใดเล่นไปเมื่อไม่กี่ ms ก่อนไหม — เสียงคลิกทั่วไป (fallback) ใช้เพื่อไม่ซ้อนกับเสียงเฉพาะ
 //   • preload เบาๆ: หลังผู้ใช้แตะหน้าเว็บครั้งแรก โหลดไฟล์คลิกที่ใช้บ่อยเข้าแคช (ไม่มีเสียงก่อนผู้ใช้ interact)
 // ====================================================
@@ -47,6 +48,9 @@ export const NAV_SFX: Record<string, string> = {
 interface SoundContextValue {
   volume: number                                   // 0..1
   setVolume: (v: number) => void
+  /** เพลงพื้นหลัง (BGM) เปิดอยู่ไหม — จำใน localStorage ('bgm-enabled'), ค่าเริ่มต้นเปิด */
+  bgmOn: boolean
+  setBgmOn: (on: boolean) => void
   /** ปิดเสียง ↔ เปิดกลับระดับเดิม */
   toggleMute: () => void
   /** มีเสียงเล่นไปภายใน ms ล่าสุดไหม (กันเสียงคลิกทั่วไปซ้อนเสียงเฉพาะ) */
@@ -64,6 +68,7 @@ interface SoundContextValue {
 const DEFAULT_VOLUME = 0.1
 const STORAGE_KEY = 'sound-volume'
 const PREV_KEY = 'sound-volume-prev'
+const BGM_KEY = 'bgm-enabled'
 // ไฟล์ที่กดบ่อย — โหลดเข้าแคชหลัง interact ครั้งแรก (ไฟล์ละ 4–18 KB)
 const PRELOAD = ['click_global.ogg', 'ch_swap.ogg', 'ui_click_go.ogg', 'click_collect.ogg', 'click_collect_cancel.ogg', 'click_collect_unit.ogg']
 
@@ -71,6 +76,8 @@ const SoundContext = createContext<SoundContextValue>({
   volume: DEFAULT_VOLUME,
   setVolume: () => {},
   toggleMute: () => {},
+  bgmOn: true,
+  setBgmOn: () => {},
   playedWithin: () => false,
   play: () => {},
   playUrl: () => {},
@@ -82,6 +89,7 @@ const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 
 export function SoundProvider({ children }: { children: React.ReactNode }) {
   const [volume, setVolumeState] = useState(DEFAULT_VOLUME)
+  const [bgmOn, setBgmOnState] = useState(true)
 
   // hydrate จาก localStorage (client เท่านั้น — กัน SSR mismatch)
   useEffect(() => {
@@ -91,6 +99,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
         const n = parseFloat(raw)
         if (!isNaN(n)) setVolumeState(clamp01(n))
       }
+      if (localStorage.getItem(BGM_KEY) === '0') setBgmOnState(false)
     } catch { /* ignore */ }
   }, [])
 
@@ -105,6 +114,11 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(STORAGE_KEY, String(next))
       if (next > 0) localStorage.setItem(PREV_KEY, String(next))
     } catch { /* ignore */ }
+  }, [])
+
+  const setBgmOn = useCallback((on: boolean) => {
+    setBgmOnState(on)
+    try { localStorage.setItem(BGM_KEY, on ? '1' : '0') } catch { /* ignore */ }
   }, [])
 
   const toggleMute = useCallback(() => {
@@ -208,7 +222,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   return (
-    <SoundContext.Provider value={{ volume, setVolume, toggleMute, playedWithin, play, playUrl, playLoop, tick }}>
+    <SoundContext.Provider value={{ volume, setVolume, toggleMute, bgmOn, setBgmOn, playedWithin, play, playUrl, playLoop, tick }}>
       {children}
     </SoundContext.Provider>
   )

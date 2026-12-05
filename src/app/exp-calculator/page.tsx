@@ -366,7 +366,7 @@ function Stepper({ value, onChange, onBlur, min, max, label, T, wide, step10 }: 
       <input type="text" inputMode="numeric" value={value} aria-label={label}
         onChange={e => { const d = e.target.value.replace(/\D/g, ''); onChange(d ? String(Math.min(max, Number(d))) : '') }}
         onBlur={onBlur ?? (() => onChange(String(n)))}
-        className={`${step10 ? 'w-12 sm:w-16' : wide ? 'w-20' : 'w-12'} h-10 bg-transparent text-center text-[16px] font-bold text-white tabular-nums outline-none`} />
+        className={`${step10 ? 'w-[60px] sm:w-[72px]' : wide ? 'w-20' : 'w-12'} h-10 bg-transparent text-center text-[16px] font-bold text-white tabular-nums outline-none`} />
       <button type="button" onClick={() => onChange(String(Math.min(max, n + 1)))} disabled={n >= max} aria-label={T('เพิ่ม', 'Increase')} className={btn}>
         <span className="material-icons-round text-[20px]">add</span>
       </button>
@@ -450,12 +450,12 @@ function StageCard({ cat, f, perRun, exp, feathers, times, onTimes, onRemove, la
             {s.x != null && s.x < 999 && <span className="text-gray-500">{T('เข้าได้', 'Limit')} {s.x}/{T('วัน', 'day')}</span>}
           </p>
         </div>
-        <div className="col-span-2 sm:col-span-1 sm:w-[300px] flex items-center justify-between gap-2 sm:flex-col sm:items-end gap-2 sm:gap-1.5 rounded-2xl sm:rounded-none bg-black/25 sm:bg-transparent px-2.5 py-2 sm:p-0 sm:pr-8 sm:pt-1">
+        <div className="col-span-2 sm:col-span-1 sm:w-[300px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 sm:flex-col sm:items-end gap-2 sm:gap-1.5 rounded-2xl sm:rounded-none bg-black/25 sm:bg-transparent px-2.5 py-2 sm:p-0 sm:pr-8 sm:pt-1">
           <label className="flex items-center gap-2">
-            <Stepper value={times} onChange={onTimes} min={0} max={99999} label={T('จำนวนครั้ง', 'Times played')} T={T} wide step10 />
+            <Stepper value={times} onChange={onTimes} min={0} max={999999} label={T('จำนวนครั้ง', 'Times played')} T={T} wide step10 />
             <span className="hidden sm:inline text-[13px] font-semibold text-gray-300">{T('ครั้ง', 'runs')}</span>
           </label>
-          <div className="ml-auto min-w-0 text-right text-[12px] leading-tight whitespace-nowrap">
+          <div className="ml-auto shrink-0 text-right text-[12px] leading-tight whitespace-nowrap">
             <span className="flex items-center justify-end gap-1 text-gray-300"><GameIcon icon={IC.heart} className="w-4 h-4" /><span className="font-semibold text-white tabular-nums">{fmt(feathers)}</span> {T('ขนนก', 'feathers')}</span>
             <span className="flex items-center justify-end gap-1 text-gray-400"><GameIcon icon={IC.exp} className="w-4 h-4" /><span className="tabular-nums text-amber-200">{fmt(exp)}</span> EXP</span>
           </div>

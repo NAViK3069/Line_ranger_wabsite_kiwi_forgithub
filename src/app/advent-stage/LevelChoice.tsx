@@ -29,6 +29,19 @@ export function LevelLabel({ diff, name, lang, scale = 0.5 }: { diff: AdvDiff; n
   )
 }
 
+/** ภาพปุ่มระดับ (ปุ่ม + ตัวหนังสือ) ไม่มีการกด — สัดส่วน 132×142 ตามไฟล์เกม · ใช้ซ้ำในหน้าเครื่องคิด EXP */
+export function LevelArt({ diff, name, lang, className = '' }: { diff: AdvDiff; name: string; lang: L; className?: string }) {
+  return (
+    <span className={`block aspect-[132/142] ${className}`}>
+      <GameIcon icon={{ atlas: 'advent', frame: `advent_popup_level_${diff}.png` }} className="absolute inset-0 w-full h-full" />
+      {/* ตัวหนังสือวางกึ่งกลางแถบล่างของปุ่ม (y ≈ 69% ของปุ่ม 142) */}
+      <span className="absolute left-1/2 top-[69%] -translate-x-1/2 -translate-y-1/2 flex" style={{ width: `${(LABEL[lang][diff][0] / 132) * 100}%`, aspectRatio: `${LABEL[lang][diff][0]} / ${LABEL[lang][diff][1]}` }}>
+        <GameIcon icon={mlIcon(`popup_level_${diff}`, lang)} alt={name} className="w-full h-full" />
+      </span>
+    </span>
+  )
+}
+
 /** แสงหลังปุ่มที่เลือก — สีตามปุ่ม (เหมือนปุ่มระดับของ /event-stage) */
 const GLOW: Record<AdvDiff, string> = { very_easy: 'bg-lime-400', easy: 'bg-green-500', normal: 'bg-amber-400', hard: 'bg-orange-500', very_hard: 'bg-red-500' }
 
@@ -38,11 +51,7 @@ export function LevelChoice({ diff, name, lang, on, dim, onClick }: { diff: AdvD
       className={`group relative block w-full aspect-[132/142] transition-transform duration-150 ${on ? 'scale-[1.06] drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]' : 'hover:scale-[1.05] active:scale-[0.97]'} ${dim ? 'opacity-55 hover:opacity-100' : ''}`}>
       {/* ปุ่มที่เลือก: แสงเรืองจางๆ ด้านหลัง (ไม่มีกรอบ) */}
       <span aria-hidden className={`pointer-events-none absolute left-1/2 top-[40%] -translate-x-1/2 -translate-y-1/2 w-[62%] aspect-square rounded-full blur-xl transition-opacity ${on ? 'opacity-45' : 'opacity-0'} ${GLOW[diff]}`} />
-      <GameIcon icon={{ atlas: 'advent', frame: `advent_popup_level_${diff}.png` }} className="absolute inset-0 w-full h-full" />
-      {/* ตัวหนังสือวางกึ่งกลางแถบล่างของปุ่ม (y ≈ 69% ของปุ่ม 142) */}
-      <span className="absolute left-1/2 top-[69%] -translate-x-1/2 -translate-y-1/2 flex" style={{ width: `${(LABEL[lang][diff][0] / 132) * 100}%`, aspectRatio: `${LABEL[lang][diff][0]} / ${LABEL[lang][diff][1]}` }}>
-        <GameIcon icon={mlIcon(`popup_level_${diff}`, lang)} alt={name} className="w-full h-full" />
-      </span>
+      <LevelArt diff={diff} name={name} lang={lang} className="absolute inset-0" />
     </button>
   )
 }

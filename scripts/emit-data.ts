@@ -180,6 +180,8 @@ async function emitGameData() {
   let labyCodes: string[] = []
   try { labyCodes = labyrinthStageCodes() } catch (e) { console.warn('  ! labyrinth: ไม่มีตารางด่าน —', e instanceof Error ? e.message : e) }
   for (const stage of labyCodes) await emit(labyStage, `/api/labyrinth/${stage}`, { stage })
+  // EXP Calculator: EXP ต่อเลเวลผู้เล่น + ขนนก/EXP ของด่านหลัก (ข้อมูลเกม level_figure_info / stage) — ยังไม่มีตาราง = ข้าม
+  await emit(await route('exp-calculator'), '/api/exp-calculator')
   await emit(await route('lerico/ranger-names'), '/api/lerico/ranger-names')
   await emit(await route('lerico/equip-names'), '/api/lerico/equip-names')
   const tr = await route('translations/[lang]')

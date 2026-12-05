@@ -90,6 +90,11 @@ const ITEMS: Item[] = [
     iconBg: 'from-purple-400 to-indigo-600', hover: 'hover:border-purple-400/60 hover:shadow-[0_10px_30px_-12px_rgba(192,132,252,0.55)]', glow: 'bg-purple-400',
   },
   {
+    href: '/exp-calculator', img: '/home-icons/mission-exp-calculator.webp', icon: 'calculate', title: 'EXP Calculator',
+    th: 'คำนวณ EXP และเลเวลผู้เล่น', en: 'Player EXP & level planner',
+    iconBg: 'from-sky-300 to-blue-600', hover: 'hover:border-sky-300/60 hover:shadow-[0_10px_30px_-12px_rgba(125,211,252,0.55)]', glow: 'bg-sky-300',
+  },
+  {
     href: '/gear-options', img: '/home-icons/mission-gear-options.webp', icon: 'smart_display', title: 'Gear Options',
     th: 'วิดีโอสอนออพชั่นเกียร์', en: 'Gear option videos',
     iconBg: 'from-orange-400 to-amber-600', hover: 'hover:border-orange-400/60 hover:shadow-[0_10px_30px_-12px_rgba(251,146,60,0.55)]', glow: 'bg-orange-400',

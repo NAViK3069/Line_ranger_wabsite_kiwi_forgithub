@@ -22,6 +22,7 @@ import TowerEnemyPopup from '../infinity-tower/TowerEnemyPopup'
 import { EnemySkeleton, SamLoop, Shimmer } from '../infinity-tower/TowerLoading'
 import SiteHeader from '@/components/SiteHeader'
 import { Chip, EnemyList, fmt, H, ItemIcon, RewardGrid, RewardList, triggerText, TRIGGER_TONE, tx, type L, type Tfn } from './StageParts'
+import { BTN, btnFor, Digit, type Btn } from './StageBtn'
 
 // canvas + โหลดไฟล์ .sam → ฝั่ง browser เท่านั้น
 const AreaMap = dynamic(() => import('./AreaMap'), { ssr: false })
@@ -55,45 +56,13 @@ const MODE_ICON: Record<StageMode, TIcon> = {
   hard: { atlas: 'areahard', frame: 'intro_mode_hard_icon.png' },
   extreme: { atlas: 'areahard', frame: 'intro_mode_extreme_icon.png' },
 }
-/** ปุ่มด่านของเกมตามโหมด (ปกติ = ทอง · Hard = ม่วง · Extreme = ส้ม · บอส = แดงหัวกะโหลก) + ตัวเลขของโหมดนั้น */
-type Btn = { on: TIcon; off: TIcon; boss: TIcon; bossOff: TIcon; num: (d: string) => TIcon }
-/** โหมดปกติ: ปุ่มต่างกันตามซีซั่นของพื้นที่ (1 = ทอง · 2 = ฟ้า · 3 = ทองแบบใหม่) */
-const SEASON_BTN: Record<number, Btn> = {
-  1: {
-    on: { atlas: 'area', frame: 'area-btn-on.png' }, off: { atlas: 'area', frame: 'area-btn-off.png' },
-    boss: { atlas: 'area', frame: 'area-btn-boss-on.png' }, bossOff: { atlas: 'area', frame: 'area-btn-boss-off.png' },
-    num: d => ({ atlas: 'area', frame: `area-num-0${d}.png` }),
-  },
-  2: {
-    on: { atlas: 'area2', frame: 'area2-btn-on.png' }, off: { atlas: 'area2', frame: 'area2-btn-off.png' },
-    boss: { atlas: 'area2', frame: 'area2-btn-boss-on.png' }, bossOff: { atlas: 'area2', frame: 'area2-btn-boss-off.png' },
-    num: d => ({ atlas: 'area', frame: `area2-num-0${d}.png` }),
-  },
-}
-const btnOf = (a: MSArea): Btn => (a.mode === 'normal' ? SEASON_BTN[a.season] ?? BTN.normal : BTN[a.mode])
 /** หัวโหมด: ไอคอนใหญ่ของหน้าต่างเข้าด่าน (entry_icon_hard01 / extreme01) · ปกติใช้ Sally ของแท็บโหมด */
 const HERO_ICON: Record<StageMode, TIcon> = {
   normal: { atlas: 'areahard', frame: 'intro_mode_normal_icon.png' },
   hard: { atlas: 'entryico', frame: 'entry_icon_hard01.png' },
   extreme: { atlas: 'entryico', frame: 'entry_icon_extreme01.png' },
 }
-const BTN: Record<StageMode, Btn> = {
-  normal: {
-    on: { atlas: 'area3', frame: 'area3-btn-on.png' }, off: { atlas: 'area3', frame: 'area3-btn-off.png' },
-    boss: { atlas: 'area3', frame: 'area3-btn-boss-on.png' }, bossOff: { atlas: 'area3', frame: 'area3-btn-boss-off.png' },
-    num: d => ({ atlas: 'area3', frame: `area3-num-0${d}.png` }),
-  },
-  hard: {
-    on: { atlas: 'areahard', frame: 'area-btn-hard-on.png' }, off: { atlas: 'areahard', frame: 'area-btn-hard-off.png' },
-    boss: { atlas: 'areahard', frame: 'area-btn-hard-boss-on.png' }, bossOff: { atlas: 'areahard', frame: 'area-btn-hard-boss-off.png' },
-    num: d => ({ atlas: 'areahard', frame: `area-num-hard-0${d}.png` }),
-  },
-  extreme: {
-    on: { atlas: 'areahard', frame: 'area-btn-extreme-on.png' }, off: { atlas: 'areahard', frame: 'area-btn-extreme-off.png' },
-    boss: { atlas: 'areahard', frame: 'area-btn-extreme-boss-on.png' }, bossOff: { atlas: 'areahard', frame: 'area-btn-extreme-boss-off.png' },
-    num: d => ({ atlas: 'areahard', frame: `area-num-extreme-0${d}.png` }),
-  },
-}
+const btnOf = (a: MSArea): Btn => btnFor(a.mode, a.season)
 /** สีของแต่ละโหมด */
 const TONE: Record<StageMode, { ring: string; open: string; tab: string; glow: string; chip: string; land: string }> = {
   normal: {
@@ -832,11 +801,6 @@ function StageButton({ s, b, on, dim, onClick, T }: { s: MSStage; b: Btn; on: bo
   )
 }
 
-function Digit({ icon }: { icon: TIcon }) {
-  const url = useIconUrl(icon)
-  // eslint-disable-next-line @next/next/no-img-element
-  return url ? <img src={url} alt="" draggable={false} style={{ height: '100%', width: 'auto', maxWidth: 'none', margin: '0 -1px' }} /> : null
-}
 
 // ── รายละเอียดด่าน ──
 

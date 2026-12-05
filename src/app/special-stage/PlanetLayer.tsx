@@ -121,15 +121,29 @@ export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit, m
               ${on ? 'z-10 scale-[1.2]' : 'hover:scale-110'}
               ${marked === true && !on ? 'z-10 scale-[1.2]' : marked === false ? 'brightness-[0.35] saturate-50' : ''}`}
             style={{ ...at(px + st.pt[0], py + st.pt[1], s), width: BTN * s, height: BTN * s }}>
-            <GameIcon icon={ui(`specialstage_btn_${final ? 'final' : 'normal'}${lit ? '' : '01'}.png`)} className="absolute inset-0 w-full h-full" />
-            {!final && (
-              <GameIcon icon={ui16(`specialstage_btn_normal${lit ? '' : '01'}_num_0${n}.png`)}
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" size={48 * PX * s} />
-            )}
+            <SpBtnArt final={final} n={n} lit={lit} className="absolute inset-0" />
           </button>
         )
       })}
     </div>
+  )
+}
+
+/**
+ * ปุ่มด่านของสเตจพิเศษ (ภาพเกม) — ปุ่มปกติ + เลขม่วง 1–5 · ด่านสุดท้าย = ปุ่มหัวกะโหลก · lit = false → ชุดสีเทา
+ * เลขกว้าง 48/102 ของปุ่ม (ตามไฟล์เกม) · ใช้ซ้ำในหน้าเครื่องคิด EXP
+ */
+export function SpBtnArt({ final, n, lit = true, className = '' }: { final: boolean; n: number; lit?: boolean; className?: string }) {
+  return (
+    <span className={`block aspect-square ${className}`}>
+      <GameIcon icon={ui(`specialstage_btn_${final ? 'final' : 'normal'}${lit ? '' : '01'}.png`)} className="absolute inset-0 w-full h-full" />
+      {!final && (
+        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[47%] aspect-square">
+          {/* absolute: GameIcon เป็น inline-flex → ถ้าวางตามบรรทัด ความสูงบรรทัดดันกล่องให้สูงเกิน เลขเลื่อนขึ้นจากกลางปุ่ม */}
+          <GameIcon icon={ui16(`specialstage_btn_normal${lit ? '' : '01'}_num_0${n}.png`)} className="absolute inset-0 w-full h-full" />
+        </span>
+      )}
+    </span>
   )
 }
 

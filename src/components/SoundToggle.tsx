@@ -15,12 +15,13 @@ interface SoundToggleProps {
 }
 
 export default function SoundToggle({ className = '', dropUp = false }: SoundToggleProps) {
-  const { volume, setVolume, play } = useSound()
+  const { volume, setVolume, toggleMute, play } = useSound()
   const { lang } = useLanguage()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
   const label = lang === 'th' ? 'ระดับเสียง' : 'Volume'
+  const muteLabel = volume <= 0 ? (lang === 'th' ? 'เปิดเสียง' : 'Unmute') : (lang === 'th' ? 'ปิดเสียง' : 'Mute')
 
   // ปิด dropdown เมื่อคลิกข้างนอก
   useEffect(() => {
@@ -61,7 +62,26 @@ export default function SoundToggle({ className = '', dropUp = false }: SoundTog
               <span className="material-icons-round text-base text-purple-300">{icon}</span>
               {label}
             </span>
-            <span className="text-xs font-bold text-purple-300 tabular-nums">{pct}%</span>
+            <span className="flex items-center gap-2">
+              <span className="text-xs font-bold text-purple-300 tabular-nums">{pct}%</span>
+              {/* ปิด/เปิดเสียง — จำระดับเดิมไว้ เปิดกลับได้ระดับเดิม (เงียบเอง: ปุ่มนี้ไม่มีเสียงคลิก) */}
+              <button
+                type="button"
+                data-sound="none"
+                onClick={() => {
+                  const unmuting = volume <= 0
+                  toggleMute()
+                  if (unmuting) setTimeout(() => play('click_button.ogg'), 0)
+                }}
+                aria-pressed={volume <= 0}
+                className={`flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold transition ${
+                  volume <= 0 ? 'border-purple-400/60 bg-purple-500/25 text-purple-100' : 'border-white/15 bg-white/5 text-gray-300 hover:bg-white/10'
+                }`}
+              >
+                <span className="material-icons-round text-sm">{volume <= 0 ? 'volume_up' : 'volume_off'}</span>
+                {muteLabel}
+              </button>
+            </span>
           </div>
 
           <input

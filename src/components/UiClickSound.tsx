@@ -9,6 +9,9 @@
 //   • ก่อน RULES: [data-sound="x.ogg"] กำหนดเสียงเองต่อปุ่ม ("none" = เงียบ)
 //     และ [role="tab"] = เสียงสลับแท็บ (SFX.tab) อัตโนมัติ
 //     ทั้งสองแบบเงียบถ้าปุ่มนั้นเลือกอยู่แล้ว (aria-selected/aria-pressed="true") — กดซ้ำไม่มีอะไรเปลี่ยน
+//   • สุดท้าย (fallback): ปุ่ม/ลิงก์/checkbox ใดๆ ที่ไม่มี rule และ handler ไม่ได้เล่นเสียงเอง
+//     → click_global เบาลงนิด ทุกหน้า (เหมือนในเกมที่ทุกปุ่มมีเสียง) — ไม่มีเสียงตอน hover
+//     handler ที่เล่นเสียงเฉพาะเอง (เช่น SFX.open) ชนะ — fallback เช็ค playedWithin() ก่อน
 // ====================================================
 
 import { useEffect } from 'react'
@@ -63,6 +66,9 @@ const RULES: Rule[] = [
   { classes: ['flex', 'items-center', 'justify-center', 'gap-3', 'mt-4', 'pt-3', 'border-t', 'border-white/10'], sound: 'click_global.ogg', container: true }, // แถว Previous/Next
 ]
 
+// fallback: องค์ประกอบที่กดได้ทั่วไป (ไม่รวม select / ช่องพิมพ์ / slider — slider ใช้ tick ของตัวเอง)
+const CLICKABLE = 'button, a[href], [role="button"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], summary, label, input[type="checkbox"], input[type="radio"]'
+
 const ELEMENT_RULES = RULES.filter(r => !r.container)
 const CONTAINER_RULES = RULES.filter(r => r.container)
 
@@ -87,7 +93,7 @@ function findRule(start: Element | null, rules: Rule[], maxDepth = 12): Rule | n
 }
 
 export default function UiClickSound() {
-  const { play } = useSound()
+  const { play, playedWithin } = useSound()
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -107,6 +113,14 @@ export default function UiClickSound() {
         const cRule = findRule(clickable, CONTAINER_RULES)
         if (cRule) { play(cRule.sound); return }
       }
+
+      // 3) fallback — ปุ่มอื่นๆ ทั้งเว็บ (ถ้า handler ของปุ่มยังไม่ได้เล่นเสียงเฉพาะเอง)
+      const generic = target.closest<HTMLElement>(CLICKABLE)
+      if (!generic || generic.matches(':disabled') || generic.closest('[data-sound]')) return
+      // label ที่ห่อ input — browser ยิง click ซ้ำที่ input อีกรอบ → ข้ามรอบของ label
+      if (generic.tagName === 'LABEL' && generic.querySelector('input')) return
+      if (playedWithin(120)) return
+      play(SFX.click, 0.8)
     }
     // data-sound / แท็บ: อ่านสถานะใน capture phase (ก่อน React อัปเดต aria-selected ของแท็บใหม่)
     const onClickCapture = (e: MouseEvent) => {
@@ -114,7 +128,9 @@ export default function UiClickSound() {
       if (!tagged || (tagged as HTMLButtonElement).disabled) return
       const sound = tagged.dataset.sound ?? SFX.tab
       const isOn = tagged.getAttribute('aria-selected') === 'true' || tagged.getAttribute('aria-pressed') === 'true'
-      if (sound !== 'none' && !isOn) play(sound)
+      if (sound === 'none' || isOn) return
+      // ปุ่มกาง/พับ (aria-expanded) ที่กางอยู่ → กดคือพับเก็บ = เสียงคลิกธรรมดา ไม่ใช่เสียง "เลือก"
+      play(tagged.getAttribute('aria-expanded') === 'true' ? SFX.click : sound)
     }
     document.addEventListener('click', onClickCapture, true)
     document.addEventListener('click', onClick)
@@ -122,7 +138,7 @@ export default function UiClickSound() {
       document.removeEventListener('click', onClickCapture, true)
       document.removeEventListener('click', onClick)
     }
-  }, [play])
+  }, [play, playedWithin])
 
   return null
 }

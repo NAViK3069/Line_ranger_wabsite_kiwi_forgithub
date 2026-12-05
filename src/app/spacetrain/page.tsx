@@ -22,6 +22,7 @@ import SiteHeader from '@/components/SiteHeader'
 import { Chip, fmt, H, ItemIcon, tx, type L, type Tfn } from '../main-stage/StageParts'
 import { COUNTER, DIFF_NAME, DIFF_TONE, diffRate, EL_TONE, ElIcon, elName, enemyThumb, IC, itemIcon, storyImg, titleIcon } from './StParts'
 import { Enemies, HowTo, Rentals, Rewards, Section } from './StSections'
+import { SFX } from '@/contexts/SoundContext'
 
 const StTrack = dynamic(() => import('./StTrack'), { ssr: false })
 const DIFFS: StDiff[] = ['EASY', 'NORMAL', 'HARD']
@@ -207,7 +208,7 @@ function TrainPicker({ map, seq, diff, onSeq }: { map: StMap; seq: number; diff:
         const up = di?.buffs.find(b => b.endsWith('_UP'))?.replace('_UP', '').toLowerCase()
         return (
           <li key={s.seq}>
-            <button onClick={() => onSeq(s.seq)} aria-pressed={on} aria-label={`Train ${s.seq}`}
+            <button data-sound={SFX.select} onClick={() => onSeq(s.seq)} aria-pressed={on} aria-label={`Train ${s.seq}`}
               className={`group relative flex w-full flex-col items-center rounded-xl pb-1.5 pt-1 ring-1 transition-all ${on ? 'bg-gradient-to-b from-violet-500/35 to-indigo-900/40 ring-violet-300/60 shadow-[0_0_18px_-4px_rgba(167,139,250,0.8)]' : 'bg-white/[0.04] ring-white/10 hover:bg-white/[0.08]'}`}>
               {/* รูปรถไฟของเกม (space_train_ui) ลงสีตามธาตุที่ได้บัฟแบบในเกม — ไม่มีบัฟ = สีเทา · ไอคอนธาตุมุมขวาบน */}
               <span className={`relative block w-[78%] aspect-[178/208] transition-transform ${on ? 'scale-105' : 'opacity-80 group-hover:opacity-100'}`}>

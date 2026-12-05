@@ -16,6 +16,7 @@ import GachaRangerDetailPopup from '@/components/GachaRangerDetailPopup'
 import { GameIcon } from '../infinity-tower/atlas'
 import { ELEMENT_ICON, thumbOf, tx, type L, type Tfn } from '../main-stage/StageParts'
 import { Stars } from '../special-stage/DropCards'
+import { SFX } from '@/contexts/SoundContext'
 
 export type RangerList = { kind: 'counter'; code: string } | { kind: 'hyper'; unit: string }
 
@@ -101,7 +102,7 @@ export default function RangerModal({ list, data, title, icon, note, lang, T, on
                 <p className="font-[family-name:var(--font-line)] text-[17px] sm:text-[20px] leading-tight text-white">{title}</p>
                 {note && <p className="mt-0.5 text-[11.5px] leading-snug text-white/60 line-clamp-2">{note}</p>}
               </div>
-              <button onClick={onClose} aria-label={T('ปิด', 'Close')}
+              <button data-sound={SFX.close} onClick={onClose} aria-label={T('ปิด', 'Close')}
                 className="shrink-0 self-start flex items-center justify-center w-9 h-9 rounded-full bg-black/30 text-gray-200 ring-1 ring-white/10 hover:bg-white/15 hover:text-white">
                 <span className="material-icons-round text-[20px]">close</span>
               </button>

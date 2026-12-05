@@ -7,6 +7,9 @@
 //     ไฟล์เดียวกันซ้ำภายใน 50ms = เล่นครั้งเดียว (กันเสียงซ้อนจากคลิกเดียวที่มีทั้ง handler + UiClickSound)
 //   • tick() เสียงสไลเดอร์ (ch_expup ของเกม) — throttle ~1 ครั้ง/70ms ระหว่างลาก ไม่รัว
 //   • SFX = ชื่อไฟล์เสียงตามชนิดการกระทำ — การกระทำแบบเดียวกันใช้เสียงเดียวกันทั้งเว็บ
+//   • mute: toggleMute() ปิด/เปิดเสียง — จำระดับก่อนปิดไว้ ('sound-volume-prev') เปิดกลับได้ระดับเดิม
+//   • playedWithin(ms): มีเสียงใดเล่นไปเมื่อไม่กี่ ms ก่อนไหม — เสียงคลิกทั่วไป (fallback) ใช้เพื่อไม่ซ้อนกับเสียงเฉพาะ
+//   • preload เบาๆ: หลังผู้ใช้แตะหน้าเว็บครั้งแรก โหลดไฟล์คลิกที่ใช้บ่อยเข้าแคช (ไม่มีเสียงก่อนผู้ใช้ interact)
 // ====================================================
 
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
@@ -20,11 +23,34 @@ export const SFX = {
   reset: 'click_cancel.ogg',          // รีเซ็ต/ล้างค่า
   open: 'click_collect.ogg',          // เปิด popup รายละเอียด
   close: 'click_collect_cancel.ogg',  // ปิด popup รายละเอียด
+  select: 'ui_click_go.ogg',          // เลือกด่าน/สเตจ/ชั้น/ไอเท็มในรายการ (เสียง "ไป" สั้นๆ ของ UI ใหม่ในเกม)
+  place: 'click_collect_unit.ogg',    // วาง/เพิ่มเรนเจอร์ลงช่อง (เทียร์ลิสต์ · ทีมใน Lobby)
+  pick: 'ch_swap.ogg',                // หยิบเรนเจอร์ขึ้นมาลาก
+  saved: 'eventstage_item_get.ogg',   // บันทึกรูป/ไฟล์ · คัดลอกสำเร็จ (เสียงเก็บไอเท็มในด่านอีเวนต์)
+  reward: 'get_item.ogg',             // เปิดดูรางวัล
+  error: 'ui_click_lock.ogg',         // ทำไม่ได้/ผิดพลาด/ปุ่มล็อก
+  denied: 'click_button_deac.ogg',    // ปุ่มที่ยังกดไม่ได้
 } as const
+
+/** เสียงเข้าโหมดจากเมนูหน้าแรก — ใช้เสียงปุ่มเข้าโหมดนั้นของเกมจริง (ตัดเหลือ ≤2 วิ) */
+export const NAV_SFX: Record<string, string> = {
+  '/gacha-ranger': 'click_gacha.ogg',
+  '/main-stage': 'click_mainstage.ogg',
+  '/special-stage': 'click_spstage.ogg',
+  '/advent-stage': 'click_special.ogg',
+  '/event-stage': 'click_eventstage.ogg',
+  '/labyrinth': 'click_labyrinth.ogg',
+  '/spacetrain': 'click_SpaceTrain.ogg',
+  '/infinity-tower': 'click_endless.ogg',
+}
 
 interface SoundContextValue {
   volume: number                                   // 0..1
   setVolume: (v: number) => void
+  /** ปิดเสียง ↔ เปิดกลับระดับเดิม */
+  toggleMute: () => void
+  /** มีเสียงเล่นไปภายใน ms ล่าสุดไหม (กันเสียงคลิกทั่วไปซ้อนเสียงเฉพาะ) */
+  playedWithin: (ms: number) => boolean
   play: (name: string, vol?: number) => void
   // เล่นไฟล์จาก URL เต็ม (เช่นเสียงท่าของเรนเจอร์บน lerico) — ใช้ระดับเสียงหลักชุดเดียวกับ play
   playUrl: (url: string, vol?: number) => void
@@ -37,10 +63,15 @@ interface SoundContextValue {
 
 const DEFAULT_VOLUME = 0.1
 const STORAGE_KEY = 'sound-volume'
+const PREV_KEY = 'sound-volume-prev'
+// ไฟล์ที่กดบ่อย — โหลดเข้าแคชหลัง interact ครั้งแรก (ไฟล์ละ 4–18 KB)
+const PRELOAD = ['click_global.ogg', 'ch_swap.ogg', 'ui_click_go.ogg', 'click_collect.ogg', 'click_collect_cancel.ogg', 'click_collect_unit.ogg']
 
 const SoundContext = createContext<SoundContextValue>({
   volume: DEFAULT_VOLUME,
   setVolume: () => {},
+  toggleMute: () => {},
+  playedWithin: () => false,
   play: () => {},
   playUrl: () => {},
   playLoop: () => null,
@@ -70,11 +101,45 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   const setVolume = useCallback((v: number) => {
     const next = clamp01(v)
     setVolumeState(next)
-    try { localStorage.setItem(STORAGE_KEY, String(next)) } catch { /* ignore */ }
+    try {
+      localStorage.setItem(STORAGE_KEY, String(next))
+      if (next > 0) localStorage.setItem(PREV_KEY, String(next))
+    } catch { /* ignore */ }
+  }, [])
+
+  const toggleMute = useCallback(() => {
+    if (volumeRef.current > 0) {
+      try { localStorage.setItem(PREV_KEY, String(volumeRef.current)) } catch { /* ignore */ }
+      setVolume(0)
+      return
+    }
+    let prev = DEFAULT_VOLUME
+    try {
+      const n = parseFloat(localStorage.getItem(PREV_KEY) ?? '')
+      if (n > 0) prev = clamp01(n)
+    } catch { /* ignore */ }
+    volumeRef.current = prev
+    setVolume(prev)
+  }, [setVolume])
+
+  // preload เบาๆ หลัง interact ครั้งแรก (ไม่เล่นเสียง — แค่ให้ไฟล์อยู่ในแคช คลิกแรกจะไม่ดีเลย์)
+  useEffect(() => {
+    const warm = () => {
+      if (volumeRef.current <= 0) return
+      window.removeEventListener('pointerdown', warm)
+      for (const f of PRELOAD) {
+        try { const a = new Audio(); a.preload = 'auto'; a.src = `/sound/${f}` } catch { /* ignore */ }
+      }
+    }
+    window.addEventListener('pointerdown', warm, { passive: true })
+    return () => window.removeEventListener('pointerdown', warm)
   }, [])
 
   // เวลาเล่นล่าสุดต่อไฟล์ — กันไฟล์เดียวกันซ้อนจากคลิกเดียว
   const lastPlayedRef = useRef(new Map<string, number>())
+  // เวลาเล่นล่าสุดของเสียงใดๆ — ให้ fallback click รู้ว่ามีเสียงเฉพาะเล่นไปแล้ว
+  const lastAnyRef = useRef(-1e9)
+  const playedWithin = useCallback((ms: number) => performance.now() - lastAnyRef.current < ms, [])
 
   const playUrl = useCallback((url: string, vol = 1) => {
     const master = volumeRef.current
@@ -83,6 +148,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     const last = lastPlayedRef.current.get(url)
     if (last !== undefined && now - last < 50) return
     lastPlayedRef.current.set(url, now)
+    lastAnyRef.current = now
     try {
       const audio = new Audio(url)
       audio.volume = clamp01(master * vol)
@@ -142,7 +208,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   return (
-    <SoundContext.Provider value={{ volume, setVolume, play, playUrl, playLoop, tick }}>
+    <SoundContext.Provider value={{ volume, setVolume, toggleMute, playedWithin, play, playUrl, playLoop, tick }}>
       {children}
     </SoundContext.Provider>
   )

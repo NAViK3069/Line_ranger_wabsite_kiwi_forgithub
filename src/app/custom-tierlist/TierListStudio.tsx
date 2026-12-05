@@ -15,6 +15,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom'
 import RangerPicker, { PICKER_VIEW_DEFAULT, type PickerView } from '../lobby/RangerPicker'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { useSound, SFX } from '@/contexts/SoundContext'
 import { apiFetch, proxyFile } from '@/lib/staticApi'
 import { adminFetch } from '@/lib/adminApi'
 import GachaRangerDetailPopup from '@/components/GachaRangerDetailPopup'
@@ -491,6 +492,7 @@ export default function TierListStudio({ mode = 'public' }: { mode?: 'public' | 
   // ตัวโหลดกลางบังไว้จนบอร์ด + ชื่อ/ธาตุ + ตำแหน่งหน้าพร้อม (ไม่งั้นการ์ดขึ้นเต็มตัวก่อนแล้วกระโดดไปซูมหน้า)
   usePageLoading(loading || !bookReady || !facesReady)
 
+  const { play } = useSound()
   const flash = useCallback((m: string) => { setToast(m); window.setTimeout(() => setToast(t => (t === m ? null : t)), 2200) }, [])
 
   // ── โหลด / บันทึก ──
@@ -549,7 +551,9 @@ export default function TierListStudio({ mode = 'public' }: { mode?: 'public' | 
       pubRef.current = d; setPublished(d)
       setBoard(b => (b ? { ...b, edited: false, base: d.updatedAt ?? null } : b))
       flash(T('เผยแพร่แล้ว — หน้าเว็บจะอัปเดตใน 2–5 นาที', 'Published — the site updates in 2–5 minutes'))
+      play(SFX.saved)
     } catch (err) {
+      play(SFX.error)
       flash(T('เผยแพร่ไม่สำเร็จ: ', 'Publish failed: ') + (err instanceof Error ? err.message : ''))
     } finally { setPublishing(false) }
   }
@@ -572,6 +576,7 @@ export default function TierListStudio({ mode = 'public' }: { mode?: 'public' | 
 
   /** ย้ายเรนเจอร์ไปโซน (เทียร์ / คลัง) ที่ตำแหน่ง index (ไม่ใส่ = ท้ายสุด) */
   const moveItem = useCallback((id: string, zone: string, index?: number) => {
+    play(SFX.place)   // วางเรนเจอร์ลงแถว/คลัง (ลากวาง · แตะโซน · ปุ่มแถวในแถบล่าง/เมนูคลิกขวา)
     update(b => {
       const from = zoneOf(b, id)
       const list = (z: string) => (z === POOL ? b.pool : b.tiers.find(t => t.id === z)!.items)
@@ -582,9 +587,10 @@ export default function TierListStudio({ mode = 'public' }: { mode?: 'public' | 
       to.splice(Math.max(0, Math.min(at, to.length)), 0, id)
       return b
     })
-  }, [])
+  }, [play])
 
   const removeItem = (id: string) => {
+    play(SFX.reset)
     update(b => {
       b.pool = b.pool.filter(x => x !== id); b.tiers.forEach(t => { t.items = t.items.filter(x => x !== id) })
       if (b.meta?.includes(id)) b.removed = [...new Set([...(b.removed ?? []), id])]
@@ -597,8 +603,9 @@ export default function TierListStudio({ mode = 'public' }: { mode?: 'public' | 
     if (!board) return
     const z = zoneOf(board, id)
     // PC ไม่มีแถบล่าง → ไม่ต้องเลือกค้างไว้ (คลิกที่ตัวเรนเจอร์เพื่อเปิดเมนูเอง)
-    if (z) { if (!isPC) setSelected(id); flash(T('มีเรนเจอร์ตัวนี้อยู่แล้ว', 'Already on the board')); return }
+    if (z) { if (!isPC) setSelected(id); play(SFX.error); flash(T('มีเรนเจอร์ตัวนี้อยู่แล้ว', 'Already on the board')); return }
     update(b => { b.pool.unshift(id); b.removed = (b.removed ?? []).filter(x => x !== id); return b })
+    play(SFX.place)
     if (isPC) { flash(T('เพิ่มลงคลังแล้ว — คลิกที่ตัวเรนเจอร์เพื่อจัดเทียร์', 'Added to the pool — click it to place it')); return }
     setSelected(id)
     flash(T('เพิ่มลงคลังแล้ว — แตะเทียร์ด้านล่างเพื่อจัด', 'Added — tap a tier below to place it'))
@@ -634,6 +641,7 @@ export default function TierListStudio({ mode = 'public' }: { mode?: 'public' | 
   const startDrag = (id: string, x: number, y: number) => {
     setSelected(null)
     setDrag({ id, x, y, ...hitTest(x, y) })
+    play(SFX.pick)   // หยิบขึ้นมาลาก
     suppressClick.current = true
     navigator.vibrate?.(8)
   }
@@ -648,6 +656,7 @@ export default function TierListStudio({ mode = 'public' }: { mode?: 'public' | 
   const endDrag = () => {
     const d = dragRef.current
     if (d?.zone) moveItem(d.id, d.zone, d.index)
+    else if (d) play(SFX.reset)   // ปล่อยนอกตาราง = ยกเลิก
     setDrag(null)
     window.setTimeout(() => { suppressClick.current = false }, 50)
   }
@@ -714,7 +723,9 @@ export default function TierListStudio({ mode = 'public' }: { mode?: 'public' | 
       a.click()
       window.setTimeout(() => URL.revokeObjectURL(a.href), 4000)
       flash(T('บันทึกรูปแล้ว', 'Image saved'))
+      play(SFX.saved)
     } catch {
+      play(SFX.error)
       flash(T('บันทึกรูปไม่สำเร็จ', 'Could not save the image'))
     } finally { setExporting(false) }
   }
@@ -729,17 +740,18 @@ export default function TierListStudio({ mode = 'public' }: { mode?: 'public' | 
     a.click()
     window.setTimeout(() => URL.revokeObjectURL(a.href), 4000)
     flash(T('ส่งออกไฟล์แล้ว', 'File exported'))
+    play(SFX.saved)
   }
   /** เลือกไฟล์ → อ่าน → ถามยืนยันก่อนแทนที่ตาราง */
   const onImportFile = async (file: File | undefined) => {
     if (importInput.current) importInput.current.value = ''
     if (!file) return
-    if (file.size > 512 * 1024) { flash(T('ไฟล์ใหญ่เกินไป', 'The file is too large')); return }
+    if (file.size > 512 * 1024) { play(SFX.error); flash(T('ไฟล์ใหญ่เกินไป', 'The file is too large')); return }
     const parsed = parseTierText(await file.text())
     // ตัดรหัสที่ไม่มีใน Ranger Book (พิมพ์ผิด / ไฟล์เก่า) — ถ้ายังโหลดรายชื่อไม่เสร็จก็รับไว้ก่อน
     const known = (id: string) => !Object.keys(book).length || !!book[id]
     const data: ParsedTierList | null = parsed && { ...parsed, tiers: parsed.tiers.map(t => ({ ...t, items: t.items.filter(known) })), pool: parsed.pool.filter(known) }
-    if (!data) { flash(T('อ่านไฟล์ไม่ได้ — ต้องเป็นไฟล์ที่ส่งออกจากหน้านี้', 'Could not read the file — use a file exported from this page')); return }
+    if (!data) { play(SFX.error); flash(T('อ่านไฟล์ไม่ได้ — ต้องเป็นไฟล์ที่ส่งออกจากหน้านี้', 'Could not read the file — use a file exported from this page')); return }
     pendingImport.current = { data, name: file.name }
     setConfirm('import')
   }
@@ -759,10 +771,12 @@ export default function TierListStudio({ mode = 'public' }: { mode?: 'public' | 
     })
     const n = p.tiers.reduce((k, t) => k + t.items.length, 0)
     flash(T(`นำเข้าแล้ว: ${p.tiers.length} แถว · ${n} เรนเจอร์`, `Imported: ${p.tiers.length} rows · ${n} rangers`))
+    play(SFX.saved)
     pendingImport.current = null
   }
 
   const doConfirm = () => {
+    if (confirm && confirm !== 'import') play(SFX.reset)   // ล้าง/รีเซ็ต/ลบ
     if (confirm === 'clear') update(b => { b.pool = [...b.tiers.flatMap(t => t.items), ...b.pool]; b.tiers.forEach(t => { t.items = [] }); return b })
     // รีเซ็ตตาราง = แถว/ชื่อ/สี/ชื่อตารางกลับเป็นค่าเริ่มต้น · เรนเจอร์ในตารางกลับคลังทั้งหมด (คลังไม่ถูกโหลดใหม่)
     if (confirm === 'tiers') update(b => {

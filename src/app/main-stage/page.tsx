@@ -23,6 +23,7 @@ import { EnemySkeleton, SamLoop, Shimmer } from '../infinity-tower/TowerLoading'
 import SiteHeader from '@/components/SiteHeader'
 import { Chip, EnemyList, fmt, H, ItemIcon, RewardGrid, RewardList, triggerText, TRIGGER_TONE, tx, type L, type Tfn } from './StageParts'
 import { BTN, btnFor, Digit, type Btn } from './StageBtn'
+import { SFX } from '@/contexts/SoundContext'
 
 // canvas + โหลดไฟล์ .sam → ฝั่ง browser เท่านั้น
 const AreaMap = dynamic(() => import('./AreaMap'), { ssr: false })
@@ -436,7 +437,7 @@ function JumpPanel({ T, range, areas, lang, onGo, autoFocus = true }: {
       <p className="mt-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-gray-400">{T('ไปพื้นที่', 'Jump to area')}</p>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[45vh] overflow-y-auto overscroll-contain pr-1">
         {areas.map(a => (
-          <button key={a.code} type="button" onClick={() => go(a.stages[0].no)}
+          <button key={a.code} type="button" data-sound={SFX.select} onClick={() => go(a.stages[0].no)}
             className="flex items-center gap-2 rounded-xl bg-white/5 px-2 py-1.5 text-left ring-1 ring-white/10 hover:bg-fuchsia-500/20 active:bg-white/15">
             <span className="shrink-0 rounded-md bg-black/30 px-1.5 text-[11px] font-bold leading-5 text-amber-200">{a.no}</span>
             <span className="min-w-0">
@@ -784,7 +785,7 @@ function TreasureBar({ t, land, stages, lang, T, open, onToggle }: {
 /** on = ด่านที่เปิดอยู่ (สว่าง + ใหญ่ขึ้นนิดหน่อย) · dim = ด่านอื่นในพื้นที่เดียวกันตอนมีด่านเปิด (มืดลงนิดหน่อย ให้ด่านที่เปิดเด่น) */
 function StageButton({ s, b, on, dim, onClick, T }: { s: MSStage; b: Btn; on: boolean; dim: boolean; onClick: () => void; T: Tfn }) {
   return (
-    <button id={`st-${s.code}`} onClick={onClick} aria-expanded={on}
+    <button id={`st-${s.code}`} data-sound={SFX.select} onClick={onClick} aria-expanded={on}
       aria-label={`${T('ด่าน', 'Stage')} ${s.no}${s.boss ? ` (${T('บอส', 'Boss')})` : ''}`}
       className="group relative flex flex-col items-center rounded-xl pt-0.5 transition-transform active:scale-95">
       <span className={`relative block w-full aspect-[90/76] transition-[transform,filter] duration-200 ${on ? 'z-10 scale-[1.14]' : dim ? 'brightness-[0.5] saturate-[0.7] group-hover:brightness-90' : ''}`}>

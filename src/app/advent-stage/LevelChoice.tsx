@@ -10,6 +10,7 @@ import type { TIcon } from '@/lib/infinityTower'
 import type { AdvDiff } from '@/lib/adventStage'
 import { GameIcon } from '../infinity-tower/atlas'
 import type { L } from '../main-stage/StageParts'
+import { SFX } from '@/contexts/SoundContext'
 
 export const mlIcon = (name: string, lang: L): TIcon => ({ atlas: lang === 'th' ? 'advml_th' : 'advml_en', frame: `ml_advent_${name}_${lang}.png` })
 
@@ -47,7 +48,7 @@ const GLOW: Record<AdvDiff, string> = { very_easy: 'bg-lime-400', easy: 'bg-gree
 
 export function LevelChoice({ diff, name, lang, on, dim, onClick }: { diff: AdvDiff; name: string; lang: L; on?: boolean; dim?: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} aria-pressed={on} aria-label={name} title={name}
+    <button data-sound={SFX.select} onClick={onClick} aria-pressed={on} aria-label={name} title={name}
       className={`group relative block w-full aspect-[132/142] transition-transform duration-150 ${on ? 'scale-[1.06] drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]' : 'hover:scale-[1.05] active:scale-[0.97]'} ${dim ? 'opacity-55 hover:opacity-100' : ''}`}>
       {/* ปุ่มที่เลือก: แสงเรืองจางๆ ด้านหลัง (ไม่มีกรอบ) */}
       <span aria-hidden className={`pointer-events-none absolute left-1/2 top-[40%] -translate-x-1/2 -translate-y-1/2 w-[62%] aspect-square rounded-full blur-xl transition-opacity ${on ? 'opacity-45' : 'opacity-0'} ${GLOW[diff]}`} />

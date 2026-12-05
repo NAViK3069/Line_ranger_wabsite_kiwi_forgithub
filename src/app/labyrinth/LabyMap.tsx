@@ -16,6 +16,7 @@ import type { LabyrinthIndex, LbMap, LbTile } from '@/lib/labyrinth'
 import { useIconUrl } from '../infinity-tower/atlas'
 import { tx, type L } from '../main-stage/StageParts'
 import FxLayer, { landmarkFx, type FxItem } from './LabyFx'
+import { SFX } from '@/contexts/SoundContext'
 
 /** ระยะห่างระหว่างช่อง (พิกเซลของไฟล์) — กว้างกว่าหน้าบน 248 นิดหน่อย ให้เห็นช่องว่าง + ทางเชื่อม */
 const SX = 172, SY = 80
@@ -172,7 +173,7 @@ export default function LabyMap({ map, level, data, sel, onSelect, label, info =
           const st = data.stages[t.s[li]]
           const hitW = 190, hitH = 170
           return (
-            <button key={t.c} type="button" onClick={() => onSelect(t.c)} aria-label={label(t)} aria-pressed={sel === t.c}
+            <button key={t.c} type="button" data-sound={SFX.select} onClick={() => onSelect(t.c)} aria-label={label(t)} aria-pressed={sel === t.c}
               className="group absolute z-[999] rounded-full outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
               style={{ left: `${((X - hitW / 2 - box.x0) / box.w) * 100}%`, top: `${((Y - hitH + FACE_H / 2 - box.y0) / box.h) * 100}%`, width: `${(hitW / box.w) * 100}%`, height: `${(hitH / box.h) * 100}%` }}>
               {st?.restrict && !info && <RestrictDot r={st.restrict} />}

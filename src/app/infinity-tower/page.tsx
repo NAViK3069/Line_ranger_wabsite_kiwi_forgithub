@@ -21,6 +21,7 @@ import { GameIcon, useIconUrl } from './atlas'
 import TowerEnemyPopup from './TowerEnemyPopup'
 import { EnemySkeleton, FloorsLoader, preloadLoaderAnim } from './TowerLoading'
 import SiteHeader from '@/components/SiteHeader'
+import { SFX } from '@/contexts/SoundContext'
 
 // canvas + โหลดไฟล์ .sam → ฝั่ง browser เท่านั้น
 const TowerGate = dynamic(() => import('./TowerGate'), { ssr: false })
@@ -422,7 +423,7 @@ function DesktopJump({ T, max, value, onChange, onGo }: {
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fuchsia-200/80">{T('ชั้นลัด', 'Quick floors')}</p>
           <div className="grid grid-cols-4 gap-1.5">
             {[1, 50, 100, 150, 200, 250, 300, max].map(q => (
-              <button key={q} onClick={() => go(q)} className="h-9 rounded-lg bg-white/5 text-sm text-gray-100 ring-1 ring-white/10 hover:bg-fuchsia-500/25 hover:text-white">
+              <button key={q} data-sound={SFX.select} onClick={() => go(q)} className="h-9 rounded-lg bg-white/5 text-sm text-gray-100 ring-1 ring-white/10 hover:bg-fuchsia-500/25 hover:text-white">
                 {q}
               </button>
             ))}
@@ -474,7 +475,7 @@ const FloorCard = memo(function FloorCard({ f, data, lang, T, open, onToggle, on
   return (
     <li id={f.code} style={{ ['--i' as string]: order }}>
       <article className={`${flash ? 'it-flash ' : ''}rounded-2xl border bg-[#181026]/95 overflow-hidden transition-colors ${open ? 'border-fuchsia-400/45 shadow-[0_0_0_1px_rgba(217,70,239,0.15),0_10px_30px_rgba(0,0,0,0.35)]' : TONE[f.battle].ring}`}>
-        <button onClick={() => onToggle(f.code)} aria-expanded={open} className="block w-full text-left active:bg-white/[0.03] sm:hover:bg-white/[0.02]">
+        <button data-sound={SFX.select} onClick={() => onToggle(f.code)} aria-expanded={open} className="block w-full text-left active:bg-white/[0.03] sm:hover:bg-white/[0.02]">
           <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,176px))]">
             {/* ── ส่วนหัว: ประตู + ประเภทด่าน + รางวัลผ่านชั้น ── */}
             <div className="flex gap-3 p-3">
@@ -813,7 +814,7 @@ function JumpSheet({ T, max, value, onChange, desc, onDesc, onGo, onTop, onClose
         </form>
         <div className="mt-3 grid grid-cols-4 gap-2">
           {quick.map(q => (
-            <button key={q} onClick={() => onGo(q)} className="h-10 rounded-xl border border-white/10 bg-white/5 text-sm text-gray-100 active:bg-white/15">
+            <button key={q} data-sound={SFX.select} onClick={() => onGo(q)} className="h-10 rounded-xl border border-white/10 bg-white/5 text-sm text-gray-100 active:bg-white/15">
               {T(`ชั้น ${q}`, `${q}F`)}
             </button>
           ))}

@@ -15,6 +15,7 @@ import GachaRangerDetailPopup from '@/components/GachaRangerDetailPopup'
 import { GameIcon } from '../infinity-tower/atlas'
 import { fmt, ItemIcon, short, tx, type L, type Tfn } from '../main-stage/StageParts'
 import { Stars } from '../special-stage/DropCards'
+import { SFX } from '@/contexts/SoundContext'
 
 type Tab = 'point' | 'rank'
 const lab = (lang: L) => (lang === 'th' ? 'th' : 'en')
@@ -71,7 +72,7 @@ export function LabyRewardEntry({ data, lang, T }: { data: LabyrinthIndex; lang:
       </div>
       <div className="grid grid-cols-2 gap-2 p-2 sm:gap-3 sm:p-3">
         {btns.map(b => (
-          <button key={b.k} onClick={() => setOpen(b.k)} aria-haspopup="dialog" disabled={!b.tier}
+          <button key={b.k} data-sound={SFX.reward} onClick={() => setOpen(b.k)} aria-haspopup="dialog" disabled={!b.tier}
             className={`group relative flex min-w-0 flex-col items-center gap-2 rounded-xl bg-gradient-to-b ${b.tone} to-transparent px-2 pt-2.5 pb-2 sm:pt-3 sm:pb-2.5 ring-1 transition-all hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-40`}>
             <span className="flex h-6 sm:h-7 items-center">
               <GameIcon icon={tabLabel(b.k, true, lang)} alt={b.k === 'point' ? T('คะแนนรวม', 'Total points') : T('อันดับ', 'Rank')} className="h-full w-auto max-w-full drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]" />
@@ -122,7 +123,7 @@ function LabyRewardPopup({ data, lang, T, tab, onTab, onClose }: {
             <span className="relative flex h-11 items-center rounded-full bg-gradient-to-b from-[#7a5cf0] to-[#4630b0] px-6 shadow-[inset_0_2px_0_rgba(255,255,255,0.3),0_3px_0_#251a66]">
               <GameIcon icon={{ atlas: 'laby16', frame: `ml_labyrinth_reward_title_${lab(lang)}.png` }} alt={T('รางวัล', 'Reward')} className="h-8 w-auto" />
             </span>
-            <button onClick={onClose} aria-label={T('ปิด', 'Close')}
+            <button data-sound={SFX.close} onClick={onClose} aria-label={T('ปิด', 'Close')}
               className="absolute right-0.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-[#17123d] text-indigo-100 ring-2 ring-[#7d76e0] hover:bg-[#221b55]">
               <span className="material-icons-round text-[20px]">close</span>
             </button>

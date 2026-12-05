@@ -25,6 +25,7 @@ import type { SpArea } from '@/lib/specialStage'
 import { renderSAMFrame } from '@/lib/animation/samRenderer'
 import { loadSam } from '../gear-options/tutorials/sam'
 import { GameIcon } from '../infinity-tower/atlas'
+import { SFX } from '@/contexts/SoundContext'
 
 /** pt ต่อพิกเซลของไฟล์ภาพ */
 const PX = 0.5
@@ -115,7 +116,7 @@ export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit, m
         const marked = mark ? mark.includes(st.code) : null
         const n = Math.min(5, Math.max(1, Number(st.code.slice(4, 6)) || st.idx))
         return (
-          <button key={st.code} id={`st-${st.code}`} onClick={() => onToggle(st.code)}
+          <button key={st.code} id={`st-${st.code}`} data-sound={SFX.select} onClick={() => onToggle(st.code)}
             aria-label={`${final ? 'BOSS' : n}`} aria-pressed={on}
             className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-[transform,filter] duration-300
               ${on ? 'z-10 scale-[1.2]' : 'hover:scale-110'}

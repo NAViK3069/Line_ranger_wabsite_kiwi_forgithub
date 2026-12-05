@@ -11,6 +11,7 @@ import type { LabyrinthIndex } from '@/lib/labyrinth'
 import { GameIcon } from '../infinity-tower/atlas'
 import { tx, type L, type Tfn } from '../main-stage/StageParts'
 import { ArtifactBook, ArtifactIcon, GradeIcon } from './LabyParts'
+import { SFX } from '@/contexts/SoundContext'
 
 const BOOK_ICON = { atlas: 'laby16' as const, frame: 'labyrinth_main_icon_artifact.png' }
 
@@ -35,7 +36,7 @@ export function LabyArtifactEntry({ data, lang, T }: { data: LabyrinthIndex; lan
 
   return (
     <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#181026]/95">
-      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
+      <button type="button" data-sound={SFX.open} onClick={() => setOpen(true)} aria-haspopup="dialog"
         className="group relative flex w-full items-center gap-3 overflow-hidden px-3 py-2.5 text-left transition-colors hover:bg-white/[0.03] sm:gap-4 sm:px-4 sm:py-3">
         {/* แสงพื้นหลัง */}
         <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-amber-400/[0.13] via-violet-500/[0.06] to-transparent" />
@@ -108,7 +109,7 @@ function LabyArtifactPopup({ data, lang, T, onClose }: { data: LabyrinthIndex; l
             <GameIcon icon={BOOK_ICON} alt="" className="h-8 w-8 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]" />
             <span className="font-[family-name:var(--font-line)] text-[18px] text-white [text-shadow:0_2px_0_#251a66]">{T('คลังโบราณวัตถุ', 'Artifact book')}</span>
           </span>
-          <button onClick={onClose} aria-label={T('ปิด', 'Close')}
+          <button data-sound={SFX.close} onClick={onClose} aria-label={T('ปิด', 'Close')}
             className="absolute right-0.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-[#17123d] text-indigo-100 ring-2 ring-[#7d76e0] hover:bg-[#221b55]">
             <span className="material-icons-round text-[20px]">close</span>
           </button>

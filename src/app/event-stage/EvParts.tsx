@@ -15,6 +15,7 @@ import { GameIcon } from '../infinity-tower/atlas'
 import { SamLoop } from '../infinity-tower/TowerLoading'
 import { fmt, short, type L, type Tfn } from '../main-stage/StageParts'
 import { LABEL } from '../advent-stage/LevelChoice'
+import { SFX } from '@/contexts/SoundContext'
 
 /** ค่าพลังที่ระดับ L (เหมือน evTowerAt ใน lib — lib ฝั่งเซิร์ฟเวอร์ import มาฝั่ง browser ไม่ได้) */
 const towerAt = (s: EvStructure, level: number) => ({ hp: s.hp + s.hpDelta * (level - 1), atk: s.atk + s.atkDelta * (level - 1) })
@@ -45,7 +46,7 @@ const FEATHER_IC: TIcon = { atlas: 'commonui', frame: 'stage_feather_icon.png' }
 export function EvLevelButton({ s, name, lang, T, on, onClick }: { s: EvStage; name: string; lang: L; T: Tfn; on: boolean; onClick: () => void }) {
   const [w, h] = LABEL[lang][s.diff]
   return (
-    <button onClick={onClick} aria-pressed={on} aria-label={name}
+    <button data-sound={SFX.select} onClick={onClick} aria-pressed={on} aria-label={name}
       className={`group relative flex flex-col items-center gap-1.5 p-1.5 sm:p-2 transition-all ${on ? '' : 'opacity-60 saturate-[0.7] hover:opacity-90 hover:saturate-100'}`}>
       {/* ปุ่มที่เลือก: แสงเรืองจางๆ ด้านหลัง (ไม่มีกรอบ) */}
       <span aria-hidden className={`pointer-events-none absolute left-1/2 top-[36%] -translate-x-1/2 -translate-y-1/2 w-[58%] max-w-[72px] aspect-square rounded-full blur-xl transition-opacity ${on ? 'opacity-45' : 'opacity-0'} ${GLOW[s.diff]}`} />
@@ -198,7 +199,7 @@ export function PointCalc({ s, rules, topPoint, T }: { s: EvStage; rules: EvRule
             <span className="text-[12px] text-gray-300">{T('ระยะทางที่ไปได้', 'Distance reached')}</span>
             <span className="flex items-center gap-1.5">
               <span className="flex h-9 items-stretch overflow-hidden rounded-lg bg-black/45 ring-1 ring-white/15 focus-within:ring-amber-300/80">
-                <button type="button" onClick={() => setDist(Math.max(0, d - 10))} disabled={d <= 0} aria-label={T('ลด 10 m', 'Minus 10 m')}
+                <button type="button" data-sound={SFX.tick} onClick={() => setDist(Math.max(0, d - 10))} disabled={d <= 0} aria-label={T('ลด 10 m', 'Minus 10 m')}
                   className="flex w-8 items-center justify-center text-amber-200/80 hover:bg-white/10 disabled:opacity-30">
                   <span className="material-icons-round text-[18px]">remove</span>
                 </button>
@@ -209,12 +210,12 @@ export function PointCalc({ s, rules, topPoint, T }: { s: EvStage; rules: EvRule
                     className="w-[46px] self-center bg-transparent text-right font-[family-name:var(--font-line)] text-[16px] leading-none text-white tabular-nums focus:outline-none" />
                   <span className="self-center text-[11.5px] text-gray-400">m</span>
                 </span>
-                <button type="button" onClick={() => setDist(Math.min(maxM, d + 10))} disabled={d >= maxM} aria-label={T('เพิ่ม 10 m', 'Plus 10 m')}
+                <button type="button" data-sound={SFX.tick} onClick={() => setDist(Math.min(maxM, d + 10))} disabled={d >= maxM} aria-label={T('เพิ่ม 10 m', 'Plus 10 m')}
                   className="flex w-8 items-center justify-center text-amber-200/80 hover:bg-white/10 disabled:opacity-30">
                   <span className="material-icons-round text-[18px]">add</span>
                 </button>
               </span>
-              <button type="button" onClick={() => setDist(maxM)} title={T('ไปถึงป้อมสุดท้าย', 'Reach the final tower')}
+              <button type="button" data-sound={SFX.max} onClick={() => setDist(maxM)} title={T('ไปถึงป้อมสุดท้าย', 'Reach the final tower')}
                 className={`h-9 rounded-lg px-2 text-[11.5px] tabular-nums ring-1 transition-colors ${d >= maxM ? 'bg-amber-400/20 text-amber-100 ring-amber-300/50' : 'text-gray-300 ring-white/10 hover:bg-white/[0.06]'}`}>
                 {T('สูงสุด', 'Max')} ~{fmt(maxM)} m
               </button>

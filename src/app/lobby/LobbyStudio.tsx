@@ -25,6 +25,7 @@ import { apiFetch } from '@/lib/staticApi'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { useSound, SFX } from '@/contexts/SoundContext'
 import { usePro } from '@/contexts/ProContext'
 import { SAMParser } from '@/lib/animation/samParser'
 import {
@@ -435,6 +436,7 @@ interface Props {
 
 export default function LobbyStudio({ admin = false }: Props) {
   const { tStat } = useLanguage()
+  const { play } = useSound()
   const { isPro, loading: proLoading } = usePro()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // cache ของที่โหลดแล้ว คีย์ = ค่าของตัวเลือก (โหลดตอนถูกเลือกจริงเท่านั้น ไม่โหลดล่วงหน้าทั้งชุด)
@@ -816,6 +818,7 @@ export default function LobbyStudio({ admin = false }: Props) {
     setTeams(t => ({ ...t, [side]: t[side].map((s0, i) => (i === index ? { ...s0, ...next } : s0)) }))
 
   const pickRanger = async (r: RangerRow) => {
+    play(SFX.place)   // ใส่เรนเจอร์ลงช่องทีม
     const target = picking
     if (!target) return
     setPicking(null)
@@ -842,10 +845,12 @@ export default function LobbyStudio({ admin = false }: Props) {
         a.href = url
         a.download = 'lobby.png'
         a.click()
+        play(SFX.saved)
         URL.revokeObjectURL(url)
       }, 'image/png')
     } catch {
       // toBlob โยน SecurityError ถ้ามีรูปข้ามโดเมนหลุดมาวาดบนผืนผ้า
+      play(SFX.error)
       setError(tStat('Cannot save the image — a file blocked reading the canvas'))
     }
   }
@@ -854,6 +859,7 @@ export default function LobbyStudio({ admin = false }: Props) {
     try {
       await navigator.clipboard.writeText(code)
       setCopied(true)
+      play(SFX.saved)
       setTimeout(() => setCopied(false), 1500)
     } catch { /* clipboard ไม่รองรับ — ผู้ใช้ยังเลือกข้อความในกล่องเองได้ */ }
   }
@@ -1297,7 +1303,7 @@ export default function LobbyStudio({ admin = false }: Props) {
           names={names}
           busy={busySlot}
           onAdd={(side, index) => setPicking({ side, index })}
-          onClear={(side, index) => setSlot(side, index, { rangerId: null, level: 1, talent: 0 })}
+          onClear={(side, index) => { play(SFX.reset); setSlot(side, index, { rangerId: null, level: 1, talent: 0 }) }}
           onLevel={(side, index, level) => setSlot(side, index, { level: Math.max(1, level) })}
           onTalent={(side, index, talent) => setSlot(side, index, { talent })}
           onSwap={(from, to) => setTeams(t => {

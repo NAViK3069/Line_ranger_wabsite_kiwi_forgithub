@@ -19,6 +19,7 @@ import { SpBtnArt } from '../special-stage/PlanetLayer'
 import { LevelArt } from '../advent-stage/LevelChoice'
 import TempleArt from '../advent-stage/TempleArt'
 import { CAT, diffOf, IC, imgUrl, SP_PICKABLE, SP_STATUS_LABEL, spStatus, stageLabel, type Tfn } from './stages'
+import { SFX } from '@/contexts/SoundContext'
 
 // ฉากพื้นที่แบบหน้า /main-stage (แผนที่เกม + อนิเมชันฉาก) — canvas → ฝั่ง browser เท่านั้น
 const AreaMap = dynamic(() => import('../main-stage/AreaMap'), { ssr: false })
@@ -90,7 +91,7 @@ export default function StagePicker({ data, lang, T, onPick, onClose }: {
             <h3 className="min-w-0 flex-1 truncate font-[family-name:var(--font-line)] text-[17px] text-white">
               {group ? tx(group.name, lang) : T('เลือกด่าน', 'Choose a stage')}
             </h3>
-            <button onClick={onClose} aria-label={T('ปิด', 'Close')}
+            <button data-sound={SFX.close} onClick={onClose} aria-label={T('ปิด', 'Close')}
               className="w-9 h-9 flex items-center justify-center rounded-xl text-gray-400 hover:bg-white/10 hover:text-white"><span className="material-icons-round">close</span></button>
           </div>
           <div role="tablist" className="grid grid-cols-3 gap-1 rounded-2xl bg-black/40 p-1 ring-1 ring-white/10">
@@ -127,7 +128,7 @@ export default function StagePicker({ data, lang, T, onPick, onClose }: {
               // สเตจหลัก: การ์ดพื้นที่แบบหน้า /main-stage — ฉากพื้นที่บนแผนที่เกม + ป้าย AREA + ชื่อ
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {shown.map(g => (
-                  <button key={g.code} onClick={() => setGroup(g)}
+                  <button key={g.code} data-sound={SFX.select} onClick={() => setGroup(g)}
                     className={`group overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b ${CAT[cat].card} to-[#140d22] text-left hover:border-white/30 active:scale-[0.98] transition`}>
                     <span className="relative block">
                       <Thumb g={g} cat={cat} className="w-full rounded-none ring-0" />
@@ -144,7 +145,7 @@ export default function StagePicker({ data, lang, T, onPick, onClose }: {
               // สเตจพิเศษ: ดาวเต็มดวง (ดาวที่ปิดอยู่ = มืดลง) · ปุ่มด่านแบบ /special-stage อยู่ในขั้นถัดไป
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {shown.map(g => (
-                  <button key={g.code} onClick={() => setGroup(g)}
+                  <button key={g.code} data-sound={SFX.select} onClick={() => setGroup(g)}
                     className={`group overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b ${CAT[cat].card} to-[#140d22] text-left hover:border-white/30 active:scale-[0.98] transition`}>
                     <span className="relative block">
                       {/* ดาวเต็มดวง (ไม่มีปุ่มด่าน/ป้ายชื่อ — ปุ่มอยู่ในขั้นเลือกด่าน) */}
@@ -162,7 +163,7 @@ export default function StagePicker({ data, lang, T, onPick, onClose }: {
               // สเตจจุติ: วิหาร + เรนเจอร์จุติ + เอฟเฟกต์ธาตุ แบบ /advent-stage
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
                 {shown.map(g => (
-                  <button key={g.code} onClick={() => setGroup(g)}
+                  <button key={g.code} data-sound={SFX.select} onClick={() => setGroup(g)}
                     className={`group overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b ${CAT[cat].card} to-[#140d22] text-left hover:border-white/30 active:scale-[0.98] transition`}>
                     <span className="relative block px-3 pt-2">
                       <Temple g={g} className="w-full" />
@@ -189,7 +190,7 @@ export default function StagePicker({ data, lang, T, onPick, onClose }: {
               {/* ปุ่มด่าน 12 ปุ่มของเกม (ชุดเดียวกับ /main-stage) + ขนนก/EXP ใต้ปุ่ม */}
               <div className="grid grid-cols-4 sm:grid-cols-6 gap-x-2 gap-y-3">
                 {group.stages.map(s => (
-                  <button key={s.c} onClick={() => onPick(cat, s.c)} aria-label={`${T('ด่าน', 'Stage')} ${s.n}`}
+                  <button key={s.c} data-sound={SFX.select} onClick={() => onPick(cat, s.c)} aria-label={`${T('ด่าน', 'Stage')} ${s.n}`}
                     className="group flex flex-col items-center rounded-xl p-1 hover:bg-white/[0.06] active:scale-95 transition">
                     <StageBtnArt b={btnFor(cat as 'normal' | 'hard' | 'extreme', group.season ?? 1)} no={s.n ?? 0} boss={!!s.b}
                       className="w-[64px] sm:w-[72px] transition-[filter,transform] group-hover:brightness-110 group-hover:scale-105" />
@@ -215,7 +216,7 @@ export default function StagePicker({ data, lang, T, onPick, onClose }: {
                 {group.stages.map(s => {
                   const d = diffOf(s.d), b = spBtnOf(group, s.c)
                   return (
-                    <button key={s.c} onClick={() => onPick(cat, s.c)} aria-label={`${T('ด่าน', 'Stage')} ${s.l}`}
+                    <button key={s.c} data-sound={SFX.select} onClick={() => onPick(cat, s.c)} aria-label={`${T('ด่าน', 'Stage')} ${s.l}`}
                       className="group flex flex-col items-center rounded-xl p-1 hover:bg-white/[0.06] active:scale-95 transition">
                       <SpBtnArt final={b.final} n={b.n} lit={!group.off} className="relative w-[56px] sm:w-[60px] transition-transform group-hover:scale-105" />
                       {d && <span className={`mt-0.5 text-[11px] font-semibold ${d.tone}`}>{T(d.th, d.en)}</span>}
@@ -241,7 +242,7 @@ export default function StagePicker({ data, lang, T, onPick, onClose }: {
                 {group.stages.map(s => {
                   const d = diffOf(s.d)
                   return (
-                    <button key={s.c} onClick={() => onPick(cat, s.c)} aria-label={d ? T(d.th, d.en) : s.l}
+                    <button key={s.c} data-sound={SFX.select} onClick={() => onPick(cat, s.c)} aria-label={d ? T(d.th, d.en) : s.l}
                       className="group flex flex-col items-center rounded-xl p-1 hover:bg-white/[0.06] active:scale-95 transition">
                       <LevelArt diff={s.d as AdvDiff} name={d ? T(d.th, d.en) : ''} lang={lang} className="relative w-full max-w-[96px] transition-transform group-hover:scale-105" />
                       <span className="mt-0.5 flex items-center gap-0.5 text-[10.5px] sm:text-[11.5px] tabular-nums text-gray-300"><GameIcon icon={IC.exp} className="w-3.5 h-3.5" />{fmtShort(s.e)}</span>
@@ -256,7 +257,7 @@ export default function StagePicker({ data, lang, T, onPick, onClose }: {
               {group.stages.map(s => {
                 const d = diffOf(s.d)
                 return (
-                  <button key={s.c} onClick={() => onPick(cat, s.c)}
+                  <button key={s.c} data-sound={SFX.select} onClick={() => onPick(cat, s.c)}
                     className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-left hover:border-amber-300/50 hover:bg-white/[0.08] active:scale-[0.98] transition">
                     <span className="flex items-baseline gap-1.5">
                       <span className="font-[family-name:var(--font-line)] text-[18px] text-white">{stageLabel(cat, s, T)}</span>

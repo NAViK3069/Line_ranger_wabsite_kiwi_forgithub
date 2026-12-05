@@ -12,6 +12,7 @@
 
 import Link from 'next/link'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { NAV_SFX, SFX } from '@/contexts/SoundContext'
 
 interface Item {
   href: string
@@ -121,6 +122,8 @@ export default function HomeMenu() {
         <Link
           key={it.href}
           href={it.href}
+          // เสียงเข้าโหมดของเกมจริง (ด่านหลัก/สเตจพิเศษ/หอคอย/กาชา ...) · เมนูอื่น = เสียง "ไป" สั้นๆ
+          data-sound={NAV_SFX[it.href] ?? SFX.select}
           className={`w-[calc(50%-6px)] sm:w-[calc(50%-7px)] lg:w-[calc(25%-10.5px)] group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-sm
             p-3.5 sm:px-4 sm:py-3.5 lg:px-3.5 xl:px-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-3.5 lg:gap-3 xl:gap-3.5
             transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/[0.07] active:scale-[0.98] ${it.hover}`}

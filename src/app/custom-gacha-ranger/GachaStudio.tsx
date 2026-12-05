@@ -18,6 +18,7 @@ import { apiFetch } from '@/lib/staticApi'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { useSound, SFX } from '@/contexts/SoundContext'
 import { usePro } from '@/contexts/ProContext'
 import { SAMParser } from '@/lib/animation/samParser'
 import {
@@ -297,6 +298,7 @@ async function loadRef(r: AssetRef): Promise<Loaded> {
 export default function GachaStudio() {
   const admin = SETUP_MODE
   const { tStat } = useLanguage()
+  const { play } = useSound()
   const { isPro, loading: proLoading } = usePro()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // cache ของที่โหลดแล้ว คีย์ = ค่าของตัวเลือก (โหลดตอนถูกเลือกจริงเท่านั้น ไม่โหลดล่วงหน้าทั้งชุด)
@@ -981,10 +983,12 @@ export default function GachaStudio() {
         a.href = url
         a.download = 'gacha-ranger.png'
         a.click()
+        play(SFX.saved)
         URL.revokeObjectURL(url)
       }, 'image/png')
     } catch {
       // toBlob โยน SecurityError ถ้ามีรูปข้ามโดเมนหลุดมาวาดบนผืนผ้า
+      play(SFX.error)
       setError(tStat('Cannot save the image — a file blocked reading the canvas'))
     }
   }
@@ -993,6 +997,7 @@ export default function GachaStudio() {
     try {
       await navigator.clipboard.writeText(code)
       setCopied(true)
+      play(SFX.saved)
       setTimeout(() => setCopied(false), 1500)
     } catch { /* clipboard ไม่รองรับ — ผู้ใช้ยังเลือกข้อความในกล่องเองได้ */ }
   }

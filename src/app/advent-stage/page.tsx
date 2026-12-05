@@ -30,6 +30,7 @@ import { Chip, ELEMENT_ICON, EnemyList, fmt, H, RewardList, short, thumbOf, trig
 import RangerModal, { type RangerList } from './RangerModal'
 import { LevelChoice, LevelLabel } from './LevelChoice'
 import TempleArt from './TempleArt'
+import { SFX } from '@/contexts/SoundContext'
 
 // canvas → ฝั่ง browser เท่านั้น
 const StageScene = dynamic(() => import('../main-stage/StageScene'), { ssr: false })
@@ -381,7 +382,7 @@ function InfoTiles({ a, data, lang, T, onList, unitItem, gimmick, counter }: {
             <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-200/75">{T('เรนเจอร์จุติ', 'Advent Ranger')}</p>
             <p className="truncate font-[family-name:var(--font-line)] text-[14px] leading-tight text-amber-50">{tx(unitItem?.name, lang)}</p>
             {a.hyperCount > 0 && (
-              <button onClick={() => onList({ kind: 'hyper', unit: a.unit! })}
+              <button data-sound={SFX.open} onClick={() => onList({ kind: 'hyper', unit: a.unit! })}
                 className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-pink-500/15 pl-1 pr-2 h-6 text-[11px] text-pink-100 ring-1 ring-pink-300/30 hover:bg-pink-500/25">
                 <span className="material-icons-round text-[14px]">upgrade</span>
                 <span className="truncate"><span className="sm:hidden">{T(`อัพไฮเปอร์ ${a.hyperCount}`, `Hyper evo ${a.hyperCount}`)}</span><span className="hidden sm:inline">{T(`ใช้อัพไฮเปอร์ ${a.hyperCount} ตัว`, `Hyper evo for ${a.hyperCount}`)}</span></span>
@@ -402,7 +403,7 @@ function InfoTiles({ a, data, lang, T, onList, unitItem, gimmick, counter }: {
             <p className="text-[10px] font-semibold uppercase tracking-wider text-violet-200/75">{tx(data.ui.GIMMICK_EFFECT, lang) || T('ผลลัพธ์ขัดขวาง', 'Gimmick')}</p>
             <p className="truncate font-[family-name:var(--font-line)] text-[14px] leading-tight text-violet-50">{tx(gimmick.name, lang)}</p>
             {counter && (
-              <button onClick={() => onList({ kind: 'counter', code: counter.code })} title={tx(counter.desc, lang)}
+              <button data-sound={SFX.open} onClick={() => onList({ kind: 'counter', code: counter.code })} title={tx(counter.desc, lang)}
                 className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-emerald-500/15 pl-0.5 pr-2 h-6 text-[11px] text-emerald-100 ring-1 ring-emerald-300/30 hover:bg-emerald-500/25">
                 {counter.icon ? <GameIcon icon={{ url: counter.icon }} size={20} /> : <span className="material-icons-round text-[14px]">shield</span>}
                 <span className="truncate"><span className="hidden sm:inline">{T('ต้านด้วย', 'Counter:')} </span>{tx(counter.name, lang)}</span>
@@ -575,7 +576,7 @@ function GimmickPanel({ s, data, lang, T, onList }: { s: AdvStage; data: AdventS
           )
         })}
         {s.recommend[0] && (
-          <button onClick={() => onList({ kind: 'counter', code: s.recommend[0] })}
+          <button data-sound={SFX.open} onClick={() => onList({ kind: 'counter', code: s.recommend[0] })}
             className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500/20 h-9 text-[13px] font-semibold text-emerald-100 ring-1 ring-emerald-300/35 hover:bg-emerald-500/30">
             <span className="material-icons-round text-[18px]">groups</span>
             {tx(data.ui.RETAIN_ABILITY_RANGERS, lang)}

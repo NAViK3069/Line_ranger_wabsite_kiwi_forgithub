@@ -11,6 +11,7 @@ import type { SpaceTrainIndex, StObj } from '@/lib/spaceTrain'
 import { GameIcon } from '../infinity-tower/atlas'
 import { fmt, type Tfn } from '../main-stage/StageParts'
 import { CONE, CONE_PCT, coneIcon, EL_TONE, ElIcon, elName, enemyThumb, hitDamage, hitRatio, IC, itemIcon, objName, ObjIcon, POOL_TONE, poolKind, RANGER_ELS } from './StParts'
+import { SFX } from '@/contexts/SoundContext'
 
 /** px ต่อหน่วยระยะของเกม — สเกลเดียวกันทั้งแนวนอนและแนวตั้ง ให้สัดส่วนเหมือนในเกม
  *  (ในเกม: เลนสูง ~100 · แผ่นบัฟยาว 414 · ป้าย START/FINISH 274×100 · กรวย 76×122 · กล่องดาว 42×40) */
@@ -252,7 +253,7 @@ function PickInfo({ pick, data, unitEl, T, onClose }: { pick: Pick; data: SpaceT
           {kind === 'o' && <p className="mt-1 text-[12px] text-gray-300">{CONE_PCT[code] === 100 ? T('ชนแล้วเรนเจอร์ล้มทันที — ต้องสลับเลนหลบ', 'Knocks the Ranger out instantly — switch lanes to dodge') : T('ไม่ขึ้นกับธาตุหรือแผ่นบัฟ — ควรสลับเลนหลบ', 'Ignores elements and buff pads — switch lanes to dodge')}</p>}
           {kind === 'b' && <p className="mt-1 text-[12px] text-gray-300">{T('เรนเจอร์ธาตุเดียวกันเหยียบแล้วเก่งขึ้นชั่วคราว', 'A Ranger of the same element powers up for a while when stepping on it')}</p>}
         </div>
-        <button onClick={onClose} aria-label={T('ปิด', 'Close')} className="shrink-0 rounded-full p-1 text-gray-400 hover:bg-white/10 hover:text-white">
+        <button data-sound={SFX.close} onClick={onClose} aria-label={T('ปิด', 'Close')} className="shrink-0 rounded-full p-1 text-gray-400 hover:bg-white/10 hover:text-white">
           <span className="material-icons-round text-[18px]">close</span>
         </button>
       </div>

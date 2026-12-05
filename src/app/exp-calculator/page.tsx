@@ -28,6 +28,7 @@ import { LevelArt } from '../advent-stage/LevelChoice'
 import type { AdvDiff } from '@/lib/adventStage'
 import { StageBtnArt, btnFor } from '../main-stage/StageBtn'
 import { CAT, diffOf, findStage, IC, stageLabel, type Tfn } from './stages'
+import { SFX } from '@/contexts/SoundContext'
 
 /** เลเวลต่อระดับ (594 = 6 ระดับ × 99) */
 const PER_TIER = 99
@@ -292,7 +293,7 @@ export default function ExpCalculatorPage() {
                   onTimes={v => setTimes(e.id, v)} onRemove={() => remove(e.id)} lang={lang} T={T}
                   canTarget={perRun > 0 && curTotal < maxLevel} onTarget={() => setTargetFor(e.id)} />
               ))}
-              <button onClick={() => setPicking(true)}
+              <button data-sound={SFX.open} onClick={() => setPicking(true)}
                 className="group w-full flex flex-col items-center justify-center gap-1 rounded-3xl border-2 border-dashed border-white/20 bg-white/[0.02] py-6 sm:py-8 text-gray-400 hover:border-amber-300/60 hover:bg-amber-300/[0.04] hover:text-amber-100 transition-colors">
                 <span className="flex items-center justify-center w-12 h-12 rounded-full bg-white/[0.06] ring-1 ring-white/15 group-hover:bg-amber-300/20 group-hover:ring-amber-300/50 transition">
                   <span className="material-icons-round text-[30px]">add</span>
@@ -373,20 +374,20 @@ function Stepper({ value, onChange, onBlur, min, max, label, T, wide, step10 }: 
   return (
     <div className="inline-flex items-center rounded-xl bg-black/40 ring-1 ring-white/10">
       {step10 && (
-        <button type="button" onClick={() => onChange(String(Math.max(min, n - 10)))} disabled={n <= min} aria-label={T('ลด 10', 'Decrease by 10')} className={`${btn10} border-r border-white/10 rounded-r-none`}>−10</button>
+        <button type="button" data-sound={SFX.tick} onClick={() => onChange(String(Math.max(min, n - 10)))} disabled={n <= min} aria-label={T('ลด 10', 'Decrease by 10')} className={`${btn10} border-r border-white/10 rounded-r-none`}>−10</button>
       )}
-      <button type="button" onClick={() => onChange(String(Math.max(min, n - 1)))} disabled={n <= min} aria-label={T('ลด', 'Decrease')} className={btn}>
+      <button type="button" data-sound={SFX.tick} onClick={() => onChange(String(Math.max(min, n - 1)))} disabled={n <= min} aria-label={T('ลด', 'Decrease')} className={btn}>
         <span className="material-icons-round text-[20px]">remove</span>
       </button>
       <input type="text" inputMode="numeric" value={value} aria-label={label}
         onChange={e => { const d = e.target.value.replace(/\D/g, ''); onChange(d ? String(Math.min(max, Number(d))) : '') }}
         onBlur={onBlur ?? (() => onChange(String(n)))}
         className={`${step10 ? 'w-[78px] sm:w-[84px]' : wide ? 'w-20' : 'w-12'} h-10 bg-transparent text-center text-[16px] font-bold text-white tabular-nums outline-none`} />
-      <button type="button" onClick={() => onChange(String(Math.min(max, n + 1)))} disabled={n >= max} aria-label={T('เพิ่ม', 'Increase')} className={btn}>
+      <button type="button" data-sound={SFX.tick} onClick={() => onChange(String(Math.min(max, n + 1)))} disabled={n >= max} aria-label={T('เพิ่ม', 'Increase')} className={btn}>
         <span className="material-icons-round text-[20px]">add</span>
       </button>
       {step10 && (
-        <button type="button" onClick={() => onChange(String(Math.min(max, n + 10)))} disabled={n >= max} aria-label={T('เพิ่ม 10', 'Increase by 10')} className={`${btn10} border-l border-white/10 rounded-l-none`}>+10</button>
+        <button type="button" data-sound={SFX.tick} onClick={() => onChange(String(Math.min(max, n + 10)))} disabled={n >= max} aria-label={T('เพิ่ม 10', 'Increase by 10')} className={`${btn10} border-l border-white/10 rounded-l-none`}>+10</button>
       )}
     </div>
   )
@@ -405,7 +406,7 @@ function StageCard({ cat, f, perRun, exp, feathers, times, onTimes, onRemove, ca
   const isMain = m.family === 'main' && !!f.group.land && !!f.group.tower
   return (
     <div className={`relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-r ${m.card} via-[#1a1128]/95 to-[#181026]/95 p-2.5 sm:p-3`}>
-      <button onClick={onRemove} aria-label={T('ลบด่านนี้', 'Remove this stage')}
+      <button data-sound={SFX.reset} onClick={onRemove} aria-label={T('ลบด่านนี้', 'Remove this stage')}
         className="absolute top-2 right-2 z-10 w-8 h-8 flex items-center justify-center rounded-full text-gray-500 hover:bg-white/10 hover:text-rose-300">
         <span className="material-icons-round text-[20px]">close</span>
       </button>
@@ -473,7 +474,7 @@ function StageCard({ cat, f, perRun, exp, feathers, times, onTimes, onRemove, ca
               <span className="hidden sm:inline text-[13px] font-semibold text-gray-300">{T('ครั้ง', 'runs')}</span>
             </label>
             {/* ปุ่มเป้า: ตั้งเลเวลที่อยากไปถึง → ใส่จำนวนครั้งของด่านนี้ให้ */}
-            <button type="button" onClick={onTarget} disabled={!canTarget}
+            <button type="button" data-sound={SFX.open} onClick={onTarget} disabled={!canTarget}
               aria-label={T('ตั้งเลเวลเป้าหมาย', 'Set a target level')} title={T('ตั้งเลเวลเป้าหมาย', 'Set a target level')}
               className="shrink-0 w-10 h-10 flex items-center justify-center rounded-xl bg-amber-300/15 text-amber-200 ring-1 ring-amber-300/40 hover:bg-amber-300/25 active:scale-95 disabled:opacity-30 disabled:pointer-events-none">
               <span className="material-icons-round text-[22px]">track_changes</span>
@@ -555,7 +556,7 @@ function TargetDialog({ levels, maxLevel, cur, startExp, others, perRun, feather
             <h2 className="font-[family-name:var(--font-line)] text-[17px] text-white">{T('เลเวลเป้าหมาย', 'Target level')}</h2>
             <p className="text-[12px] text-gray-400 truncate">{stageName}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label={T('ปิด', 'Close')}
+          <button type="button" data-sound={SFX.close} onClick={onClose} aria-label={T('ปิด', 'Close')}
             className="-mt-1 -mr-1 w-9 h-9 flex items-center justify-center rounded-full text-gray-400 hover:bg-white/10 hover:text-white">
             <span className="material-icons-round text-[22px]">close</span>
           </button>
@@ -613,8 +614,8 @@ function TargetDialog({ levels, maxLevel, cur, startExp, others, perRun, feather
         </div>
 
         <div className="grid grid-cols-2 gap-2 pt-0.5">
-          <button type="button" onClick={onClose} className="h-11 rounded-xl bg-white/[0.06] text-[14px] font-semibold text-gray-200 ring-1 ring-white/10 hover:bg-white/10">{T('ยกเลิก', 'Cancel')}</button>
-          <button type="button" onClick={() => { if (ok) onConfirm(runs) }} disabled={!ok}
+          <button type="button" data-sound={SFX.close} onClick={onClose} className="h-11 rounded-xl bg-white/[0.06] text-[14px] font-semibold text-gray-200 ring-1 ring-white/10 hover:bg-white/10">{T('ยกเลิก', 'Cancel')}</button>
+          <button type="button" data-sound={SFX.max} onClick={() => { if (ok) onConfirm(runs) }} disabled={!ok}
             className="h-11 rounded-xl bg-gradient-to-b from-amber-300 to-orange-500 text-[14px] font-bold text-[#3a1d05] shadow-[0_4px_14px_rgba(251,146,60,0.35)] hover:brightness-110 active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none">
             {T('ยืนยัน', 'Confirm')}
           </button>

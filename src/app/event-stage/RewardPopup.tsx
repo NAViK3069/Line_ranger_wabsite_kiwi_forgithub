@@ -19,6 +19,7 @@ import GearDetailPopup from '@/components/GearDetailPopup'
 import { GameIcon } from '../infinity-tower/atlas'
 import { fmt, ItemIcon, short, tx, type L, type Tfn } from '../main-stage/StageParts'
 import { Stars } from '../special-stage/DropCards'
+import { SFX } from '@/contexts/SoundContext'
 
 type Tab = 'point' | 'rank'
 type Rank = 'personal' | 'guild'
@@ -83,7 +84,7 @@ export function RewardEntry({ data, lang, T, err }: { data: EventSeasonRewards |
         {err && <p className="col-span-2 py-5 text-center text-sm text-rose-300">{T('โหลดรางวัลไม่ได้', 'Could not load rewards')}</p>}
         {!data && !err && [0, 1].map(i => <div key={i} className="h-[72px] sm:h-[132px] rounded-xl bg-white/[0.04] animate-pulse" />)}
         {data && btns.map(b => (
-          <button key={b.k} onClick={() => setOpen(b.k)} aria-haspopup="dialog"
+          <button key={b.k} data-sound={SFX.reward} onClick={() => setOpen(b.k)} aria-haspopup="dialog"
             className={`group relative flex min-w-0 flex-col items-center gap-2 rounded-xl bg-gradient-to-b ${b.tone} to-transparent px-2 pt-2.5 pb-2 sm:pt-3 sm:pb-2.5 ring-1 transition-all hover:-translate-y-0.5 active:scale-[0.98]`}>
             <span className="flex h-6 sm:h-7 items-center"><GameIcon icon={{ atlas: 'evmain', frame: b.frame }} alt={b.k === 'point' ? T('รางวัลคะแนนรวม', 'Total point reward') : T('รางวัลการจัดอันดับ', 'Rank reward')} className="h-full w-auto max-w-full drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]" /></span>
             {/* พรีวิวรางวัล — เฉพาะจอ ≥640px (มือถือกดเข้าไปดูเอง) */}
@@ -136,7 +137,7 @@ function RewardPopup({ data, lang, T, tab, onTab, onClose }: {
           <span className="relative flex h-11 items-center rounded-full bg-gradient-to-b from-[#e2483a] to-[#a8231c] px-6 shadow-[inset_0_2px_0_rgba(255,255,255,0.3),0_3px_0_#6e140f]">
             <GameIcon icon={{ atlas: 'evreward', frame: `ml_eventstage_reward_title_${lang}.png` }} alt={T('รางวัล', 'Reward')} className="h-8 w-auto" />
           </span>
-          <button onClick={onClose} aria-label={T('ปิด', 'Close')}
+          <button data-sound={SFX.close} onClick={onClose} aria-label={T('ปิด', 'Close')}
             className="absolute right-0.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-[#3a230d] text-amber-100 ring-2 ring-[#c68a43] hover:bg-[#4d2f12]">
             <span className="material-icons-round text-[20px]">close</span>
           </button>

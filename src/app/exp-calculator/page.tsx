@@ -537,6 +537,12 @@ function TargetDialog({ levels, maxLevel, cur, startExp, others, perRun, feather
   const runs = Number.isFinite(missing) ? Math.ceil(missing / perRun) : Infinity
   const ok = Number.isFinite(runs) && runs <= 9_999_999
   const curS = splitLevel(cur)
+  // หลอดของป้าย: ตอนนี้ = EXP ในหลอดจริง · เป้าหมาย = ผลหลังเล่นครบจำนวนครั้ง (EXP ที่เหลือในเลเวลนั้น — อาจเกินเป้าถ้า 1 ครั้งได้หลายเลเวล)
+  const curGauge = levels[cur - 1] ? (startExp / levels[cur - 1]) * 100 : 0
+  const res = ok ? levelAfter(levels, maxLevel, cur, startExp + others + runs * perRun) : null
+  const shown = res ? splitLevel(res.level) : tgt
+  const shownGauge = res ? (res.need ? (res.rest / res.need) * 100 : 100) : 0
+  const over = res != null && res.level > target
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4"
@@ -559,14 +565,14 @@ function TargetDialog({ levels, maxLevel, cur, startExp, others, perRun, feather
         <div className="flex items-center justify-center gap-1 sm:gap-3">
           <div className="flex flex-col items-center w-[128px]">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{T('ตอนนี้', 'Now')}</span>
-            <LevelBadge badge tier={PROFILE_TIERS[curS.tier].key} level={curS.lv} gauge={0} size={72} />
+            <LevelBadge badge tier={PROFILE_TIERS[curS.tier].key} level={curS.lv} gauge={curGauge} size={72} />
             <span className="mt-0.5 max-w-full truncate text-[12px] text-gray-300">{T(TIER_TH[curS.tier], PROFILE_TIERS[curS.tier].label)} {curS.lv}</span>
           </div>
           <span className="material-icons-round text-[26px] text-amber-300">double_arrow</span>
           <div className="flex flex-col items-center w-[128px]">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-200/80">{T('เป้าหมาย', 'Target')}</span>
-            <LevelBadge badge tier={PROFILE_TIERS[tgt.tier].key} level={tgt.lv} gauge={0} size={72} />
-            <span className="mt-0.5 max-w-full truncate text-[12px] font-semibold text-amber-100">{T(TIER_TH[tgt.tier], PROFILE_TIERS[tgt.tier].label)} {tgt.lv}</span>
+            <LevelBadge badge tier={PROFILE_TIERS[shown.tier].key} level={shown.lv} gauge={shownGauge} size={72} />
+            <span className="mt-0.5 max-w-full truncate text-[12px] font-semibold text-amber-100">{T(TIER_TH[shown.tier], PROFILE_TIERS[shown.tier].label)} {shown.lv}</span>
           </div>
         </div>
 
@@ -595,6 +601,7 @@ function TargetDialog({ levels, maxLevel, cur, startExp, others, perRun, feather
                 <span className="inline-flex items-center gap-1"><GameIcon icon={IC.heart} className="w-4 h-4" /><span className="tabular-nums text-white">{fmt(runs * featherPerRun)}</span> {T('ขนนก', 'feathers')}</span>
                 <span className="inline-flex items-center gap-1"><GameIcon icon={IC.exp} className="w-4 h-4" />{T('ขาดอีก', 'Missing')} <span className="tabular-nums text-white">{fmt(missing)}</span> EXP</span>
               </p>
+              {over && <p className="mt-1 text-[12px] text-sky-300">{T(`เล่น 1 ครั้งได้ EXP หลายเลเวล → จะถึง ${TIER_TH[shown.tier]} ${shown.lv} (เกินเป้า)`, `One run gives several levels, so you land on ${PROFILE_TIERS[shown.tier].label} ${shown.lv} (past the target)`)}</p>}
               {runs === 0 && <p className="mt-1 text-[12px] text-emerald-300">{T('ด่านอื่นในรายการพอถึงเลเวลนี้แล้ว', 'Your other stages already reach this level')}</p>}
               {others > 0 && runs > 0 && <p className="mt-1 text-[11.5px] text-gray-500">{T('นับ EXP จากด่านอื่นในรายการแล้ว', 'Includes EXP from your other stages')}</p>}
             </>

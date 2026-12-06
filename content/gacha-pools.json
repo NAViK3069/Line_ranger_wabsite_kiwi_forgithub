@@ -7015,7 +7015,7 @@
         "rangerId": "u1655e-to"
       }
     ],
-    "isActive": false,
+    "isActive": true,
     "isNew": false,
     "isEvent": true,
     "isTest": false,
@@ -7023,7 +7023,7 @@
     "imageUrl": "https://game.line-scdn.net/inhouse/lgrangers/resources/gachagroup/bg/gacha_rangers_ultra_5_ENTHKR_20261130073327889.png",
     "sortOrder": 2,
     "createdAt": "2026-12-06T06:24:55.129Z",
-    "updatedAt": "2026-12-06T06:27:41.309Z",
+    "updatedAt": "2026-12-06T06:27:57.517Z",
     "description": null,
     "startDate": null,
     "endDate": null

@@ -4687,21 +4687,21 @@
   },
   {
     "id": "cmxbgikbd1r2v0u01450i",
-    "name": "My Hero Academia Anime Izuku, Shoto Odds UP! (สำเนา)",
+    "name": "My Hero Academia Anime Katsuki, Shoto Odds UP!",
     "rangers": [
       {
-        "name": "Izuku",
+        "name": "Katsuki",
         "grade": "8star",
         "rate": 1.32,
-        "rangerId": "u1649e-mi",
+        "rangerId": "u1653e-ba",
         "special": true,
         "confetti": true
       },
       {
-        "name": "UA High 1-A Izuku",
+        "name": "UA High 1-A Katsuki",
         "grade": "8+star",
         "rate": 0.18,
-        "rangerId": "u1649u-mi",
+        "rangerId": "u1653u-ba",
         "special": true,
         "confetti": true
       },
@@ -4722,17 +4722,17 @@
         "confetti": true
       },
       {
-        "name": "Katsuki",
+        "name": "Izuku",
         "grade": "8star",
         "rate": 0.12,
-        "rangerId": "u1653e-ba",
+        "rangerId": "u1649e-mi",
         "confetti": true
       },
       {
-        "name": "UA High 1-A Katsuki",
+        "name": "UA High 1-A Izuku",
         "grade": "8+star",
         "rate": 0.02,
-        "rangerId": "u1653u-ba",
+        "rangerId": "u1649u-mi",
         "confetti": true
       },
       {
@@ -7020,10 +7020,10 @@
     "isEvent": true,
     "isTest": false,
     "isFrog": false,
-    "imageUrl": "https://game.line-scdn.net/inhouse/lgrangers/resources/gachagroup/bg/gacha_rangers_ultra_4_ENTHKR_20261130073037633.png",
+    "imageUrl": "https://game.line-scdn.net/inhouse/lgrangers/resources/gachagroup/bg/gacha_rangers_ultra_5_ENTHKR_20261130073327889.png",
     "sortOrder": 2,
     "createdAt": "2026-12-06T06:24:55.129Z",
-    "updatedAt": "2026-12-06T06:24:55.129Z",
+    "updatedAt": "2026-12-06T06:27:41.309Z",
     "description": null,
     "startDate": null,
     "endDate": null

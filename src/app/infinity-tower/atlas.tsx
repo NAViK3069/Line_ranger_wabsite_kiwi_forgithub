@@ -90,6 +90,25 @@ const ATLAS: Record<AtlasKey, string> = {
   stbattle: lericoProxy(`${LERICO_ORIGIN}/res/space_train_battle/space_train_battle`),
   //   กรวยกีดขวาง (res/space_train_motion/spacetrain_battle_pylon): เล็ก 57x70 · กลาง 68x83 · ใหญ่ 76x122
   stpylon: lericoProxy(`${LERICO_ORIGIN}/res/space_train_motion/spacetrain_battle_pylon`),
+  // Guild Raid (res/guild_raid): พอร์ทัล guild_raid_main_portal_<normal|event> · แท่นบันได guild_raid_main_portal · หลอด HP · นาฬิกา
+  //   · ป้ายล็อก guild_raid_map_randmark_lock · โลโก้ ml_guild_raid_main_title_<ภาษา> · ป้าย ml_guild_raid_main_event_<ภาษา>
+  grmain: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid/guild_raid`),
+  //   หน้าต่างเข้าเรด (res/guild_raid_enter): ไอคอนตีแรก/ตีปิด guild_raid_start_<first|last>_attack_icon · ถ้วย · ดาว guild_guardians_star
+  grenter: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid_enter/guild_raid_enter`),
+  //   ฉากหน้าหลักกิลด์เรด (ทะเลทรายซากเมือง) guild_raid_main_bg 1040×480
+  grbg: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid_bg/guild_raid_bg`),
+  //   รูปบอสอีเวนต์เรด battle_img_guardian101–129 (72×74)
+  grcollabo: lericoProxy(`${LERICO_ORIGIN}/res/event_guild_raid_collabo/event_guild_raid_collabo`),
+  gbuff: lericoProxy(`${LERICO_ORIGIN}/res/guild_buff/guild_buff`),   // ไอคอนบูสเตอร์/บัฟกิลด์ (เฟรม = รหัสไอเทม bst-N / gbf-N)
+  //   แลนด์มาร์กของแต่ละพื้นที่ guild_raid_map_randmark0N (+_dim) · ชื่อพื้นที่ ml_gr0N-text_<ภาษา>
+  gra01: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid_ar01/guild_raid_ar01`),
+  gra02: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid_ar02/guild_raid_ar02`),
+  gra03: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid_ar03/guild_raid_ar03`),
+  gra04: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid_ar04/guild_raid_ar04`),
+  gra05: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid_ar05/guild_raid_ar05`),
+  gra06: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid_ar06/guild_raid_ar06`),
+  gra07: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid_ar07/guild_raid_ar07`),
+  gra08: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid_ar08/guild_raid_ar08`),
 }
 
 interface Loaded { img: HTMLImageElement; pieces: Map<string, Piece> }

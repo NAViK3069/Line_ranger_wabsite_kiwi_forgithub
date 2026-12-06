@@ -91,6 +91,11 @@ const ITEMS: Item[] = [
     iconBg: 'from-violet-400 to-purple-700', hover: 'hover:border-violet-300/60 hover:shadow-[0_10px_30px_-12px_rgba(167,139,250,0.55)]', glow: 'bg-violet-400',
   },
   {
+    href: '/guild-raid', img: '/home-icons/mission-guildraid.webp', icon: 'shield', title: 'Guild Raid',
+    th: 'กิลด์เหรด · ผู้พิทักษ์ประจำสัปดาห์ · อีเว้นท์เหรด', en: 'Weekly guardians & event raids',
+    iconBg: 'from-orange-400 to-red-700', hover: 'hover:border-orange-300/60 hover:shadow-[0_10px_30px_-12px_rgba(251,146,60,0.55)]', glow: 'bg-orange-400',
+  },
+  {
     href: '/infinity-tower', img: '/home-icons/mission-infinity-tower.webp', icon: 'castle', title: 'Infinity Tower',
     th: 'หอคอยอนันต์ทุกชั้น', en: 'Every tower floor',
     iconBg: 'from-purple-400 to-indigo-600', hover: 'hover:border-purple-400/60 hover:shadow-[0_10px_30px_-12px_rgba(192,132,252,0.55)]', glow: 'bg-purple-400',

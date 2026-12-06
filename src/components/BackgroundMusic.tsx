@@ -35,6 +35,7 @@ const TRACKS: [prefix: string, file: string | null][] = [
   ['/event-stage', 'bgm_eventstage_20190725161641307.ogg'],
   ['/labyrinth', 'bgm_labyrinth_20240220132948274.ogg'],
   ['/spacetrain', 'BGM_SpaceTrain_Lobby_20250214105927077.ogg'],
+  ['/guild-raid', 'bgm_guild_20151123104810613.ogg'],
   ['/infinity-tower', 'bgm_infinity_mode_lobby_20170413115456663.ogg'],
   ['/meta', 'bgm_arena_20151123104809225.ogg'],   // อันดับ PVP = เพลงอารีน่า
   ['/lobby', 'bgm_lobby2_20151123104811121.ogg'],

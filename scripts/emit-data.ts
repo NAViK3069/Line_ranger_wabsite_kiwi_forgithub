@@ -28,6 +28,7 @@ import { adventStageCodes } from '../src/lib/adventStage'
 import { eventSeasonNos, eventStageCodes } from '../src/lib/eventStage'
 import { labyrinthStageCodes } from '../src/lib/labyrinth'
 import { spaceTrainStageKeys } from '../src/lib/spaceTrain'
+import { guildRaidStageCodes } from '../src/lib/guildRaid'
 import { isHiddenRanger } from '../src/lib/hiddenRangers'
 
 const ROOT = process.cwd()
@@ -187,6 +188,12 @@ async function emitGameData() {
   let stKeys: string[] = []
   try { stKeys = spaceTrainStageKeys() } catch (e) { console.warn('  ! space-train: ไม่มีตารางราง —', e instanceof Error ? e.message : e) }
   for (const key of stKeys) await emit(stLines, `/api/space-train/${key}`, { key })
+  // Guild Raid (กิลด์เรด + อีเวนต์เรด): พื้นที่/ผู้พิทักษ์/สกิล/รางวัล/กติกา + ลูกน้องรายด่าน (ข้อมูลเกม guild_raid_*) — ยังไม่มีตาราง = ข้าม
+  await emit(await route('guild-raid'), '/api/guild-raid')
+  const grStage = await route('guild-raid/[stage]')
+  let grCodes: string[] = []
+  try { grCodes = guildRaidStageCodes() } catch (e) { console.warn('  ! guild-raid: ไม่มีตารางด่าน —', e instanceof Error ? e.message : e) }
+  for (const stage of grCodes) await emit(grStage, `/api/guild-raid/${stage}`, { stage })
   // EXP Calculator: EXP ต่อเลเวลผู้เล่น + ขนนก/EXP ของด่านหลัก (ข้อมูลเกม level_figure_info / stage) — ยังไม่มีตาราง = ข้าม
   await emit(await route('exp-calculator'), '/api/exp-calculator')
   await emit(await route('lerico/ranger-names'), '/api/lerico/ranger-names')

@@ -19,7 +19,7 @@ import { Section } from '../spacetrain/StSections'
 import { SFX } from '@/contexts/SoundContext'
 import GrGuardianPanel from './GrGuardian'
 import GrScene from './GrScene'
-import { areaTextIcon, countdown, ElIcon, eventBossIcon, IC, MISSION_IMG, ROTATION, thumb, titleIcon, useNow, weekAt } from './GrParts'
+import { countdown, ElIcon, eventBossIcon, IC, MISSION_IMG, ROTATION, thumb, titleIcon, useNow, weekAt } from './GrParts'
 
 type Tab = 'guild' | 'event'
 
@@ -105,8 +105,7 @@ export default function GuildRaidPage() {
                     {/* ป้ายบนฉาก (UI ของเว็บ) */}
                     {/* กลางบน = ที่ว่างเหนือประตู (หอคอยของเกมอยู่มุมซ้ายบน) */}
                     <div className="absolute left-1/2 top-1 flex -translate-x-1/2 flex-col items-center sm:top-2">
-                      <GameIcon icon={titleIcon(lang)} className="h-7 w-[100px] sm:h-11 sm:w-[160px]" alt={title} />
-                      <GameIcon icon={areaTextIcon(selArea.code, lang)} className="h-5 max-w-[150px] sm:h-8 sm:max-w-[220px]" alt={tx(selArea.name, lang)} />
+                      <GameIcon icon={titleIcon(lang)} className="h-7 w-[100px] sm:h-11 sm:w-[160px] lg:h-16 lg:w-[232px]" alt={title} />
                     </div>
                     <div className="absolute left-2 top-2 sm:left-3 sm:top-3">
                       <span className={`flex h-5 items-center rounded-full px-2 text-[11px] font-bold text-white sm:text-[12.5px] ${isNow ? 'bg-emerald-500/85' : isNext ? 'bg-sky-500/80' : retired ? 'bg-gray-600/85' : 'bg-black/60 ring-1 ring-white/15'}`}>

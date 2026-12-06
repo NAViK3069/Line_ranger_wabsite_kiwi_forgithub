@@ -136,12 +136,18 @@ export default function GuildRaidPage() {
                   </div>
                   <div className="space-y-1 border-t border-white/10 px-3 py-2 text-[12.5px] leading-relaxed">
                     <p className="text-gray-200">{tx(data.ui.TUTORIAL_GUILD_RAID_START, lang)}</p>
-                    <p className="flex items-start gap-1.5 text-[11.5px] leading-snug text-amber-100/75">
-                      <GameIcon icon={IC.info} className="mt-0.5 h-4 w-3 shrink-0" />
+                    <details className="group text-[11.5px] leading-snug text-amber-100/75">
+                      <summary data-sound={SFX.tab} className="flex cursor-pointer list-none items-center gap-1.5 select-none hover:text-amber-100 [&::-webkit-details-marker]:hidden">
+                        <GameIcon icon={IC.info} className="h-4 w-3 shrink-0" />
+                        <span className="font-semibold">{T('หมายเหตุ', 'Notes')}</span>
+                        <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 transition-transform group-open:rotate-180" fill="currentColor" aria-hidden><path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z" /></svg>
+                      </summary>
+                      <p className="mt-1 pl-[18px]">
                       {T('ฉากวางตามตำแหน่งในเกม (หน้ากิลด์เหรด) · เปลี่ยนพื้นที่ทุก 7 วันตามเวลาในไฟล์เกม · ลำดับเทียบจากเกมจริง (6 พื้นที่ที่ยังอยู่ในรอบ) · ',
                         'Laid out at the game\'s own positions (Guild Raid screen). The area changes every 7 days at the time in the game files; the order is matched to the live game (the 6 areas still in rotation). ')}
                       {tx(data.ui.GUILD_RAID_NEXT_WEEK_GUARDIANS, lang)}
-                    </p>
+                      </p>
+                    </details>
                   </div>
                 </section>
               )

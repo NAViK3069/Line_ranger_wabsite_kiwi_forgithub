@@ -70,18 +70,23 @@ export function ElIcon({ el, className = 'w-4 h-4' }: { el: string; className?: 
 }
 
 // ── รอบพื้นที่ประจำสัปดาห์ ──
-//   game_factor GUILD_RAID_AREA_START_POINT_DATETIME = เวลาเกาหลี (GMT+9) · ทุก GUILD_RAID_AREA_REFRESH_PERIOD_MINUTES เปลี่ยนพื้นที่ถัดไป
-//   ลำดับ ra01 → ra08 แล้ววนใหม่ (คาดการณ์จากไฟล์เกม — ยังไม่ได้ยืนยันในเกม)
+//   game_factor GUILD_RAID_AREA_START_POINT_DATETIME = เวลาเกาหลี (GMT+9) · ทุก GUILD_RAID_AREA_REFRESH_PERIOD_MINUTES เปลี่ยนพื้นที่
+//   ลำดับจริงมาจากเซิร์ฟเวอร์ (ไม่มีในไฟล์เกม) — เทียบกับเกมจริง: หน้า "ผู้พิทักษ์กิลด์" มีแค่ 12 ตัว (ra01–ra06)
+//   เรียง H.B/Thunder → Pico/Condor → Tutangki/Poppins → Phoenix/C.Legendary → Sonya/Wilson → Vlad/Bluebell
+//   สัปดาห์ 23 พ.ย. 2026 (w=218) = ra04 · 30 พ.ย. (w=219) = ra03 → ใช้ลำดับนี้วนต่อ · ra07–ra08 ปลดออกจากรอบแล้ว
+export const ROTATION = ['ra04', 'ra03', 'ra02', 'ra05', 'ra01', 'ra06']
+const ROTATION_ANCHOR = 218
 export function rotationStart(r: GuildRaidIndex['rotation']): number {
   const m = r.start.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/)
   if (!m) return Date.UTC(2022, 8, 19, 1)
   return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 9, +m[5], +(m[6] ?? 0))
 }
-export interface Week { index: number; area: number; start: number; end: number }
-export function weekAt(r: GuildRaidIndex['rotation'], areas: number, at: number): Week {
+export interface Week { index: number; area: string; next: string; start: number; end: number }
+export function weekAt(r: GuildRaidIndex['rotation'], at: number): Week {
   const t0 = rotationStart(r), period = r.periodMin * 60_000
-  const w = Math.floor((at - t0) / period)
-  return { index: w, area: ((w % areas) + areas) % areas, start: t0 + w * period, end: t0 + (w + 1) * period }
+  const w = Math.floor((at - t0) / period), n = ROTATION.length
+  const k = (((w - ROTATION_ANCHOR) % n) + n) % n
+  return { index: w, area: ROTATION[k], next: ROTATION[(k + 1) % n], start: t0 + w * period, end: t0 + (w + 1) * period }
 }
 
 /** เวลาปัจจุบัน (อัปเดตทุก step ms) */

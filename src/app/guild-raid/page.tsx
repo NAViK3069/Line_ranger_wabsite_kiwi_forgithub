@@ -19,7 +19,7 @@ import { Section } from '../spacetrain/StSections'
 import { SFX } from '@/contexts/SoundContext'
 import GrGuardianPanel from './GrGuardian'
 import GrScene from './GrScene'
-import { areaTextIcon, countdown, ElIcon, eventBossIcon, IC, MISSION_IMG, thumb, titleIcon, useNow, weekAt } from './GrParts'
+import { areaTextIcon, countdown, ElIcon, eventBossIcon, IC, MISSION_IMG, ROTATION, thumb, titleIcon, useNow, weekAt } from './GrParts'
 
 type Tab = 'guild' | 'event'
 
@@ -50,9 +50,9 @@ export default function GuildRaidPage() {
       }).catch(() => setFailed(true))
   }, [])
 
-  const week = useMemo(() => (data && now ? weekAt(data.rotation, data.areas.length, now) : null), [data, now])
-  const thisArea = week && data ? data.areas[week.area] : null
-  const nextArea = week && data ? data.areas[(week.area + 1) % data.areas.length] : null
+  const week = useMemo(() => (data && now ? weekAt(data.rotation, now) : null), [data, now])
+  const thisArea = week && data ? data.areas.find(a => a.code === week.area) ?? null : null
+  const nextArea = week && data ? data.areas.find(a => a.code === week.next) ?? null : null
   const selArea = data?.areas.find(a => a.code === area) ?? thisArea ?? data?.areas[0] ?? null
   const latest = data?.events.at(-1) ?? null
   const season = data?.events.find(e => e.ym === ym) ?? latest
@@ -97,7 +97,7 @@ export default function GuildRaidPage() {
           <>
             {selArea && (() => {
               const gs = selArea.stages.map(c => data.stages[c]).map(st => (st ? data.guardians[st.guardian] ?? null : null))
-              const isNow = selArea.code === thisArea?.code, isNext = selArea.code === nextArea?.code
+              const isNow = selArea.code === thisArea?.code, isNext = selArea.code === nextArea?.code, retired = !ROTATION.includes(selArea.code)
               return (
                 <section className="overflow-hidden rounded-2xl border border-orange-300/25 bg-[#1a1018]">
                   <GrScene slots={gs.map(g => ({ guardian: g?.code ?? null, element: g?.element ?? 'fire', label: g ? tx(g.name, lang) : '' }))}
@@ -109,8 +109,8 @@ export default function GuildRaidPage() {
                       <GameIcon icon={areaTextIcon(selArea.code, lang)} className="h-5 max-w-[150px] sm:h-8 sm:max-w-[220px]" alt={tx(selArea.name, lang)} />
                     </div>
                     <div className="absolute left-2 top-2 sm:left-3 sm:top-3">
-                      <span className={`flex h-5 items-center rounded-full px-2 text-[11px] font-bold text-white sm:text-[12.5px] ${isNow ? 'bg-emerald-500/85' : isNext ? 'bg-sky-500/80' : 'bg-black/60 ring-1 ring-white/15'}`}>
-                        {isNow ? T('สัปดาห์นี้', 'This week') : isNext ? T('สัปดาห์หน้า', 'Next week') : T(`พื้นที่ ${selArea.no}`, `Area ${selArea.no}`)}
+                      <span className={`flex h-5 items-center rounded-full px-2 text-[11px] font-bold text-white sm:text-[12.5px] ${isNow ? 'bg-emerald-500/85' : isNext ? 'bg-sky-500/80' : retired ? 'bg-gray-600/85' : 'bg-black/60 ring-1 ring-white/15'}`}>
+                        {isNow ? T('สัปดาห์นี้', 'This week') : isNext ? T('สัปดาห์หน้า', 'Next week') : retired ? T('ไม่อยู่ในรอบแล้ว', 'Out of rotation') : T(`พื้นที่ ${selArea.no}`, `Area ${selArea.no}`)}
                       </span>
                     </div>
                     <div className="absolute right-2 top-2 sm:right-3 sm:top-3">
@@ -139,8 +139,8 @@ export default function GuildRaidPage() {
                     <p className="text-gray-200">{tx(data.ui.TUTORIAL_GUILD_RAID_START, lang)}</p>
                     <p className="flex items-start gap-1.5 text-[11.5px] leading-snug text-amber-100/75">
                       <GameIcon icon={IC.info} className="mt-0.5 h-4 w-3 shrink-0" />
-                      {T('ฉากวางตามตำแหน่งในเกม (หน้ากิลด์เหรด) · พื้นที่ประจำสัปดาห์คำนวณจากเวลาเริ่มและรอบ 7 วันในไฟล์เกม (วนพื้นที่ 1→8) — เป็นการคาดการณ์ · ',
-                        'Laid out at the game\'s own positions (Guild Raid screen). The weekly area is worked out from the start time and 7-day period in the game files (areas 1→8 in turn) and is an estimate. ')}
+                      {T('ฉากวางตามตำแหน่งในเกม (หน้ากิลด์เหรด) · เปลี่ยนพื้นที่ทุก 7 วันตามเวลาในไฟล์เกม · ลำดับเทียบจากเกมจริง (6 พื้นที่ที่ยังอยู่ในรอบ) · ',
+                        'Laid out at the game\'s own positions (Guild Raid screen). The area changes every 7 days at the time in the game files; the order is matched to the live game (the 6 areas still in rotation). ')}
                       {tx(data.ui.GUILD_RAID_NEXT_WEEK_GUARDIANS, lang)}
                     </p>
                   </div>
@@ -149,18 +149,20 @@ export default function GuildRaidPage() {
             })()}
 
             <Section icon={IC.stairs} title={T('พื้นที่และผู้พิทักษ์', 'Areas & Guardians')}
-              right={<span className="hidden sm:inline text-[12px] text-gray-400">{T('วนทีละพื้นที่ทุกสัปดาห์ · พื้นที่ละ 2 ผู้พิทักษ์', 'One area per week in turn · 2 Guardians each')}</span>}>
+              right={<span className="hidden sm:inline text-[12px] text-gray-400">{T(`วน ${ROTATION.length} พื้นที่ ทีละพื้นที่ทุกสัปดาห์ · พื้นที่ละ 2 ผู้พิทักษ์`, `${ROTATION.length} areas, one per week in turn · 2 Guardians each`)}</span>}>
               <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
                 {data.areas.map(a => {
-                  const on = selArea?.code === a.code
+                  const on = selArea?.code === a.code, off = !ROTATION.includes(a.code)
                   return (
                     <button key={a.code} data-sound={SFX.tab} onClick={() => { setArea(a.code); setGIdx(0) }} aria-pressed={on}
-                      className={`flex items-center gap-2 rounded-xl p-1.5 text-left ring-1 transition-colors ${on ? 'bg-orange-500/15 ring-orange-300/60' : 'bg-white/[0.03] ring-white/10 hover:bg-white/[0.07]'}`}>
+                      title={off ? T('ไม่อยู่ในรอบกิลด์เหรดแล้ว (ยังดูข้อมูลได้)', 'No longer in the Guild Raid rotation (still viewable)') : undefined}
+                      className={`flex items-center gap-2 rounded-xl p-1.5 text-left ring-1 transition-colors ${on ? 'bg-orange-500/15 ring-orange-300/60' : 'bg-white/[0.03] ring-white/10 hover:bg-white/[0.07]'} ${off ? (on ? 'opacity-80' : 'opacity-45 grayscale hover:opacity-70') : ''}`}>
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/40 text-[12px] font-bold text-gray-200">{a.no}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[12.5px] leading-tight text-white">{tx(a.name, lang)}</span>
                         {a.code === thisArea?.code && <span className="mt-0.5 inline-block rounded bg-emerald-500/80 px-1.5 text-[10px] font-bold leading-4 text-white">{T('สัปดาห์นี้', 'This week')}</span>}
                         {a.code === nextArea?.code && <span className="mt-0.5 inline-block rounded bg-sky-500/70 px-1.5 text-[10px] font-bold leading-4 text-white">{T('สัปดาห์หน้า', 'Next week')}</span>}
+                        {off && <span className="mt-0.5 inline-block rounded bg-gray-600/80 px-1.5 text-[10px] font-bold leading-4 text-gray-200">{T('ไม่อยู่ในรอบแล้ว', 'Out of rotation')}</span>}
                       </span>
                       <span className="flex shrink-0 gap-1">
                         {a.stages.map(s => data.stages[s]).filter(Boolean).map(s => (

@@ -17,6 +17,12 @@ export function eventNotice(a: AreaSchedule) {
     && n.rawStart === a.period?.[0] && n.rawEnd === a.period?.[1]) || undefined
 }
 
+/** เกมขึ้นวันใหม่ตอนเที่ยงคืนญี่ปุ่น (GMT+9 = 22:00 เวลาไทย) — วันในสัปดาห์ของเกม 0 = จันทร์ … 6 = อาทิตย์ */
+export const GAME_TZ_OFFSET = 9 * 3_600_000
+export function gameWeekday(now: number): number {
+  return (new Date(now + GAME_TZ_OFFSET).getUTCDay() + 6) % 7
+}
+
 export type Status = 'open' | 'today-off' | 'upcoming' | 'ended' | 'closed' | 'maintenance'
 export function statusOf(a: AreaSchedule, now: number): Status {
   if (!a.useable) return 'closed'
@@ -32,7 +38,7 @@ export function statusOf(a: AreaSchedule, now: number): Status {
     if (now < a.period[0]) return 'upcoming'
     if (now > a.period[1]) return 'ended'
   }
-  if (a.open === 'DAY_WEEK' && a.days) return a.days[(new Date(now).getDay() + 6) % 7] ? 'open' : 'today-off'
+  if (a.open === 'DAY_WEEK' && a.days) return a.days[gameWeekday(now)] ? 'open' : 'today-off'
   return 'open'
 }
 

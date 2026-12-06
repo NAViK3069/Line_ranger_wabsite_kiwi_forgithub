@@ -302,7 +302,7 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy, pick,
               {a.open === 'PERIOD' && a.period && (
                 <span>{notice
                   ? <>{date(notice.start, 'Asia/Tokyo')} - {date(notice.maintenanceDay, 'Asia/Tokyo')}</>
-                  : <>{date(a.period[0])} - {date(a.period[1])}</>}</span>
+                  : <>{date(a.period[0], 'Asia/Tokyo')} - {date(a.period[1], 'Asia/Tokyo')}</>}</span>
               )}
               </div>
               {a.hours.length > 0 && (

@@ -78,8 +78,10 @@ export const ROTATION = ['ra04', 'ra03', 'ra02', 'ra05', 'ra01', 'ra06']
 const ROTATION_ANCHOR = 218
 export function rotationStart(r: GuildRaidIndex['rotation']): number {
   const m = r.start.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/)
-  if (!m) return Date.UTC(2022, 8, 19, 1)
-  return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 9, +m[5], +(m[6] ?? 0))
+  if (!m) return Date.UTC(2022, 8, 18, 15)
+  // เกมเปลี่ยนพื้นที่ตอนเที่ยงคืนญี่ปุ่น (GMT+9 = 22:00 ไทย) ไม่ใช่ตามชั่วโมงในค่านี้ — เทียบตัวนับเวลาในเกมแล้ว
+  //   (game_factor GUILD_RAID_INITIAL_START_HOUR = 0) → ใช้แค่วันที่ เวลาเริ่ม 00:00 GMT+9
+  return Date.UTC(+m[1], +m[2] - 1, +m[3], 0 - 9)
 }
 export interface Week { index: number; area: string; next: string; start: number; end: number }
 export function weekAt(r: GuildRaidIndex['rotation'], at: number): Week {

@@ -140,6 +140,9 @@ export default function GrScene({ slots, selected = 0, onSelect, event = false, 
               ctx.beginPath()
               ctx.roundRect((l.x - 50 * K) * s, (SH - (144 + 50) * K) * s, 100 * K * s, 100 * K * s, 14 * K * s)
               ctx.clip()
+              // ผู้พิทักษ์หันซ้าย (ไฟล์ตัวละครหันขวา) — กลับด้านรอบกลางประตู
+              ctx.translate(2 * l.x * s, 0)
+              ctx.scale(-1, 1)
               drawSam(ctx, l, s, t)
               ctx.restore()
             } else drawSam(ctx, l, s, t)

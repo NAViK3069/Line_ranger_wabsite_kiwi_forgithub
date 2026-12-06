@@ -1625,7 +1625,7 @@
   },
   {
     "id": "cmxbgmtxj4k363039263x",
-    "name": "My Hero Academia Anime Odds UP for 2 Collab Gear Items! (สำเนา)",
+    "name": "My Hero Academia Anime Odds UP for 2 Collab Gear Items!",
     "gears": [
       {
         "id": "eq_2612_acc_19_nm",
@@ -1637,8 +1637,8 @@
         "confetti": true
       },
       {
-        "id": "eq_2612_amr_18_nm",
-        "name": "[MHA]Air Force Glove Beta",
+        "id": "eq_2612_amr_08_nm",
+        "name": "[MHA]Iron Sole",
         "grade": "8star",
         "rate": 1,
         "type": "amr",
@@ -1662,8 +1662,8 @@
         "confetti": true
       },
       {
-        "id": "eq_2612_amr_08_nm",
-        "name": "[MHA]Iron Sole",
+        "id": "eq_2612_amr_18_nm",
+        "name": "[MHA]Air Force Glove Beta",
         "grade": "8star",
         "rate": 0.1,
         "type": "amr",
@@ -2430,10 +2430,10 @@
     "isTest": false,
     "isChristmas": false,
     "christmasTierRates": {},
-    "imageUrl": "https://game.line-scdn.net/inhouse/lgrangers/resources/gachagroup/bg/gacha_gear_special_3_ENTHKR_20261130080904588.png",
+    "imageUrl": "https://game.line-scdn.net/inhouse/lgrangers/resources/gachagroup/bg/gacha_gear_special_6_ENTHKR_20261130081404107.png",
     "sortOrder": 2,
     "createdAt": "2026-12-06T06:28:14.215Z",
-    "updatedAt": "2026-12-06T06:28:14.215Z"
+    "updatedAt": "2026-12-06T06:29:24.942Z"
   },
   {
     "id": "cmx3gejwt3p210c1y593v",

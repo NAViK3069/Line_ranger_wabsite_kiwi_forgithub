@@ -145,7 +145,7 @@ function skillRow(code: string): Record<string, unknown> | null {
 const n = (v: unknown, d = 0) => (typeof v === 'number' && isFinite(v) ? v : d)
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 
-function skillGame(code: string, depth = 0): SkillGame | undefined {
+export function skillGame(code: string, depth = 0): SkillGame | undefined {
   const r = skillRow(code)
   if (!r) return undefined
   const subs = depth === 0

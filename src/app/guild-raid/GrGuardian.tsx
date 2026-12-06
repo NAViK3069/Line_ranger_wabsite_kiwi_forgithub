@@ -17,6 +17,7 @@ import { EnemySkeleton, SamLoop } from '../infinity-tower/TowerLoading'
 import { Chip, EnemyList, fmt, H, RewardList, triggerText, TRIGGER_TONE, tx, TYPE_ICON, type L, type Tfn } from '../main-stage/StageParts'
 import { COUNTER_OF, ElIcon, gradeSprite, elName, EL_RING, IC, MISSION_IMG, Stars, statsAt } from './GrParts'
 import { SFX } from '@/contexts/SoundContext'
+import SkillDetailSheet from '@/components/SkillDetailSheet'
 
 const StageScene = dynamic(() => import('../main-stage/StageScene'), { ssr: false })
 
@@ -96,7 +97,7 @@ export default function GrGuardianPanel({ data, stage, lang, T, badge }: {
 
         <div className="grid gap-3 lg:grid-cols-2">
           <StatPanel g={g} grade={grade} level={level} onGrade={n => { setGrade(n); setLevel(l => Math.min(l, g.grades[n - 1]?.maxLevel ?? l)) }} onLevel={setLevel} T={T} lang={lang} />
-          <SkillPanel g={g} lang={lang} T={T} />
+          <SkillPanel g={g} grade={grade} level={level} lang={lang} T={T} />
         </div>
 
         {/* รางวัลของด่าน */}
@@ -203,14 +204,19 @@ function StatPanel({ g, grade, level, onGrade, onLevel, T, lang }: {
 }
 
 // ── สกิล ──
-function SkillPanel({ g, lang, T }: { g: GrGuardian; lang: L; T: Tfn }) {
+function SkillPanel({ g, grade, level, lang, T }: { g: GrGuardian; grade: number; level: number; lang: L; T: Tfn }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const hasDetail = g.skills.some(s => s.game)
   const label = (slot: number) => (slot === 3 ? T('พาสซีฟ', 'Passive') : T(`สกิล ${slot}`, `Skill ${slot}`))
   return (
     <section className="rounded-xl border border-violet-300/20 bg-gradient-to-br from-violet-500/[0.12] to-transparent p-3">
       <H>{T('สกิลของผู้พิทักษ์', 'Guardian skills')}</H>
+      {hasDetail && <p className="-mt-1 mb-2 text-[11px] text-gray-400">{T('กดที่สกิลเพื่อดูรายละเอียดค่าสกิล', 'Tap a skill for its full details')}</p>}
       <ul className="space-y-2">
         {g.skills.map(s => (
-          <li key={s.code} className="flex items-start gap-2.5 rounded-lg bg-black/25 p-2 ring-1 ring-white/10">
+          <li key={s.code}>
+          <button type="button" disabled={!s.game} data-sound={SFX.tab} onClick={() => setOpen(s.code)}
+            className="flex w-full items-start gap-2.5 rounded-lg bg-black/25 p-2 text-left ring-1 ring-white/10 transition-colors enabled:hover:bg-violet-400/10 enabled:hover:ring-violet-300/40">
             {s.icon
               ? <GameIcon icon={{ url: s.icon }} size={44} className="shrink-0 rounded-lg" />
               : <span className="h-11 w-11 shrink-0 rounded-lg bg-white/[0.06]" />}
@@ -227,9 +233,18 @@ function SkillPanel({ g, lang, T }: { g: GrGuardian; lang: L; T: Tfn }) {
                 </p>
               )}
             </div>
+            {s.game && <span className="material-icons-round shrink-0 self-center text-[20px] text-gray-400">chevron_right</span>}
+          </button>
           </li>
         ))}
       </ul>
+      {open && (
+        <SkillDetailSheet kind="skill" focusCode={open} grade={grade} level={level} onClose={() => setOpen(null)}
+          skills={g.skills.map(s => ({
+            slot: s.slot === 3 ? 'passive' : `skill${s.slot}`, code: s.code, name: tx(s.name, lang), description: tx(s.desc, lang),
+            iconUrl: s.icon ?? '', game: s.game, castSec: null,
+          }))} />
+      )}
     </section>
   )
 }

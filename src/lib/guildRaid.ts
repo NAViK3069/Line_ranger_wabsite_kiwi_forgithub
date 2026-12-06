@@ -25,6 +25,8 @@
 //   (ตรวจกับชื่อแล้ว: g101 Thor = Record of Ragnarok 2204 · g129 Tomura = My Hero Academia 2612)
 // ====================================================
 
+import { skillGame } from '@/lib/buildRangerStats'
+import type { SkillGame } from '@/lib/rangerGameCalc'
 import { gameTable } from './gameData'
 import { clean, ctx, makeItem, pick, texts, unitDisplayName, type TItem, type TReward, type TText } from './infinityTower'
 import { itemStars } from './specialStage'
@@ -54,6 +56,8 @@ export interface GrSkill {
   probability: number | null
   /** วินาทีที่ใช้ครั้งแรก (skillDelayTime) */
   delay: number | null
+  /** ค่าสกิลเต็มจากตาราง skill (แบบหน้ารายละเอียดเรนเจอร์) — ข้อมูลเก่าไม่มี */
+  game?: SkillGame
 }
 export interface GrGuardian {
   code: string
@@ -147,6 +151,7 @@ function guardianOf(code: string, units: Map<string, Row>, rates: Map<string, Ro
       type: str(s.skillType),
       probability: num(s.probability),
       delay: num(s.skillDelayTime),
+      game: skillGame(sk),
     })
   }
   add(str(first.skillCode), 1)

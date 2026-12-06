@@ -69,8 +69,16 @@ export interface GrSlot { guardian: string | null; element: string; label?: stri
 const PAIR_DX = 136
 /** ขยายแท่นทั้งชุด (ประตู · ผู้พิทักษ์ · บันได · ป้ายอีเวนต์) — ขยายจากพื้น (y = 0) */
 const PAIR_K = 1.2
-/** ป้ายชื่อบนบันได (pt, แกนขึ้น) — วัดจากภาพหน้าจอเกม: ใต้กลางประตู ~70 pt */
-const NAME_Y = 74
+/**
+ * ป้ายชื่อ = ส่วนล่างของภาพวงประตู guild_raid_main_portal_normal (298×328 px): แถบกว้าง 176 px ที่ y 272–312 px
+ *   → กลางป้ายต่ำกว่ากลางประตู (164 px) 128 px = 64 pt → y = 144 − 64 = 80 pt · กว้าง 88 pt สูง 20 pt
+ */
+const NAME_Y = 80
+/** ขนาดตัวอักษรชื่อ (pt) — ย่อเมื่อชื่อยาวให้อยู่ในป้าย 88 pt (สระ/วรรณยุกต์ไทยไม่นับความกว้าง) */
+const nameSize = (label: string) => {
+  const n = label.replace(/[ัิ-ฺ็-๎]/g, '').length
+  return Math.min(13, 72 / Math.max(1, n * 0.6))
+}
 
 export default function GrScene({ slots, selected = 0, onSelect, event = false, lang, children, className = '' }: {
   slots: GrSlot[]; selected?: number; onSelect?: (i: number) => void; event?: boolean; lang: L; children?: React.ReactNode; className?: string
@@ -160,8 +168,8 @@ export default function GrScene({ slots, selected = 0, onSelect, event = false, 
         <canvas ref={front} aria-hidden="true" className="absolute inset-0 block h-full w-full" />
         {/* ชื่อบอสบนป้ายของแท่น (แบบในเกม — ตัวอักษรสีม่วงเข้มบนป้ายหิน ใต้ประตู) */}
         {xs.map((x, i) => slots[i]?.label && (
-          <span key={`n${x}`} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 truncate text-center font-[family-name:var(--font-line)] leading-none text-[#3d2c63]"
-            style={{ left: `${(x / SW) * 100}%`, top: `${((SH - NAME_Y * K) / SH) * 100}%`, maxWidth: `${(104 * K / SW) * 100}%`, fontSize: `${(16 * K / SW) * 100}cqw` }}>
+          <span key={`n${x}`} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-[family-name:var(--font-line)] font-bold leading-[1.35] text-[#3d2c63]"
+            style={{ left: `${(x / SW) * 100}%`, top: `${((SH - NAME_Y * K) / SH) * 100}%`, fontSize: `${(nameSize(slots[i].label!) * K / SW) * 100}cqw` }}>
             {slots[i].label}
           </span>
         ))}

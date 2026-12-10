@@ -258,7 +258,7 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
                     <input type="number" inputMode="numeric" min={1} max={9999} value={qty}
                       onChange={e => setQty(Math.min(9999, Math.max(1, Math.floor(Number(e.target.value) || 1))))}
                       aria-label={T('จำนวนชิ้น', 'Pieces')}
-                      className="w-12 h-8 sm:h-7 rounded-lg bg-black/40 text-center text-[12px] text-white ring-1 ring-white/15 focus:outline-none focus:ring-amber-300/60 tabular-nums" />
+                      className="w-14 h-8 sm:h-7 rounded-lg bg-black/40 px-1 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none text-[12px] text-white ring-1 ring-white/15 focus:outline-none focus:ring-amber-300/60 tabular-nums" />
                     <button type="button" onClick={() => setQty(q => Math.min(9999, q + 1))} data-sound={SFX.tick} aria-label="+"
                       className="grid h-8 w-8 sm:h-7 sm:w-7 place-items-center rounded-lg bg-white/10 hover:bg-white/15 active:scale-95"><span className="material-icons-round text-[16px]">add</span></button>
                     <button type="button" onClick={() => setQty(q => Math.min(9999, Math.floor(q / 50) * 50 + 50))} data-sound={SFX.tick} aria-label="+50"

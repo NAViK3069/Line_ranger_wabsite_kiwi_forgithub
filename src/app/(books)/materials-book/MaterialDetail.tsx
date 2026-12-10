@@ -38,15 +38,6 @@ function Section({ icon, title, children, aside }: { icon: React.ReactNode; titl
   )
 }
 
-function Note({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mt-2 flex gap-1.5 text-[11.5px] leading-snug text-gray-400">
-      <span className="material-icons-round text-[14px] text-gray-500 mt-px">info</span>
-      <span>{children}</span>
-    </p>
-  )
-}
-
 function UnitImg({ code, size }: { code: string; size: number }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -168,7 +159,7 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
               {T('ดูของในกล่อง', 'Box contents')}
             </button>
             {openBox === `${i}` && (
-              <ul className="mt-1.5 grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+              <ul className="mt-1.5 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-1.5">
                 {box.items.map(x => {
                   const bi = data?.boxItems[x.c]
                   const me = x.c.endsWith(`:${item.c}`)
@@ -211,7 +202,7 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
     <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4"
       onClick={e => { if (e.target === e.currentTarget) close() }}>
       <div role="dialog" aria-modal="true" aria-label={tx(item.name, lang)}
-        className="lr-detail-zone relative w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[88vh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-white/15 shadow-2xl"
+        className="lr-detail-zone relative w-full sm:max-w-2xl lg:max-w-5xl max-h-[92dvh] sm:max-h-[88vh] lg:max-h-[90vh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-white/15 shadow-2xl"
         style={{ background: 'radial-gradient(120% 60% at 50% 0%, #3a2366 0%, #1c1230 45%, #140d22 100%)' }}>
 
         {/* ── หัว ── */}
@@ -260,6 +251,8 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
               <Section icon="recycling" title={T('แปรรูปเป็นคริสตัล', 'Crystal Extraction')}
                 aside={hasEx ? (
                   <span className="flex items-center gap-1 text-[11px] font-normal text-gray-300">
+                    <button type="button" onClick={() => setQty(q => Math.max(1, Math.ceil(q / 50) * 50 - 50))} data-sound={SFX.tick} aria-label="−50"
+                      className="hidden sm:grid h-7 px-2 place-items-center rounded-lg bg-white/10 hover:bg-white/15 active:scale-95 text-[11.5px] font-bold text-gray-200 tabular-nums">−50</button>
                     <button type="button" onClick={() => setQty(q => Math.max(1, q - 1))} data-sound={SFX.tick} aria-label="−"
                       className="grid h-8 w-8 sm:h-7 sm:w-7 place-items-center rounded-lg bg-white/10 hover:bg-white/15 active:scale-95"><span className="material-icons-round text-[16px]">remove</span></button>
                     <input type="number" inputMode="numeric" min={1} max={9999} value={qty}
@@ -268,6 +261,8 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
                       className="w-12 h-8 sm:h-7 rounded-lg bg-black/40 text-center text-[12px] text-white ring-1 ring-white/15 focus:outline-none focus:ring-amber-300/60 tabular-nums" />
                     <button type="button" onClick={() => setQty(q => Math.min(9999, q + 1))} data-sound={SFX.tick} aria-label="+"
                       className="grid h-8 w-8 sm:h-7 sm:w-7 place-items-center rounded-lg bg-white/10 hover:bg-white/15 active:scale-95"><span className="material-icons-round text-[16px]">add</span></button>
+                    <button type="button" onClick={() => setQty(q => Math.min(9999, Math.floor(q / 50) * 50 + 50))} data-sound={SFX.tick} aria-label="+50"
+                      className="hidden sm:grid h-7 px-2 place-items-center rounded-lg bg-white/10 hover:bg-white/15 active:scale-95 text-[11.5px] font-bold text-gray-200 tabular-nums">+50</button>
                     <span>{T('ชิ้น', 'pcs')}</span>
                   </span>
                 ) : undefined}>
@@ -361,7 +356,7 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
                         {useCountByKind.map(([n, c]) => <span key={n} className="mr-2 whitespace-nowrap"><b className="text-gray-200">×{n}</b> {c} {T('ร่าง', 'forms')}</span>)}
                       </p>
                     )}
-                    <ul className="grid gap-1.5 sm:grid-cols-2">
+                    <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
                       {(showAllUses ? uses : uses.slice(0, USES_SHOWN)).map((u, i) => {
                         const fromName = tx(data.units[u.from], lang) || u.from
                         const toName = u.to ? tx(data.units[u.to], lang) || u.to : ''
@@ -396,8 +391,6 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
                         {showAllUses ? T('ย่อ', 'Show less') : T(`ดูทั้งหมด ${uses.length} ร่าง`, `Show all ${uses.length}`)}
                       </button>
                     )}
-                    <Note>{T('ซ้าย = ร่างก่อนอัพเกรด · ขวา = ร่างที่ได้ · แตะเพื่อดูรายละเอียดเรนเจอร์',
-                      'Left = form before the upgrade, right = the result. Tap to open the ranger.')}</Note>
                   </>
                 )}
               </Section>

@@ -111,7 +111,7 @@ function buildUnits(): Record<string, CalUnit[]> {
   const tx = texts('UNIT')
 
   // สายวิวัฒนาการ → ตัวแรกของสาย = ตัวแทน · เดือน = วันที่โฟลเดอร์เร็วสุดในสาย
-  const chains = new Map<string, { root: string; ids: string[]; ym: string }>()
+  const chains = new Map<string, { root: string; ids: string[]; ym: string; noGacha?: boolean }>()
   for (const [code, u] of units) {
     // เลียวนาร์ด (ไว้อัพเกรด) ไม่ใช่เรนเจอร์ใหม่
     if (u.unitIdentityType !== 'RANGERS' || !/^u\d{3,4}[a-z]-/.test(code) || /-leonard/.test(code) || isHiddenRanger(code)) continue
@@ -161,9 +161,40 @@ function buildUnits(): Record<string, CalUnit[]> {
     if (ids.length > 8) continue   // ตู้รวมหลายเดือน ไม่ใช่ตู้ตัวใหม่
     for (const id of ids) { const ym = `20${k[1]}`; const o = gachaYm.get(id); if (!o || ym < o) gachaYm.set(id, ym) }
   }
+  // วันที่อัปโหลดของชุดที่รู้เดือนจริงจากตู้กาชา (YYYYMM → วันที่โฟลเดอร์ เช่น '28-Dec-2023')
+  const gachaDays = new Map<string, Set<string>>()
   for (const c of chains.values()) {
     const g = c.ids.map(id => gachaYm.get(id)).filter((x): x is string => !!x).sort()[0]
-    if (g) c.ym = g
+    if (g) {
+      c.ym = g
+      for (const id of c.ids) { const d = dirDate.get(id)?.slice(0, 11); if (d) (gachaDays.get(g) ?? gachaDays.set(g, new Set()).get(g)!).add(d) }
+    } else c.noGacha = true
+  }
+  // ตัวที่ไม่อยู่ในตู้กาชา (ตัวแจกอีเว้นท์ เช่น Mail Carrier PEW / Fairy Cony เดือน ธ.ค.) — กฎ "อัปไฟล์หลังวันที่ 20 = เดือนถัดไป" ใช้ได้
+  // เฉพาะเมื่ออัปพร้อมชุดกาชาของเดือนถัดไป (วันเดียวกัน) · ถ้าเดือนถัดไปมีข้อมูลตู้กาชาแต่อัปคนละวัน = ออกเดือนของวันที่โฟลเดอร์
+  for (const c of chains.values()) {
+    if (!c.noGacha) continue
+    const d = c.ids.map(id => dirDate.get(id)).filter((x): x is string => !!x).sort((a, b) => (releaseYm(a) ?? '').localeCompare(releaseYm(b) ?? ''))[0]
+    const m = d?.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})/)
+    if (!m || Number(m[1]) < 20 || !MON[m[2]]) continue
+    const own = ym(Number(m[3]), MON[m[2]])
+    const next = addMonth(own, 1)
+    const days = gachaDays.get(next)
+    if (c.ym === next && days?.size && !days.has(d!.slice(0, 11))) c.ym = own
+  }
+  // ตัวคริสต์มาส (ไม่อยู่ในตู้กาชา) มักออกกลาง-ปลาย ธ.ค. — ถ้าวันที่โฟลเดอร์ตกเป็น ม.ค. (อัปไฟล์ซ้ำทีหลัง เช่น Christmas MERRY 2 ม.ค. 2021) → ธ.ค. ก่อนหน้า
+  for (const c of chains.values()) {
+    if (!c.noGacha || !c.ym.endsWith('01')) continue
+    const en = pick(tx, String(units.get(c.root)?.unitNameCode || `${c.root}_nm`), c.root).en
+    if (/christmas|xmas|santa/i.test(en)) c.ym = `${Number(c.ym.slice(0, 4)) - 1}12`
+  }
+
+  // เดือนที่ยืนยันแล้ว (ผู้เล่นจำได้ / ประกาศในเกม) ชนะทุกกฎ — content/calendar-overrides.json { "<unitCode ตัวแรกของสาย>": "YYYYMM" }
+  //   ใช้กับตัวที่วันที่โฟลเดอร์เชื่อไม่ได้ เช่น ตัว [T] อีเว้นท์โทเคนเซิร์ฟไทย (Mummy Brown[T] ออก พ.ย. 2021 แต่โฟลเดอร์อัป ธ.ค. 2022)
+  const overrides = readJson<Record<string, string>>('content/calendar-overrides.json') ?? {}
+  for (const c of chains.values()) {
+    const o = c.ids.map(id => overrides[id]).find(v => /^\d{6}$/.test(v ?? ''))
+    if (o) c.ym = o
   }
 
   const out: Record<string, CalUnit[]> = {}

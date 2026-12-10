@@ -4,6 +4,7 @@
 // ====================================================
 
 import { prisma } from '@/lib/db'
+import { gameTable, hasGameData } from '@/lib/gameData'
 import { getGearEffectsAsync } from '@/lib/pvpScraper'
 
 function extractGearNumber(id: string): number {
@@ -19,7 +20,10 @@ function itemCodeFromIconUrl(iconUrl: string): string | null {
 
 export async function buildRangerBookPayload() {
   const rangers = await prisma.rangerBook.findMany({ orderBy: { sortOrder: 'desc' } })
-  return { rangers, total: rangers.length }
+  // ไซส์ยักษ์ (unit.unitSpecialAbilityType = COLOSSUS · 12.4.4) — ใส่ giant: true เฉพาะตัวที่ใช่
+  const giant = new Set<string>()
+  if (hasGameData()) for (const u of gameTable('unit')) if (u.unitSpecialAbilityType === 'COLOSSUS') giant.add(String(u.unitCode))
+  return { rangers: rangers.map(r => (giant.has(r.id) ? { ...r, giant: true } : r)), total: rangers.length }
 }
 
 export async function buildGearBookPayload() {

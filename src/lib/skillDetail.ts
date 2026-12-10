@@ -39,6 +39,12 @@ const STAT: Dict = {
   CRITICAL_POWER: { th: 'ดาเมจคริติคอล', en: 'Critical Damage' },
   SKILLRANGE: { th: 'ระยะสกิล', en: 'Skill Range' },
   ATKRANGE: { th: 'ระยะโจมตี', en: 'ATK Range' },
+  // 12.4.4 (Spec+ เกียร์ MHA) — libgame: CHANGE_SPLASH_ATK = รัศมีโจมตีพื้นที่ของการโจมตีปกติ
+  //   HP_PER_DMG_NORMAL = ดาเมจเพิ่มของการโจมตีปกติ = HP ปัจจุบันของผู้ตี × ค่า (ไม่ผ่าน DEF)
+  //   DEBUFF_PER_DMG_SKILL = ดาเมจสกิล × (1 + จำนวนดีบัฟบนเป้า × ค่า)
+  CHANGE_SPLASH_ATK: { th: 'รัศมีโจมตีพื้นที่ (โจมตีปกติ)', en: 'Normal attack splash radius' },
+  HP_PER_DMG_NORMAL: { th: 'ดาเมจเพิ่มตาม HP ปัจจุบัน (โจมตีปกติ)', en: 'Extra normal damage by current HP' },
+  DEBUFF_PER_DMG_SKILL: { th: 'ดาเมจสกิลต่อดีบัฟบนเป้า', en: 'Skill damage per debuff on target' },
 }
 /** ค่าพลังที่เป็นตัวเลขตรง (ไม่ใช่ %) */
 const FLAT_STATS = new Set(['NORMAL_DEF', 'SPECIAL_DEF'])
@@ -140,6 +146,8 @@ export interface SkillEffectRow {
   range: number
   eventStage: boolean
   guardian: boolean
+  /** มีผลกับเรนเจอร์ไซส์ยักษ์ไหม (skill.affectColossus · ไม่มีค่า = มีผล) */
+  colossus: boolean
 }
 
 function effectValue(s: SkillGame, grade: number, level: number, lang: string): string {
@@ -173,6 +181,7 @@ export function skillEffectRows(skill: SkillGame, grade: number, level: number, 
       range: s.range,
       eventStage: !!s.affectEventStage,
       guardian: !!s.affectGuardian,
+      colossus: s.affectColossus !== 0,
     }
   })
 }
@@ -190,6 +199,7 @@ const WHEN: Dict = {
   BATTLE: { th: 'ระหว่างการต่อสู้', en: 'During battle' },
   INSTANT: { th: 'เมื่อออกสนาม / ขณะอยู่ในสนามรบ', en: 'On deploy / in battle' },
   DIE: { th: 'เมื่อเรนเจอร์ตาย', en: 'When defeated' },
+  NONE: { th: 'ติดตัวตลอดการต่อสู้', en: 'Passive' },
 }
 const ON: Dict = {
   ALL: { th: 'ทุกโหมดเกม', en: 'All modes' },
@@ -218,9 +228,13 @@ const ACTION: Dict = {
   FREEZE_COOLTIME: { th: 'หยุดคูลดาวน์ศัตรู', en: 'Freeze cooldown' },
   UNIT_COOLTIME: { th: 'ลดเวลาผลิตเรนเจอร์', en: 'Ranger cooldown' },
   SKILL_COOLTIME: { th: 'ลดคูลดาวน์สกิล', en: 'Skill cooldown' },
-  COPY_ALLY: { th: 'คัดลอกพรรคพวก', en: 'Copy ally' },
+  COPY_ALLY: { th: 'โคลนนิ่งพรรคพวก', en: 'Ally Clone' },
   HIDE: { th: 'ซ่อนตัว', en: 'Hide' },
   BLOODLUST: { th: 'กระหายเลือด', en: 'Bloodlust' },
+  // 12.4.4 — ทำซ้ำทุก subBuffFactor วินาทีหลังออกสนาม
+  R_MINERAL_ADD: { th: 'ศัตรูใช้แร่ธาตุเพิ่มขึ้น (ซ้ำ)', en: 'Enemy Mineral cost up (repeating)' },
+  R_FREEZE_COOLTIME: { th: 'หยุดคูลดาวน์ศัตรู (ซ้ำ)', en: 'Freeze enemy cooldown (repeating)' },
+  TIME_STACK: { th: 'เพิ่มค่าสถานะต่อเนื่องตามเวลา', en: 'Stat increase over time' },
 }
 const APTITUDE: Dict = {
   FLIGHT: { th: 'บินได้', en: 'Flying' },
@@ -235,6 +249,7 @@ const APTITUDE: Dict = {
   GHOST: { th: 'ร่างวิญญาณ', en: 'Ghost body' },
   BLANK_HAND: { th: 'มือเปล่า', en: 'Empty hand' },
   TOWER: { th: 'ปราสาท', en: 'Castle' },
+  COLOSSUS: { th: 'ไซส์ยักษ์', en: 'Super Giant' },
 }
 /** ANTI_xxx = ไม่รับผลนั้น */
 const ANTI: Dict = {
@@ -252,6 +267,8 @@ export interface AbilityRow {
   mode: string
   condition: string
   effect: string
+  /** มีผลกับเรนเจอร์ไซส์ยักษ์ไหม (ability.affectColossus) */
+  colossus: boolean
 }
 
 function conditionLabel(type: string, value: string, lang: string): string | null {
@@ -273,6 +290,19 @@ function abilityEffect(a: AbilityGame, lang: string): string {
   const l = pick(lang)
   const anti = a.aptitudeType.match(/^ANTI_(.+)$/)
   if (anti && ANTI[anti[1]]) return l === 'th' ? `ไม่รับผล ${ANTI[anti[1]].th}` : `Immune to ${ANTI[anti[1]].en}`
+  if (a.actionType === 'TIME_STACK' && STAT[a.buffFactorType]) {
+    // libgame 0xc969a8: โบนัส = floor(เวลาการรบ ÷ subBuffFactor) × buffFactor (ไม่มีเพดาน · ค่าตั้งต้นก่อนคูณตามโหมด)
+    const stat = STAT[a.buffFactorType][l]
+    return l === 'th' ? `${stat} +${pctOf(a.buffFactor)} ทุก ${num(a.subBuffFactor)} วินาทีของการรบ`
+      : `${stat} +${pctOf(a.buffFactor)} every ${num(a.subBuffFactor)}s of battle`
+  }
+  if (a.buffFactorType === 'CHANGE_SPLASH_ATK') return l === 'th' ? `เปลี่ยนการโจมตีปกติเป็นโจมตีพื้นที่ (รัศมี ${num(a.buffFactor)})` : `Normal attacks become area attacks (radius ${num(a.buffFactor)})`
+  if (a.buffFactorType === 'HP_PER_DMG_NORMAL') return l === 'th' ? `โจมตีปกติสร้างดาเมจเพิ่ม = HP ปัจจุบัน × ${pctOf(a.buffFactor)} (ไม่ผ่าน DEF)` : `Normal attacks deal extra damage = current HP × ${pctOf(a.buffFactor)} (ignores DEF)`
+  if (a.actionType === 'R_MINERAL_ADD' || a.actionType === 'R_FREEZE_COOLTIME') {
+    const name = ACTION[a.actionType][l]
+    const v = a.actionType === 'R_MINERAL_ADD' ? `+${num(a.buffFactor)}` : (l === 'th' ? `${num(a.buffFactor)} วินาที` : `${num(a.buffFactor)}s`)
+    return l === 'th' ? `${name} ${v} · ทุก ${num(a.subBuffFactor)} วินาที` : `${name} ${v} · every ${num(a.subBuffFactor)}s`
+  }
   if (a.buffFactorType && a.buffFactorType !== 'NONE' && STAT[a.buffFactorType]) {
     const stat = STAT[a.buffFactorType][l]
     const v = FLAT_STATS.has(a.buffFactorType) ? num(a.buffFactor) : pctOf(a.buffFactor)
@@ -305,6 +335,7 @@ export function abilityRows(a: AbilityGame, lang: string): AbilityRow[] {
       mode: ON[x.activeOnType]?.[l] ?? x.activeOnType,
       condition: conds.length ? conds.join(' · ') : (l === 'th' ? 'ไม่มีเงื่อนไขเฉพาะ' : 'None'),
       effect: abilityEffect(x, lang),
+      colossus: x.affectColossus !== 0,
     }
   }
   const subs = (a.subs ?? []).filter(x => abilityEffect(x, lang) !== '—')

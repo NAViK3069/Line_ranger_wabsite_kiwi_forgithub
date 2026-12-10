@@ -94,10 +94,11 @@ export default function LabSection({ rangerId }: { rangerId: string }) {
           <Divider title={th ? '[แล็บ] ของที่ได้จากการแปรรูป' : '[Lab] Extraction Output'} />
           <div className={`grid gap-1.5 ${outputs.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
             {outputs.map(([id, v, label]) => (
-              <div key={id} className="bg-white/5 rounded-lg px-2 py-2 flex items-center gap-1.5 sm:gap-2 min-w-0">
+              // มือถือ: ไอคอนบน · ชื่อ · จำนวน เรียงกลางการ์ด (ช่องแคบ ชื่อไม่ถูกบีบเป็นหลายบรรทัด) · จอใหญ่: ไอคอนซ้าย ข้อความขวา
+              <div key={id} className="bg-white/5 rounded-lg px-1.5 py-2 sm:px-2 flex flex-col sm:flex-row items-center gap-1 sm:gap-2 min-w-0 text-center sm:text-left">
                 <SheetIcon id={id} size={26} />
-                <span className="min-w-0">
-                  <span className="block text-[10px] sm:text-[11px] leading-tight text-gray-400 line-clamp-2">{label}</span>
+                <span className="min-w-0 w-full sm:w-auto">
+                  <span className="block text-[10px] sm:text-[11px] leading-tight text-gray-400 line-clamp-2 min-h-[2.5em] sm:min-h-0">{label}</span>
                   <span className="block text-[14px] font-bold text-white tabular-nums">×{v.toLocaleString('en-US')}</span>
                 </span>
               </div>

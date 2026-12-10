@@ -508,7 +508,11 @@ export function gameGearSpec(itemCode: string): GameGearSpec {
   // special
   const rows = gameTable('eqip_tlnt_attr').filter(t => t.equipTalentCode === so.equipTalentCode)
   const root = rows.find(r => r.targetAbilityCode === r.rootAbilityCode)
-  const eff = rows.filter(r => r.targetAbilityCode !== r.rootAbilityCode).sort((a, b) => String(a.targetAbilityCode).localeCompare(String(b.targetAbilityCode)))[0]
+  // ผลที่มีตัวเลขในคำอธิบาย — ข้ามแถวรัศมีโจมตีพื้นที่ (CHANGE_SPLASH_ATK: ไม่มีในคำอธิบาย) ถ้ามีแถวอื่น
+  //   เช่น SPC_acc_0010 (12.4.4): _a = รัศมี 150 · _b = ดาเมจเพิ่ม HP × 2.5–3% ← ค่าที่คำอธิบายพูดถึง
+  const effs = rows.filter(r => r.targetAbilityCode !== r.rootAbilityCode).sort((a, b) => String(a.targetAbilityCode).localeCompare(String(b.targetAbilityCode)))
+  const splashOnly = (r: Row) => /^CHANGE_SPLASH/.test(String(gameTable('ability').find(x => x.code === r.targetAbilityCode)?.buffFactorType ?? ''))
+  const eff = effs.find(r => !splashOnly(r)) ?? effs[0]
   let special: GameGearSpec['special'] = null
   if (root) {
     let triggerEffect: NonNullable<GameGearSpec['special']>['triggerEffect'] = null

@@ -25,6 +25,8 @@ interface RangerRecord {
   element: string | null
   sortOrder: number
   syncedAt: string
+  /** ไซส์ยักษ์ (unitSpecialAbilityType COLOSSUS) */
+  giant?: boolean
 }
 
 // ─── Constants ────────────────────────────────────
@@ -78,6 +80,15 @@ function elementImg(elem: string | null): string | null {
   if (!elem) return null
   const key = ELEM_ALIAS[elem.toLowerCase()] ?? elem.toLowerCase()
   return ELEMENT_LIST.find(x => x.value === key)?.img ?? null
+}
+/** ป้ายไซส์ยักษ์ (unitSpecialAbilityType COLOSSUS) */
+function GiantBadge({ label }: { label: string }) {
+  return (
+    <span title={label}
+      className="inline-flex items-center rounded border border-amber-400/60 bg-amber-500/15 px-1 py-px text-[9px] sm:text-[10px] font-bold leading-tight text-amber-300 whitespace-nowrap shrink-0">
+      {label}
+    </span>
+  )
 }
 function roleBadge(role: string | null) {
   return ROLE_LIST.find(x => x.value === role) ?? null
@@ -318,7 +329,7 @@ export default function PublicRangerBookPage() {
   const abilityOptions = useMemo(() => {
     if (!abilityData) return []
     return [...abilityData.abilities]
-      .map(a => ({ code: a.code, label: tAbility(a.nameCode, a.name), count: a.count, group: !!a.group, badge: a.awaken ? tStat('Awakening') : undefined }))
+      .map(a => ({ code: a.code, label: tAbility(a.nameCode, a.name), icon: a.icon || undefined, count: a.count, group: !!a.group, badge: a.awaken ? tStat('Awakening') : undefined }))
       .sort((a, b) => (a.group !== b.group ? (a.group ? 1 : -1) : a.label.localeCompare(b.label, lang)))
   }, [abilityData, tAbility, tStat, lang])
 
@@ -604,13 +615,22 @@ export default function PublicRangerBookPage() {
                       </td>
                       <td className="py-2 px-2 min-w-0">
                         <p className="text-white font-semibold leading-tight text-xs sm:text-sm break-words">{t('unit', `${r.id}_nm`, r.name)}</p>
-                        {r.grade != null && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img loading="lazy" decoding="async" src={gradeImg(r.grade, r.evolution)} alt={`${r.grade}★`}
-                            className="h-3 mt-0.5 object-contain sm:hidden"
-                            onError={e => { (e.target as HTMLImageElement).style.display='none' }} />
+                        {/* มือถือ: ดาว + ป้ายไซส์ยักษ์ · จอใหญ่: ID + ป้ายไซส์ยักษ์ */}
+                        {(r.grade != null || r.giant) && (
+                          <div className="flex items-center gap-1 mt-0.5 sm:hidden">
+                            {r.grade != null && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img loading="lazy" decoding="async" src={gradeImg(r.grade, r.evolution)} alt={`${r.grade}★`}
+                                className="h-3 object-contain"
+                                onError={e => { (e.target as HTMLImageElement).style.display='none' }} />
+                            )}
+                            {r.giant && <GiantBadge label={tAbility('ab236_colossus', 'Super Giant')} />}
+                          </div>
                         )}
-                        <p className="text-gray-500 text-[10px] truncate mt-0.5 hidden sm:block">{r.id}</p>
+                        <div className="hidden sm:flex items-center gap-1.5 mt-0.5 min-w-0">
+                          <p className="text-gray-500 text-[10px] truncate">{r.id}</p>
+                          {r.giant && <GiantBadge label={tAbility('ab236_colossus', 'Super Giant')} />}
+                        </div>
                       </td>
                       <td className="py-2 px-2 text-center hidden sm:table-cell">
                         {r.grade != null ? (

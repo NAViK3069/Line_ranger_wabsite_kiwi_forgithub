@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom'
 import { useLanguage } from '@/contexts/LanguageContext'
 import type { AbilityGame, SkillGame } from '@/lib/rangerGameCalc'
 import { abilityRows, skillEffectRows, targetLabel } from '@/lib/skillDetail'
+import GiantSizeExplainer, { isGiantAbility } from './GiantSizeExplainer'
 
 export interface DetailSkill {
   slot: string
@@ -98,7 +99,7 @@ export default function SkillDetailSheet({ kind, skills = [], abilities = [], fo
   return createPortal(
     <div data-icon-tooltip className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4"
       onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="lr-detail-zone w-full sm:max-w-3xl max-h-[88vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-slate-950 ring-1 ring-white/10 shadow-2xl">
+      <div className="lr-detail-zone w-full sm:max-w-3xl lg:max-w-5xl max-h-[88vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-slate-950 ring-1 ring-white/10 shadow-2xl">
         {/* หัว */}
         <div className="relative flex items-center justify-between gap-2 px-4 pt-3.5 pb-2.5 border-b border-white/10 shrink-0">
           <div className="sm:hidden absolute left-1/2 -translate-x-1/2 top-1.5 h-1 w-10 rounded-full bg-white/20" aria-hidden />
@@ -158,6 +159,7 @@ export default function SkillDetailSheet({ kind, skills = [], abilities = [], fo
                           <div className="flex flex-wrap gap-1.5 mt-1.5">
                             <YesNo ok={r.eventStage} label={T('สเตจอีเวนต์', 'Event stage')} />
                             <YesNo ok={r.guardian} label={T('ผู้พิทักษ์', 'Guardian')} />
+                            <YesNo ok={r.colossus} label={T('ไซส์ยักษ์', 'Super Giant')} />
                           </div>
                         </div>
                       ))}
@@ -173,6 +175,7 @@ export default function SkillDetailSheet({ kind, skills = [], abilities = [], fo
                             <th className="text-left font-semibold px-3 py-2">{T('ระยะ', 'Range')}</th>
                             <th className="text-center font-semibold px-2 py-2">{T('สเตจอีเวนต์', 'Event stage')}</th>
                             <th className="text-center font-semibold px-2 py-2">{T('ผู้พิทักษ์', 'Guardian')}</th>
+                            <th className="text-center font-semibold px-2 py-2">{T('ไซส์ยักษ์', 'Super Giant')}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5">
@@ -184,6 +187,7 @@ export default function SkillDetailSheet({ kind, skills = [], abilities = [], fo
                               <td className="px-3 py-2 text-gray-200 tabular-nums">{r.range}</td>
                               <td className="px-2 py-2 text-center"><YesNo ok={r.eventStage} label={r.eventStage ? T('ใช่', 'Yes') : T('ไม่', 'No')} /></td>
                               <td className="px-2 py-2 text-center"><YesNo ok={r.guardian} label={r.guardian ? T('ใช่', 'Yes') : T('ไม่', 'No')} /></td>
+                              <td className="px-2 py-2 text-center"><YesNo ok={r.colossus} label={r.colossus ? T('ใช่', 'Yes') : T('ไม่', 'No')} /></td>
                             </tr>
                           ))}
                         </tbody>
@@ -199,6 +203,8 @@ export default function SkillDetailSheet({ kind, skills = [], abilities = [], fo
             const name = tAbility(ab.code, ab.name)
             const desc = ab.description ? tAbilityDesc(ab.code, ab.description) : ''
             const rows = ab.game ? abilityRows(ab.game, lang) : []
+            const noGiant = rows.some(r => !r.colossus)
+            const giant = isGiantAbility(ab.game)
             return (
               <section key={ab.code} data-code={ab.code}
                 className={`rounded-xl p-3 ring-1 ${ab.code === focusCode ? 'bg-cyan-400/[0.06] ring-cyan-400/40' : 'bg-white/[0.03] ring-white/10'}`}>
@@ -209,8 +215,14 @@ export default function SkillDetailSheet({ kind, skills = [], abilities = [], fo
                       {name && name !== ab.code ? name : ab.code}
                     </div>
                     {desc && <p className="lr-tt-desc text-[12px] text-gray-400 mt-1 whitespace-pre-line leading-snug">{descLines(desc)}</p>}
+                    {noGiant && (
+                      <span className="inline-flex items-center gap-0.5 mt-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-amber-500/10 text-amber-300 ring-1 ring-amber-400/25">
+                        <span className="material-icons-round text-[13px]">block</span>{T('ไม่มีผลกับเรนเจอร์ไซส์ยักษ์', 'No effect on Super Giants')}
+                      </span>
+                    )}
                   </div>
                 </div>
+                {giant && ab.game && <GiantSizeExplainer ability={ab.game} th={th} />}
                 {rows.length > 0 && (
                   <>
                     <div className="sm:hidden mt-2 space-y-1.5">

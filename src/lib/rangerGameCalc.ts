@@ -97,8 +97,18 @@ export interface AbilityGame {
   buffFactorType: string
   buffFactor: number
   subBuffFactor: number
+  /** 0 = ไม่มีผลกับเรนเจอร์ไซส์ยักษ์ (ability.affectColossus) */
+  affectColossus?: number
+  /** ตัวคูณตามประเภทด่าน (ability_stage_multiple_info) — มีเฉพาะความสามารถที่มีแถวในตารางนั้น (ไซส์ยักษ์) */
+  stageRates?: AbilityStageRate[]
   subs?: AbilityGame[]
 }
+
+/**
+ * แถวของ ability_stage_multiple_info — libgame: ค่าใช้จริง = buffFactor × buffRate · subBuffFactor × subRate
+ * stageType: S ด่านหลัก (ใช้ difficulty NORMAL/HARD/EXTREME) · P PvP · W Guild War · … — ไม่มีแถว = ×1
+ */
+export interface AbilityStageRate { stageType: string; difficulty: string; buffRate: number; subRate: number }
 
 /** กฎปลดลิมิตของเรนเจอร์ตัวนี้ (game_factor + unit_level_expansion) */
 export interface LevelRules {

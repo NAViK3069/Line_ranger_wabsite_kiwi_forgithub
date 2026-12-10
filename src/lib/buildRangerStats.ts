@@ -18,7 +18,7 @@ import {
 import { ensureTriggerBasisLoaded, getTriggerBasis, type TriggerBasis } from '@/lib/rangerTriggerBasis'
 import type { RangerGrowthInput } from '@/lib/rangerLevelCalc'
 import { gameTable, gameText, gameUnit } from '@/lib/gameData'
-import type { AbilityGame, LevelRules, PotentialSlot, SkillGame } from '@/lib/rangerGameCalc'
+import type { AbilityGame, AbilityStageRate, LevelRules, PotentialSlot, SkillGame } from '@/lib/rangerGameCalc'
 
 // ── Response types ──────────────────────────────────
 
@@ -268,6 +268,23 @@ function labOf(u: Record<string, unknown> | null): RangerLab {
   return { extraction, evolution }
 }
 
+let stageRateIndex: Map<string, AbilityStageRate[]> | null = null
+/** ตัวคูณตามประเภทด่านของความสามารถ (ability_stage_multiple_info เพิ่มใน 12.4.4 — ข้อมูลเก่าไม่มีตารางนี้ = ไม่มีตัวคูณ) */
+function stageRatesOf(code: string): AbilityStageRate[] | undefined {
+  if (!stageRateIndex) {
+    stageRateIndex = new Map()
+    let rows: Record<string, unknown>[] = []
+    try { rows = gameTable('ability_stage_multiple_info') } catch { /* .gamedata รุ่นก่อน 12.4.4 */ }
+    for (const r of rows) {
+      const k = str(r.code)
+      const list = stageRateIndex.get(k) ?? []
+      list.push({ stageType: str(r.stageType), difficulty: str(r.stageDifficulty), buffRate: n(r.buffFactorRate, 1), subRate: n(r.subBuffFactorRate, 1) })
+      stageRateIndex.set(k, list)
+    }
+  }
+  return stageRateIndex.get(code)
+}
+
 let abilityIndex: Map<string, Record<string, unknown>> | null = null
 function abilityGame(code: string, depth = 0): AbilityGame | undefined {
   if (!abilityIndex) abilityIndex = new Map(gameTable('ability').map(a => [String(a.code), a as Record<string, unknown>]))
@@ -285,6 +302,8 @@ function abilityGame(code: string, depth = 0): AbilityGame | undefined {
     probability: n(r.activeProbability, 1),
     factorType: str(r.factorType), factorApplyType: str(r.factorApplyType),
     buffFactorType: str(r.buffFactorType), buffFactor: n(r.buffFactor), subBuffFactor: n(r.subBuffFactor),
+    affectColossus: n(r.affectColossus, 1),
+    ...(stageRatesOf(code) ? { stageRates: stageRatesOf(code) } : {}),
     ...(subs.length ? { subs } : {}),
   }
 }

@@ -106,14 +106,22 @@ export const GEAR_KIND: Record<GearKind, { icon: string; th: string; en: string;
 
 /** ดาเมจโจมตีปกติ 1 ส่วน (กายภาพ หรือ เวท) */
 export interface HitPart { kind: 'phy' | 'mag'; atk: number; def: number; factor: number; dmg: number }
-export interface NormalHit { parts: HitPart[]; total: number }
+export interface NormalHit {
+  parts: HitPart[]
+  /** ดาเมจเพิ่มตาม HP ปัจจุบันของผู้ตี (HP_PER_DMG_NORMAL · ไม่ผ่าน DEF) — 0 = ไม่มี */
+  extra: number
+  total: number
+}
 /**
  * โจมตีปกติแบบในเกม (ยืนยันจากโค้ดเกม):
  *   ATK กายภาพ × K/(K + DEF กายภาพ)  +  ATK เวท × K/(K + DEF เวท)
  *   แต่ละส่วนลดด้วย DEF ของตัวเองแยกกันแล้วค่อยรวม · เกมคิดเป็น float32 แล้วตัดเศษทิ้ง
  *   ส่วนที่ ATK = 0 ไม่ต้องแสดง
+ * 12.4.4 (libgame 0xccc5bc / 0xcedeb0): + ดาเมจเพิ่ม = ตัดเศษ(ΣHP_PER_DMG_NORMAL × HP ปัจจุบันของผู้ตี) — ไม่ผ่าน DEF
+ *   (Spec+ "จู่โจมสะท้านปฐพี" SPC_acc_0010) · ไม่ส่ง opts = ไม่มีส่วนนี้ (เหมือนเดิม)
  */
-export function normalHit(phyAtk: number, magAtk: number, d: { phyDef: number; magDef: number }): NormalHit {
+export function normalHit(phyAtk: number, magAtk: number, d: { phyDef: number; magDef: number },
+  opts?: { hpPerDmg?: number; curHp?: number }): NormalHit {
   const f = Math.fround
   const part = (kind: HitPart['kind'], atk: number, def: number): HitPart => {
     const factor = f(1 - f(def / f(K + def)))
@@ -121,7 +129,8 @@ export function normalHit(phyAtk: number, magAtk: number, d: { phyDef: number; m
   }
   const all = [part('phy', phyAtk, d.phyDef), part('mag', magAtk, d.magDef)]
   const parts = all.filter(p => p.atk > 0)
-  return { parts, total: all.reduce((a, p) => a + p.dmg, 0) }
+  const extra = opts?.hpPerDmg && opts.curHp ? Math.trunc(opts.hpPerDmg * opts.curHp) : 0
+  return { parts, extra, total: all.reduce((a, p) => a + p.dmg, 0) + extra }
 }
 export const firstSkill = (r: RangerStats) => r.skills.find(k => k.slot === 'skill1') ?? r.skills[0]
 /** ความแรงสกิลจากคำอธิบาย "ATK x 3000%" → 30 */

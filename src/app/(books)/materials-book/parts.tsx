@@ -12,7 +12,7 @@ export type Tfn = (th: string, en: string) => string
 
 const LERICO = 'https://rangers.lerico.net/res'
 /** รูปวัตถุดิบ — lerico ตรงๆ (plain <img> ไม่ผ่าน Worker) */
-export const matIcon = (code: string) => `${LERICO}/evolve_icon/evolve_material_${code}.png`
+export const matIcon = (code: string) => `${LERICO}/evolve_items/evolve_material_${code}.png`
 export const unitThumb = (code: string) => `${LERICO}/${code}/${code}-thum.png`
 export const FALLBACK = '/gacha/images/No_image_SkillorAbility.png'
 

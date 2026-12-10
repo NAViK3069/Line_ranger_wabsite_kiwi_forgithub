@@ -41,7 +41,7 @@ export function SheetIcon({ id, size }: { id: keyof typeof SPRITE; size: number 
 
 const LERICO = 'https://rangers.lerico.net/res'
 const materialIcon = (code: string, unit: boolean) =>
-  unit ? `${LERICO}/${code}/${code}-thum.png` : `${LERICO}/evolve_icon/evolve_material_${code}.png`
+  unit ? `${LERICO}/${code}/${code}-thum.png` : `${LERICO}/evolve_items/evolve_material_${code}.png`
 const FALLBACK = '/gacha/images/No_image_SkillorAbility.png'
 
 const KIND: Record<string, { th: string; en: string }> = {

@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/api/'],
+        disallow: ['/admin/', '/api/', '/gacha-ranger-test', '/gacha-gear-test', '/res'],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

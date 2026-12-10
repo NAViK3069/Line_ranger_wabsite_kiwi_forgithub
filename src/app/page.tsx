@@ -7,6 +7,10 @@ import LanguageSwitcher from '@/components/LanguageSwitcher'
 import ProTitle from '@/components/ProTitle'
 import HomeMenu from '@/components/HomeMenu'
 import ResFolderLink from '@/components/ResFolderLink'
+import type { Metadata } from 'next'
+
+// หน้าแรกใช้ title / OG จาก root layout — เพิ่มแค่ canonical
+export const metadata: Metadata = { alternates: { canonical: '/' } }
 
 export default function HomePage() {
   return (

@@ -20,10 +20,16 @@ function itemCodeFromIconUrl(iconUrl: string): string | null {
 
 export async function buildRangerBookPayload() {
   const rangers = await prisma.rangerBook.findMany({ orderBy: { sortOrder: 'desc' } })
-  // ไซส์ยักษ์ (unit.unitSpecialAbilityType = COLOSSUS · 12.4.4) — ใส่ giant: true เฉพาะตัวที่ใช่
-  const giant = new Set<string>()
-  if (hasGameData()) for (const u of gameTable('unit')) if (u.unitSpecialAbilityType === 'COLOSSUS') giant.add(String(u.unitCode))
-  return { rangers: rangers.map(r => (giant.has(r.id) ? { ...r, giant: true } : r)), total: rangers.length }
+  // เรนเจอร์ชนิดพิเศษ (unit.unitSpecialAbilityType): COLOSSUS = ไซส์ยักษ์ (12.4.4) · FLIGHT = บิน — ใส่ธงเฉพาะตัวที่ใช่
+  const special = new Map<string, string>()
+  if (hasGameData()) for (const u of gameTable('unit')) if (u.unitSpecialAbilityType) special.set(String(u.unitCode), String(u.unitSpecialAbilityType))
+  return {
+    rangers: rangers.map(r => {
+      const t = special.get(r.id)
+      return t === 'COLOSSUS' ? { ...r, giant: true } : t === 'FLIGHT' ? { ...r, flying: true } : r
+    }),
+    total: rangers.length,
+  }
 }
 
 export async function buildGearBookPayload() {

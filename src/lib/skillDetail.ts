@@ -148,6 +148,8 @@ export interface SkillEffectRow {
   guardian: boolean
   /** มีผลกับเรนเจอร์ไซส์ยักษ์ไหม (skill.affectColossus · ไม่มีค่า = มีผล) */
   colossus: boolean
+  /** โดนเฉพาะหน่วยบิน (skillTargetConditionType AIR) */
+  airOnly: boolean
 }
 
 function effectValue(s: SkillGame, grade: number, level: number, lang: string): string {
@@ -182,6 +184,7 @@ export function skillEffectRows(skill: SkillGame, grade: number, level: number, 
       eventStage: !!s.affectEventStage,
       guardian: !!s.affectGuardian,
       colossus: s.affectColossus !== 0,
+      airOnly: !!s.airOnly,
     }
   })
 }

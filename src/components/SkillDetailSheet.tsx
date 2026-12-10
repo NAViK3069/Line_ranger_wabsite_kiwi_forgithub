@@ -55,6 +55,14 @@ function Stat({ label, value }: { label: string; value: string }) {
   )
 }
 
+function AirChip({ label }: { label: string }) {
+  return (
+    <span className="inline-flex items-center gap-0.5 ml-1.5 align-middle rounded-full px-1.5 py-px text-[10px] font-semibold bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/30 whitespace-nowrap">
+      <span className="material-icons-round text-[10px] leading-none">flight</span>{label}
+    </span>
+  )
+}
+
 function YesNo({ ok, label }: { ok: boolean; label: string }) {
   return (
     <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${ok ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/5 text-gray-500'}`}>
@@ -141,6 +149,14 @@ export default function SkillDetailSheet({ kind, skills = [], abilities = [], fo
                     <Stat label={T('เวลาเตรียมใช้ทักษะ', 'Cast time')} value={sk.castSec != null ? sec(sk.castSec) : '—'} />
                   </div>
                 )}
+                {/* skill.timeSkillProb/Cnt/Delay — เกมบังคับใช้สกิลนี้หลังเรนเจอร์ออกจากป้อม */}
+                {g?.spawnCast && (
+                  <p className="mt-1.5 flex items-center gap-1 text-[12px] text-emerald-300">
+                    <span className="material-icons-round text-[15px]">bolt</span>
+                    {T(`ใช้ทันทีหลังออกจากป้อม ${sec(g.spawnCast.delay)}${g.spawnCast.count > 1 ? ` (${g.spawnCast.count} ครั้ง)` : ''}`,
+                      `Casts ${sec(g.spawnCast.delay)} after leaving the castle${g.spawnCast.count > 1 ? ` (${g.spawnCast.count}×)` : ''}`)}
+                  </p>
+                )}
 
                 {rows.length > 0 && (
                   <>
@@ -149,7 +165,7 @@ export default function SkillDetailSheet({ kind, skills = [], abilities = [], fo
                       {rows.map(r => (
                         <div key={r.code} className="rounded-lg bg-black/25 ring-1 ring-white/5 px-2.5 py-2">
                           <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-[13px] font-bold text-cyan-200 min-w-0">{r.label}</span>
+                            <span className="text-[13px] font-bold text-cyan-200 min-w-0">{r.label}{r.airOnly && <AirChip label={T('เฉพาะหน่วยบิน', 'Flyers only')} />}</span>
                             {r.value && <span className="text-[13px] font-bold text-white tabular-nums shrink-0 text-right">{r.value}</span>}
                           </div>
                           <div className="flex items-center gap-3 mt-1 text-[11px] text-gray-400">
@@ -181,7 +197,7 @@ export default function SkillDetailSheet({ kind, skills = [], abilities = [], fo
                         <tbody className="divide-y divide-white/5">
                           {rows.map(r => (
                             <tr key={r.code}>
-                              <td className="px-3 py-2 text-cyan-200 font-semibold">{r.label}</td>
+                              <td className="px-3 py-2 text-cyan-200 font-semibold">{r.label}{r.airOnly && <AirChip label={T('เฉพาะหน่วยบิน', 'Flyers only')} />}</td>
                               <td className="px-3 py-2 text-white tabular-nums">{r.value || '—'}</td>
                               <td className="px-3 py-2 text-gray-200 tabular-nums">{r.duration != null ? sec(r.duration) : '—'}</td>
                               <td className="px-3 py-2 text-gray-200 tabular-nums">{r.range}</td>

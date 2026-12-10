@@ -45,6 +45,8 @@ export interface SkillGame {
   affectEventStage?: number
   affectGuardian?: number
   affectColossus?: number
+  /** skill.skillTargetConditionType = AIR → ผลนี้โดนเฉพาะหน่วยบิน (ตรงกับคำอธิบายทางการ "Only attacks Flyer units") */
+  airOnly?: boolean
   /** ไอคอนเหนือหัวของผลนี้ (skill.attackedEffect = ชื่อเฟรมในชีต skill_effect_icon) */
   attackedEffect?: string
   /** ท่าของไอคอน (skill.skillEffectIconType: MOVE / SCALE / ROTATE / TINT / SHAKE / FLASH) */

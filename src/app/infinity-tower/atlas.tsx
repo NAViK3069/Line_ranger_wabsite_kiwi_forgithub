@@ -100,6 +100,8 @@ const ATLAS: Record<AtlasKey, string> = {
   //   รูปบอสอีเวนต์เรด battle_img_guardian101–129 (72×74)
   grcollabo: lericoProxy(`${LERICO_ORIGIN}/res/event_guild_raid_collabo/event_guild_raid_collabo`),
   gbuff: lericoProxy(`${LERICO_ORIGIN}/res/guild_buff/guild_buff`),   // ไอคอนบูสเตอร์/บัฟกิลด์ (เฟรม = รหัสไอเทม bst-N / gbf-N)
+  //   แบนเนอร์ทีมคอลแลบ ab701_team_<YYMM|ชื่อย่อ> (304×140 สี่เหลี่ยมด้านขนาน) — /calendar
+  gbpvp: lericoProxy(`${LERICO_ORIGIN}/res/group_buff_pvp_pannel/group_buff_pvp_pannel`),
   //   แลนด์มาร์กของแต่ละพื้นที่ guild_raid_map_randmark0N (+_dim) · ชื่อพื้นที่ ml_gr0N-text_<ภาษา>
   gra01: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid_ar01/guild_raid_ar01`),
   gra02: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid_ar02/guild_raid_ar02`),

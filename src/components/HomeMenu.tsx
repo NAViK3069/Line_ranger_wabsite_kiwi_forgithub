@@ -33,7 +33,7 @@ interface Item {
 }
 
 const ITEMS: Item[] = [
-  // ลำดับ: กาชา → เมต้า → เรนเจอร์ → เกียร์ → เทียร์ลิสต์ → ด่านปกติ → ด่านพิเศษ → หอคอย → (ด่าน/โหมดใหม่ใส่ตรงนี้)
+  // ลำดับ: กาชา → เมต้า → เรนเจอร์ → เกียร์ → เทียร์ลิสต์ → ด่านปกติ → ด่านพิเศษ → หอคอย → ปฏิทินอีเว้นท์ → (ด่าน/โหมดใหม่ใส่ตรงนี้)
   //       → เมนูเสริม (Gear Options, Custom) ไว้ท้ายสุดเสมอ
   {
     href: '/gacha-ranger', img: '/home-icons/mission-gacha.webp', icon: 'auto_awesome', title: 'Gacha Simulator',
@@ -99,6 +99,11 @@ const ITEMS: Item[] = [
     href: '/infinity-tower', img: '/home-icons/mission-infinity-tower.webp', icon: 'castle', title: 'Infinity Tower',
     th: 'หอคอยอนันต์ทุกชั้น', en: 'Every tower floor',
     iconBg: 'from-purple-400 to-indigo-600', hover: 'hover:border-purple-400/60 hover:shadow-[0_10px_30px_-12px_rgba(192,132,252,0.55)]', glow: 'bg-purple-400',
+  },
+  {
+    href: '/calendar', img: '/home-icons/mission-calendar.webp', icon: 'calendar_month', title: 'Event Calendar',
+    th: 'ปฏิทินอีเว้นท์ · เรนเจอร์/เกียร์ใหม่รายเดือน', en: 'Monthly events, new rangers & gears',
+    iconBg: 'from-violet-400 to-fuchsia-600', hover: 'hover:border-fuchsia-400/60 hover:shadow-[0_10px_30px_-12px_rgba(217,70,239,0.55)]', glow: 'bg-fuchsia-400',
   },
   {
     href: '/materials-book', img: '/home-icons/mission-materials-book.webp', icon: 'science', title: 'Materials Book',

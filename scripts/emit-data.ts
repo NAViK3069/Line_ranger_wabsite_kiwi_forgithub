@@ -34,7 +34,7 @@ import { isHiddenRanger } from '../src/lib/hiddenRangers'
 const ROOT = process.cwd()
 const OUT = path.join(ROOT, 'public', 'data')
 const CONTENT_ONLY = process.argv.includes('--content-only')
-// --only=leagues,gear (คั่นด้วย ,) → เขียนเฉพาะส่วนนั้น: global | leagues | gear | rangers | evolve | res
+// --only=leagues,gear (คั่นด้วย ,) → เขียนเฉพาะส่วนนั้น: global | leagues | gear | rangers | evolve | res | calendar
 const ONLY = new Set((process.argv.find(a => a.startsWith('--only='))?.slice(7) ?? '').split(',').filter(Boolean))
 const want = (section: string) => ONLY.size === 0 || ONLY.has(section)
 const CONCURRENCY = 16
@@ -282,6 +282,8 @@ async function emitGameData() {
 
   if (want('evolve')) await emitEvolve(rangerIds)
   if (want('res')) await emitResRoot()
+  // ปฏิทินอีเว้นท์: ต้องมาหลัง /res (ใช้วันที่โฟลเดอร์ของเรนเจอร์ใน res/root-units.json เป็นเดือนที่ออก)
+  if (want('calendar') || want('res')) await emit(await route('calendar'), '/api/calendar')
 }
 
 // ── สายวิวัฒนาการ: จากข้อมูลเกม (ลิงก์ร่างถัดไปในตาราง unit — src/lib/gameData.ts) ──

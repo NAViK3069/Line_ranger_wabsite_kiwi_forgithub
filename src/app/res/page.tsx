@@ -12,10 +12,8 @@
 import { proxyFile, loadResDir } from '@/lib/staticApi'
 import { apiFetch } from '@/lib/staticApi'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useLanguage } from '@/contexts/LanguageContext'
-import { usePro } from '@/contexts/ProContext'
 import RangerAnimationPopup from '@/components/RangerAnimationPopup'
 import PlistPieces, { downloadUrl } from './PlistPieces'
 import { isLocalRes, localResUrl } from '@/lib/gameRes'
@@ -157,7 +155,6 @@ function writeAdvanced(on: boolean) {
 
 function ResBrowser() {
   const { tStat } = useLanguage()
-  const { isPro, loading: proLoading } = usePro()
   const router = useRouter()
   const params = useSearchParams()
   const path = (params.get('p') ?? '').replace(/^\/+|\/+$/g, '')
@@ -199,7 +196,6 @@ function ResBrowser() {
   }, [router])
 
   useEffect(() => {
-    if (proLoading || !isPro) return
     const hit = cachedDir(cacheKey(path, advanced))
     if (hit) { setEntries({ path, list: hit }); setLoading(false); setError(''); return }
 
@@ -210,18 +206,18 @@ function ResBrowser() {
       .then(list => { if (alive) { setEntries({ path, list }); setLoading(false) } })
       .catch((e: Error) => { if (alive) { setError(e.message || 'Fetch failed'); setLoading(false) } })
     return () => { alive = false }
-  }, [path, isPro, proLoading, advanced])
+  }, [path, advanced])
 
   // ── โฟลเดอร์พี่น้อง — ขอจากโฟลเดอร์แม่ (โดนแคชอยู่แล้วถ้าเพิ่งเดินลงมา) ──
   useEffect(() => {
-    if (proLoading || !isPro || !path) { setSiblings([]); return }
+    if (!path) { setSiblings([]); return }
     const parent = path.split('/').slice(0, -1).join('/')
     let alive = true
     loadDir(parent, advanced)
       .then(list => { if (alive) setSiblings(list.filter(e => e.kind === 'dir').map(e => e.name)) })
       .catch(() => { if (alive) setSiblings([]) })
     return () => { alive = false }
-  }, [path, isPro, proLoading, advanced])
+  }, [path, advanced])
 
   useEffect(() => { setFilter('') }, [path])
 
@@ -365,30 +361,6 @@ function ResBrowser() {
     const t = setTimeout(() => setFlash(null), 1800)
     return () => clearTimeout(t)
   }, [flash])
-
-  if (proLoading) {
-    return (
-      <div className="text-gray-400 text-sm flex items-center gap-2">
-        <span className="material-icons-round text-sm animate-spin">autorenew</span> Loading...
-      </div>
-    )
-  }
-  if (!isPro) {
-    return (
-      <div className="max-w-md mx-auto rounded-xl border border-white/10 bg-[#1a0d2e]/[0.72] backdrop-blur-md px-6 py-10 text-center">
-        <span className="material-icons-round text-4xl text-yellow-300">lock</span>
-        <p className="text-white font-bold mt-3">{tStat('Pro / Beta only')}</p>
-        <p className="text-gray-400 text-sm mt-1">{tStat('This page needs an active Pro or Beta code.')}</p>
-        <Link
-          href="/beta"
-          className="inline-flex items-center gap-1.5 mt-5 h-9 px-4 rounded-lg bg-yellow-400/20 border border-yellow-400 text-yellow-200 text-sm font-bold hover:bg-yellow-400/30 transition-colors"
-        >
-          <span className="material-icons-round text-base">vpn_key</span>
-          {tStat('Enter code')}
-        </Link>
-      </div>
-    )
-  }
 
   return (
     <>

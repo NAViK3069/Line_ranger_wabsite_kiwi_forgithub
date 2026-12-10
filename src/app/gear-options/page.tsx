@@ -39,14 +39,6 @@ export default function GearOptionsPage() {
     else { url.searchParams.delete('o'); history.replaceState(null, '', url) }
   }, [])
 
-  // ไม่ให้ Google เก็บหน้านี้ระหว่างที่ยังทำไม่เสร็จ (static export ตั้ง metadata ในหน้า client ไม่ได้)
-  useEffect(() => {
-    const m = document.createElement('meta')
-    m.name = 'robots'; m.content = 'noindex'
-    document.head.appendChild(m)
-    return () => { m.remove() }
-  }, [])
-
   const choose = (id: string) => {
     if (!GEAR_OPTIONS.some(g => g.id === id && g.scene)) return   // ยังไม่มีวิดีโอ = ล็อก
     setSelected(id)

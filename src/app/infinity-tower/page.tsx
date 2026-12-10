@@ -116,14 +116,6 @@ export default function InfinityTowerPage() {
       .then((d: TowerIndex) => setData(d)).catch(() => { setFailed(true); setLoading(null) })
   }, [])
 
-  // ไม่ให้ Google เก็บหน้านี้ระหว่างที่ยังทำไม่เสร็จ (static export ตั้ง metadata ในหน้า client ไม่ได้)
-  useEffect(() => {
-    const m = document.createElement('meta')
-    m.name = 'robots'; m.content = 'noindex'
-    document.head.appendChild(m)
-    return () => { m.remove() }
-  }, [])
-
   const headerRef = useRef<HTMLElement>(null)
   /** ชั้นที่รอเลื่อนไปหา หลัง render รอบหน้า (goTo / เปิดชั้น) */
   const pendingAlign = useRef<{ code: string; smooth: boolean } | null>(null)

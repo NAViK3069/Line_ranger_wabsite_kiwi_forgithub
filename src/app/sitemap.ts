@@ -7,7 +7,6 @@ import { SITE_URL } from '@/lib/site'
 
 // หน้าสาธารณะทั้งหมดที่อยากให้ Google เจอ (ไม่รวม /admin, หน้าทดสอบ, /res)
 // เพิ่มหน้าใหม่ = เพิ่มบรรทัดที่นี่ (+ layout.tsx ที่มี pageMeta ของหน้านั้น)
-// /gear-options และ /infinity-tower ยังตั้ง noindex ไว้ระหว่างทำ (ในตัวหน้า) — เอาออกจาก noindex แล้วค่อยเพิ่มที่นี่
 type Freq = MetadataRoute.Sitemap[number]['changeFrequency']
 const PAGES: [path: string, freq: Freq, priority: number][] = [
   ['',                    'weekly',  1],
@@ -23,7 +22,9 @@ const PAGES: [path: string, freq: Freq, priority: number][] = [
   ['/labyrinth',          'weekly',  0.7],
   ['/spacetrain',         'weekly',  0.7],
   ['/guild-raid',         'weekly',  0.7],
+  ['/infinity-tower',     'weekly',  0.7],
   ['/exp-calculator',     'monthly', 0.7],
+  ['/gear-options',       'monthly', 0.6],
   ['/custom-tierlist',    'weekly',  0.7],
   ['/custom',             'monthly', 0.6],
   ['/lobby',              'monthly', 0.6],

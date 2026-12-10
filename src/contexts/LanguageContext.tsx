@@ -357,23 +357,6 @@ const STAT_LABELS_TH: Record<string, string> = {
   'Talent Stage 2':                  'พรสวรรค์ระดับ 2',
   'Talent Stage 3':                  'พรสวรรค์ระดับ 3',
   'Talent Stage 4':                  'พรสวรรค์ระดับ 4',
-  // ── /beta page ──
-  'Unlock Beta test system':        'ปลดล็อคระบบ Beta test',
-  'Welcome to Beta!':                'ยินดีต้อนรับ Beta!',
-  'You can now use the Beta test system': 'คุณสามารถใช้งานระบบ Beta test ได้แล้ว',
-  'Back to Home':                    'กลับหน้าหลัก',
-  'Exit Beta':                       'ออกจาก Beta',
-  'Enter Beta Key Code':             'ใส่ Beta Key Code',
-  'Get a code from the site owner to unlock': 'รับโค้ดจากเจ้าของเว็บเพื่อปลดล็อค',
-  'Show code':                       'แสดงโค้ด',
-  'Hide code':                       'ซ่อนโค้ด',
-  'Please enter a code':             'กรุณาใส่โค้ด',
-  'Invalid code':                    'โค้ดไม่ถูกต้อง',
-  'Checking...':                     'กำลังตรวจสอบ...',
-  'Unlock Beta':                     'ปลดล็อค Beta',
-  'Try again in 15 minutes':         'ลองใหม่อีกครั้งใน 15 นาที',
-  'This code has expired':           'โค้ดหมดอายุแล้ว',
-  'This code has been suspended':    'โค้ดนี้ถูกระงับ',
   // ── Gear meta popup (rangers-usage) ──
   'Most-used by Rangers':           'เรนเจอร์ที่ใส่มากสุด',
   'Sorted by most-installed — % is based on every detected instance of each Ranger': 'เรียงตามจำนวนที่ใส่มากสุด — % คิดจากทุก instance ที่ตรวจพบของ Ranger แต่ละตัว',
@@ -383,9 +366,6 @@ const STAT_LABELS_TH: Record<string, string> = {
   'units':                          'ตัว',
 
   // ── หน้า /lobby ──
-  'Pro / Beta only':                'เฉพาะ Pro / Beta',
-  'This page needs an active Pro or Beta code.': 'หน้านี้ต้องใช้โค้ด Pro หรือ Beta ที่ยังไม่หมดอายุ',
-  'Enter code':                     'ใส่โค้ด',
   'Save image':                     'บันทึกรูป',
   'Watermark':                      'ลายน้ำ',
 

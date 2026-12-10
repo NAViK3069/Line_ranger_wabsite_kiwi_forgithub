@@ -23,7 +23,6 @@ import {
 } from '@/lib/rangerGameCalc'
 import GearPickerModal, { type GearBookItem } from '@/components/GearPickerModal'
 import { useLanguage } from '@/contexts/LanguageContext'
-import { usePro } from '@/contexts/ProContext'
 import { useSound, SFX } from '@/contexts/SoundContext'
 import type { AwakenAbility } from '@/server/api/ranger/awakening/[id]/route'
 import type { TriggerBasis } from '@/lib/rangerTriggerBasis'
@@ -443,7 +442,6 @@ export default function RangerStatPanel({
 }: Props) {
   const { tRanger, tGear, tStat, lang } = useLanguage()
   const { play, tick } = useSound()
-  const { isPro } = usePro()
   const isGacha = mode === 'gacha'
   const isBook  = mode === 'book'
   const isTower = mode === 'tower' && !!tower
@@ -1052,9 +1050,9 @@ export default function RangerStatPanel({
               ถ้าไม่มี w-full button จะ shrink-fit content (เล็กกว่า div) */}
           <button
             type="button"
-            onClick={() => isPro && setShowAnimation(true)}
-            className={`bg-white/5 rounded-xl p-1.5 mx-auto block w-full ${isPro ? 'transition-transform hover:scale-105 active:scale-95' : ''}`}
-            style={{ maxWidth: 'clamp(140px, 100%, 180px)', cursor: isPro ? 'pointer' : 'default' }}
+            onClick={() => setShowAnimation(true)}
+            className={`bg-white/5 rounded-xl p-1.5 mx-auto block w-full transition-transform hover:scale-105 active:scale-95`}
+            style={{ maxWidth: 'clamp(140px, 100%, 180px)', cursor: 'pointer' }}
           >
             <div className="w-full aspect-square flex items-center justify-center relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}

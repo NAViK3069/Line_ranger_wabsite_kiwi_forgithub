@@ -2,16 +2,11 @@
 
 // ====================================================
 // ResFolderLink — ปุ่ม Folder บนหัวหน้าแรก พาไปหน้า /res
-// ทุกคนเห็น (usePro() คืน isPro = true เสมอ — ระบบโค้ด Pro/Beta ถูกตัดทิ้งแล้ว)
 // ====================================================
 
 import Link from 'next/link'
-import { usePro } from '@/contexts/ProContext'
 
 export default function ResFolderLink() {
-  const { isPro } = usePro()
-  if (!isPro) return null
-
   return (
     <Link
       href="/res"

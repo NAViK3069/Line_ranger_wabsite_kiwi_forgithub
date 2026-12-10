@@ -4,7 +4,7 @@
 // LobbyStudio — ตัวพื้นที่ถ่ายรูปทั้งก้อน ใช้ร่วมกันสองหน้า
 //   /admin/lobby  (admin = true)  เห็นตารางจัดวางวัตถุ + เลือกเรนเจอร์ได้ทุกตัว
 //   /lobby        (admin = false) ใช้ฉากชุดเดียวกันแต่ไม่มีตารางจัดวาง (เลือกเรนเจอร์ได้ทุกตัวเหมือนกัน + ตัวใหม่)
-// ทุกคนใช้ /lobby ได้ (ระบบโค้ด Pro/Beta ถูกตัดทิ้งแล้ว — usePro() คืน isPro = true เสมอ)
+// ทุกคนใช้ /lobby ได้
 // วาดทุกอย่างลง Canvas โดยตรงเหมือนหน้า Top40 Legend ในแอดมิน
 // (ไม่ใช้ html2canvas — วาดแล้วได้ภาพจริงเลย ไม่ต้องแปลงอีกชั้น)
 //
@@ -23,10 +23,8 @@ import { versionedSceneUrl } from './scene'
 import { proxyFile, fetchSamList, corsImage } from '@/lib/staticApi'
 import { apiFetch } from '@/lib/staticApi'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useSound, SFX } from '@/contexts/SoundContext'
-import { usePro } from '@/contexts/ProContext'
 import { SAMParser } from '@/lib/animation/samParser'
 import {
   loadSprites, renderSAMFrame, disposeSprites, animBBox, animStandPoint, placementStandPoint, animBodyBBox, anchorFromRatio,
@@ -437,7 +435,6 @@ interface Props {
 export default function LobbyStudio({ admin = false }: Props) {
   const { tStat } = useLanguage()
   const { play } = useSound()
-  const { isPro, loading: proLoading } = usePro()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // cache ของที่โหลดแล้ว คีย์ = ค่าของตัวเลือก (โหลดตอนถูกเลือกจริงเท่านั้น ไม่โหลดล่วงหน้าทั้งชุด)
   const assetsRef = useRef<Map<string, Loaded>>(new Map())
@@ -713,7 +710,6 @@ export default function LobbyStudio({ admin = false }: Props) {
 
   // ── โหลดของที่ถูกเลือกอยู่ (และของที่เพิ่งเลือกใหม่) ──
   useEffect(() => {
-    if (proLoading || !isPro) return
     let cancelled = false
 
     // ไล่จากรายการที่พร้อมวาดจริง → ได้ทั้งของฝั่งกระจก (ตัวหันกลับด้าน) และของที่ทีมเพิ่งเลือก
@@ -759,7 +755,7 @@ export default function LobbyStudio({ admin = false }: Props) {
     }
     run()
     return () => { cancelled = true }
-  }, [drawUnits, scene, isPro, proLoading])
+  }, [drawUnits, scene])
 
   // คืน GPU memory ของสไปรต์ตอนออกจากหน้า (ImageBitmap ไม่ถูกเก็บโดย GC เอง)
   useEffect(() => {
@@ -772,7 +768,7 @@ export default function LobbyStudio({ admin = false }: Props) {
 
   // ── render loop — เดินติ๊กคงที่ LOOP_FPS ไม่ผูกกับ refresh rate ของจอ ──
   useEffect(() => {
-    if (!playing || !isPro) return
+    if (!playing) return
     let raf = 0
     let last = 0
     let acc = 0
@@ -790,7 +786,7 @@ export default function LobbyStudio({ admin = false }: Props) {
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [playing, paint, isPro])
+  }, [playing, paint])
 
   // ── แก้ค่าในตาราง ──
   const patchItem = (id: string, next: Partial<SceneItem>) =>
@@ -869,27 +865,6 @@ export default function LobbyStudio({ admin = false }: Props) {
 
   return (
     <>
-        {/* ── ด่าน Pro/Beta ── ไม่มีสิทธิ์ = ไม่วาดพื้นที่งานเลย และไม่ยิงโหลดไฟล์ด้วย ── */}
-        {proLoading ? (
-          <div className="text-gray-400 text-sm flex items-center gap-2">
-            <span className="material-icons-round text-sm animate-spin">autorenew</span>
-            Loading...
-          </div>
-        ) : !isPro ? (
-          <div className="max-w-md mx-auto rounded-xl border border-white/10 bg-white/5 px-6 py-10 text-center">
-            <span className="material-icons-round text-4xl text-yellow-300">lock</span>
-            <p className="text-white font-bold mt-3">{tStat('Pro / Beta only')}</p>
-            <p className="text-gray-400 text-sm mt-1">{tStat('This page needs an active Pro or Beta code.')}</p>
-            <Link
-              href="/beta"
-              className="inline-flex items-center gap-1.5 mt-5 h-9 px-4 rounded-lg bg-yellow-400/20 border border-yellow-400 text-yellow-200 text-sm font-bold hover:bg-yellow-400/30 transition-colors"
-            >
-              <span className="material-icons-round text-base">vpn_key</span>
-              {tStat('Enter code')}
-            </Link>
-          </div>
-        ) : (
-        <>
         <div className="flex items-center gap-2 mb-4 flex-wrap">
           <span className="material-icons-round text-2xl text-cyan-400">photo_camera</span>
           <h1 className="text-xl font-bold text-white">Lobby</h1>
@@ -1359,8 +1334,6 @@ export default function LobbyStudio({ admin = false }: Props) {
             onPick={pickRanger}
             onClose={() => setPicking(null)}
           />
-        )}
-        </>
         )}
     </>
   )

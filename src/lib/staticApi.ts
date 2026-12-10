@@ -15,6 +15,10 @@ export const DATA_BASE = '/data'
 export const LERICO_ORIGIN = 'https://rangers.lerico.net'
 
 /** URL ของ Cloudflare Worker (ตั้งใน .env.local / GitHub Actions variable) */
+/** หมวดคำแปลที่แยกไฟล์ (/data/translations/th-<ns>.json) — LanguageContext โหลดทีละหมวด */
+export const TRANSLATION_NAMESPACES = ['units', 'equips', 'skills', 'abilities', 'properties'] as const
+export type TranslationNamespace = typeof TRANSLATION_NAMESPACES[number]
+
 export const WORKER_URL = (process.env.NEXT_PUBLIC_WORKER_URL ?? '').replace(/\/+$/, '')
 
 /**
@@ -76,7 +80,9 @@ export function dataFile(pathname: string, q: URLSearchParams): string | null {
     case 'lerico':
       return b === 'ranger-names' || b === 'equip-names' ? `lerico/${b}.json` : null
     case 'translations':
-      return b ? `translations/${enc(b.toLowerCase())}${q.get('only') === 'names' ? '-names' : ''}.json` : null
+      if (!b) return null
+      if (q.get('ns')) return `translations/${enc(b.toLowerCase())}-${enc(q.get('ns') ?? '')}.json`
+      return `translations/${enc(b.toLowerCase())}${q.get('only') === 'names' ? '-names' : ''}.json`
     case 'ranger-skill-effects':
       return `ranger-skill-effects/${q.get('lang') === 'th' ? 'th' : 'en'}.json`
     case 'meta':

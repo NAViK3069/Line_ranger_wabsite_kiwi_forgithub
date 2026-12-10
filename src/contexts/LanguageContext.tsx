@@ -2,12 +2,13 @@
 // ====================================================
 // LanguageContext — เก็บ lang ปัจจุบัน + translation maps
 // • Default: 'en' (ใช้ค่าจาก DB ตรงๆ ไม่ต้อง fetch อะไรเพิ่ม)
-// • เปลี่ยนภาษา → fetch /api/translations/<lang> → cache
+// • ภาษาอื่น → โหลดคำแปลทีละหมวด (units / skills / …) ครั้งแรกที่หน้านั้นเรียกใช้หมวดนั้น → cache
+//   (หน้าแรกไม่ใช้คำแปลจากเกมเลย = ไม่โหลดอะไร · ไฟล์หมวดยังไม่มี = ใช้ bundle เต็มแทน)
 // • Persist ใน localStorage
 // ====================================================
 
-import { apiFetch } from '@/lib/staticApi'
-import { createContext, useContext, useEffect, useState, useCallback, useMemo, type ReactNode } from 'react'
+import { apiFetch, TRANSLATION_NAMESPACES, type TranslationNamespace } from '@/lib/staticApi'
+import { createContext, useContext, useEffect, useRef, useState, useCallback, useMemo, type ReactNode } from 'react'
 
 export type Lang = 'en' | 'th'
 
@@ -484,17 +485,41 @@ const Context = createContext<LanguageContextValue>({
   tUnit:        (value) => value,
 })
 
-const EMPTY_BUNDLE: TranslationBundle = {
-  units: {}, equips: {}, skills: {}, abilities: {}, properties: {}, custom: {},
+type NsMaps = Partial<Record<TranslationNamespace, Record<string, string>>>
+
+// cache ข้ามการเปลี่ยนภาษาไปมา (ไม่ fetch ซ้ำใน session เดียวกัน)
+const nsCache = new Map<Lang, NsMaps>()
+const nsInflight = new Set<string>()                       // `${lang}:${ns}`
+const fullInflight = new Map<Lang, Promise<NsMaps>>()
+
+/** bundle เต็ม (ทางสำรองตอนไฟล์แยกหมวดยังไม่มี เช่นก่อน Daily Data รอบแรก) */
+function loadFull(lang: Lang): Promise<NsMaps> {
+  let p = fullInflight.get(lang)
+  if (!p) {
+    p = apiFetch(`/api/translations/${lang}`)
+      .then(r => (r.ok ? r.json() as Promise<Partial<TranslationBundle>> : ({} as Partial<TranslationBundle>)))
+      .then(b => Object.fromEntries(TRANSLATION_NAMESPACES.map(ns => [ns, b[ns] ?? {}])) as NsMaps)
+      .catch(() => ({}) as NsMaps)
+    fullInflight.set(lang, p)
+  }
+  return p
 }
 
-// In-memory cache ระหว่างเปลี่ยนภาษาไปมา (ไม่ต้อง fetch ซ้ำใน session เดียวกัน)
-const bundleCache = new Map<Lang, TranslationBundle>()
+/** หมวดเดียว — ได้คืนเป็นชุด (ไฟล์แยกหมวดหาย = ได้ทุกหมวดจาก bundle เต็ม) */
+function loadNs(lang: Lang, ns: TranslationNamespace): Promise<NsMaps> {
+  return apiFetch(`/api/translations/${lang}?ns=${ns}`)
+    .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Record<string, string>> })
+    .then(map => ({ [ns]: map }) as NsMaps)
+    .catch(() => loadFull(lang))
+}
+
+const NONE: Record<string, string> = {}
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(DEFAULT_LANG)
-  const [bundle, setBundle] = useState<TranslationBundle>(EMPTY_BUNDLE)
-  const [loading, setLoading] = useState(false)
+  const [maps, setMaps] = useState<NsMaps>({})
+  const [pending, setPending] = useState(0)
+  const langRef = useRef(lang)
 
   // Hydrate ภาษาจาก localStorage หลัง mount
   useEffect(() => {
@@ -511,34 +536,36 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.lang = lang
   }, [lang])
 
-  // Fetch translation bundle เมื่อภาษาเปลี่ยน
+  // เปลี่ยนภาษา → ใช้หมวดที่โหลดไว้แล้วของภาษานั้น (หมวดที่เหลือโหลดตอนมีคนเรียกใช้)
   useEffect(() => {
-    if (lang === 'en') {
-      setBundle(EMPTY_BUNDLE)
-      return
-    }
-    const cached = bundleCache.get(lang)
-    if (cached) {
-      setBundle(cached)
-      return
-    }
-    let cancelled = false
-    setLoading(true)
-    apiFetch(`/api/translations/${lang}`)
-      .then(r => r.json() as Promise<TranslationBundle>)
-      .then((data) => {
-        if (cancelled) return
-        bundleCache.set(lang, data)
-        setBundle(data)
-      })
-      .catch(() => {
-        if (!cancelled) setBundle(EMPTY_BUNDLE)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => { cancelled = true }
+    langRef.current = lang
+    setMaps(lang === 'en' ? {} : { ...(nsCache.get(lang) ?? {}) })
   }, [lang])
+
+  /** ขอหมวด ns — เรียกได้ระหว่าง render (เริ่มโหลดใน microtask ไม่ setState ขณะ render) */
+  const need = useCallback((ns: TranslationNamespace) => {
+    if (lang === 'en' || nsCache.get(lang)?.[ns]) return
+    const key = `${lang}:${ns}`
+    if (nsInflight.has(key)) return
+    nsInflight.add(key)
+    queueMicrotask(() => {
+      setPending(n => n + 1)
+      loadNs(lang, ns)
+        .then(got => {
+          const merged = { ...(nsCache.get(lang) ?? {}), ...got }
+          nsCache.set(lang, merged)
+          if (langRef.current === lang) setMaps({ ...merged })
+        })
+        .finally(() => { nsInflight.delete(key); setPending(n => n - 1) })
+    })
+  }, [lang])
+
+  /** map ของหมวด (ยังไม่โหลด = ว่าง + สั่งโหลด) */
+  const mapOf = useCallback((ns: TranslationNamespace): Record<string, string> => {
+    const m = maps[ns]
+    if (!m) need(ns)
+    return m ?? NONE
+  }, [maps, need])
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l)
@@ -547,59 +574,57 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const t = useCallback((type: TranslateType, key: string, fallback: string): string => {
     if (lang === 'en') return fallback
-    const map = type === 'unit'      ? bundle.units
-             : type === 'equip'     ? bundle.equips
-             : type === 'skill'     ? bundle.skills
-             : type === 'ability'   ? bundle.abilities
-             : type === 'property'  ? bundle.properties
-             :                        bundle.custom
-    return map[key] ?? fallback
-  }, [lang, bundle])
+    if (type === 'custom') return fallback      // หมวด custom ว่างเสมอ
+    const ns: TranslationNamespace = type === 'unit' ? 'units'
+             : type === 'equip'     ? 'equips'
+             : type === 'skill'     ? 'skills'
+             : type === 'ability'   ? 'abilities'
+             :                        'properties'
+    return mapOf(ns)[key] ?? fallback
+  }, [lang, mapOf])
 
   const tAny = useCallback((key: string, fallback: string): string => {
     if (lang === 'en') return fallback
-    return bundle.units[key]
-        ?? bundle.equips[key]
-        ?? bundle.skills[key]
-        ?? bundle.abilities[key]
-        ?? bundle.properties[key]
-        ?? bundle.custom[key]
-        ?? fallback
-  }, [lang, bundle])
+    for (const ns of TRANSLATION_NAMESPACES) {
+      const v = mapOf(ns)[key]
+      if (v !== undefined) return v
+    }
+    return fallback
+  }, [lang, mapOf])
 
   // ── Shortcuts ──────────────────────────────────
   const tRanger = useCallback((id: string, fallback: string): string => {
     if (lang === 'en') return fallback
-    return bundle.units[`${id}_nm`] ?? fallback
-  }, [lang, bundle])
+    return mapOf('units')[`${id}_nm`] ?? fallback
+  }, [lang, mapOf])
 
   const tGear = useCallback((iconUrlOrCode: string, fallback: string): string => {
     if (lang === 'en') return fallback
     // ถ้าเป็น iconUrl → extract itemCode
     const m = iconUrlOrCode.match(/\/gear_icon\/(.+)_icon\.png$/)
     const code = m ? m[1] : iconUrlOrCode
-    return bundle.equips[`${code}_nm`] ?? fallback
-  }, [lang, bundle])
+    return mapOf('equips')[`${code}_nm`] ?? fallback
+  }, [lang, mapOf])
 
   const tSkill = useCallback((code: string, fallback: string): string => {
     if (lang === 'en') return fallback
-    return bundle.skills[`${code}_nm`] ?? fallback
-  }, [lang, bundle])
+    return mapOf('skills')[`${code}_nm`] ?? fallback
+  }, [lang, mapOf])
 
   const tSkillDesc = useCallback((code: string, fallback: string): string => {
     if (lang === 'en') return fallback
-    return bundle.skills[`${code}_desc`] ?? fallback
-  }, [lang, bundle])
+    return mapOf('skills')[`${code}_desc`] ?? fallback
+  }, [lang, mapOf])
 
   const tAbility = useCallback((code: string, fallback: string): string => {
     if (lang === 'en') return fallback
-    return bundle.abilities[`${code}_nm`] ?? fallback
-  }, [lang, bundle])
+    return mapOf('abilities')[`${code}_nm`] ?? fallback
+  }, [lang, mapOf])
 
   const tAbilityDesc = useCallback((code: string, fallback: string): string => {
     if (lang === 'en') return fallback
-    return bundle.abilities[`${code}_desc`] ?? fallback
-  }, [lang, bundle])
+    return mapOf('abilities')[`${code}_desc`] ?? fallback
+  }, [lang, mapOf])
 
   // Stat labels — ดึงจาก dictionary hardcoded (ไม่ใช้ API)
   const tStat = useCallback((label: string): string => {
@@ -616,9 +641,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [lang])
 
   const value = useMemo(() => ({
-    lang, setLang, loading, t, tAny,
+    lang, setLang, loading: pending > 0, t, tAny,
     tRanger, tGear, tSkill, tSkillDesc, tAbility, tAbilityDesc, tStat, tUnit,
-  }), [lang, setLang, loading, t, tAny, tRanger, tGear, tSkill, tSkillDesc, tAbility, tAbilityDesc, tStat, tUnit])
+  }), [lang, setLang, pending, t, tAny, tRanger, tGear, tSkill, tSkillDesc, tAbility, tAbilityDesc, tStat, tUnit])
 
   return <Context.Provider value={value}>{children}</Context.Provider>
 }

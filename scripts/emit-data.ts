@@ -20,7 +20,7 @@ import fs from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
 import { NextRequest } from 'next/server'
-import { dataFile, emptyFallback, gearEffectsFile, gearUsersFile, itemCodeFromIconUrl, resRootFile, resRootUnitsFile } from '../src/lib/staticApi'
+import { TRANSLATION_NAMESPACES, dataFile, emptyFallback, gearEffectsFile, gearUsersFile, itemCodeFromIconUrl, resRootFile, resRootUnitsFile } from '../src/lib/staticApi'
 import { towerFloorCodes } from '../src/lib/infinityTower'
 import { mainStageCodes } from '../src/lib/mainStage'
 import { specialStageCodes } from '../src/lib/specialStage'
@@ -203,6 +203,8 @@ async function emitGameData() {
     await emit(tr, `/api/translations/${lang}`, { lang })
     await emit(tr, `/api/translations/${lang}?only=names`, { lang })
   }
+  // แยกหมวด (th เท่านั้น — โหมด en ไม่โหลดคำแปล) · LanguageContext โหลดทีละหมวดตามที่หน้าใช้ · th.json เต็มเก็บไว้เป็นทางสำรอง
+  for (const ns of TRANSLATION_NAMESPACES) await emit(tr, `/api/translations/th?ns=${ns}`, { lang: 'th' })
   const sfx = await route('ranger-skill-effects')
   for (const lang of ['en', 'th']) await emit(sfx, `/api/ranger-skill-effects?lang=${lang}`)
 

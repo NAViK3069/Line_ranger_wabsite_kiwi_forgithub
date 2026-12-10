@@ -3,6 +3,7 @@
 // คืนข้อความทุกประเภทในภาษาที่ระบุ (ไฟล์ภาษาของเกมรุ่นล่าสุด — src/lib/gameData.ts)
 //
 // ?only=names → คืนเฉพาะชื่อเรนเจอร์ ({ "<id>_nm": "ชื่อ" })
+// ?ns=units|equips|skills|abilities|properties → คืนหมวดเดียว (LanguageContext โหลดทีละหมวดตามที่หน้าใช้)
 //   bundle เต็มหนัก ~3MB แต่ชื่อเรนเจอร์ล้วนๆ ~180KB
 //   ใช้ตอนค้นหาข้ามภาษา (อยู่โหมด EN แล้วพิมพ์ไทย) ซึ่งไม่ต้องใช้อย่างอื่นเลย
 //
@@ -62,6 +63,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ lang
   const [units, equips, skills, abilities, properties, custom] = TRANSLATION_TYPES.map(t => fetchOneType(lang, t))
 
   if (req.nextUrl.searchParams.get('only') === 'names') return NextResponse.json(namesOnly(units))
+
+  // ?ns=<namespace> → คืนแค่หมวดเดียว (หน้าเว็บโหลดเฉพาะหมวดที่หน้านั้นใช้ — bundle เต็ม ~420KB gzip)
+  const ns = req.nextUrl.searchParams.get('ns')
+  if (ns) {
+    const one = ({ units, equips, skills, abilities, properties } as Record<string, Record<string, string>>)[ns]
+    return one ? NextResponse.json(one) : NextResponse.json({ error: 'Unknown namespace' }, { status: 400 })
+  }
 
   const bundle: TranslationBundle = { lang, units, equips, skills, abilities, properties, custom }
   return NextResponse.json(bundle)

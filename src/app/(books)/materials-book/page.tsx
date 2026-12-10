@@ -98,7 +98,7 @@ export default function MaterialsBookPage() {
         <span className="mt-1 flex items-center justify-center gap-1 text-[10px] text-gray-400">
           {it.use > 0
             ? <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-1.5 text-emerald-200"><span className="material-icons-round text-[11px]">upgrade</span>{it.use}</span>
-            : <span className="rounded-full bg-white/5 px-1.5 text-gray-500">{T('ไม่มีสูตร', 'no recipe')}</span>}
+            : <span className="rounded-full bg-white/5 px-1.5 text-gray-500">{T('ไม่ใช้อัพ', 'not used')}</span>}
           {it.src > 0 && <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-500/15 px-1.5 text-sky-200"><span className="material-icons-round text-[11px]">place</span>{it.src}</span>}
         </span>
       </button>
@@ -167,7 +167,7 @@ export default function MaterialsBookPage() {
           <div role="group" aria-label={T('คุณสมบัติ', 'Properties')} className="flex flex-1 rounded-xl bg-black/20 ring-1 ring-white/10 p-0.5">
             {([
               ['lab', null, T('ผลิตในแล็บ', 'Lab craft')],
-              ['used', 'upgrade', T('มีสูตรใช้', 'Has recipes')],
+              ['used', 'upgrade', T('ใช้อัพเรนเจอร์', 'Ranger upgrades')],
               ['src', 'place', T('ได้จากด่าน', 'From stages')],
             ] as [Flag, string | null, string][]).map(([f, icon, label]) => {
               const on = flags.includes(f)
@@ -243,10 +243,6 @@ export default function MaterialsBookPage() {
               </section>
             ))}
           </div>
-          <p className="mt-6 text-center text-[11px] text-gray-500">
-            {T('ข้อมูลจากไฟล์เกม (game_item · unit_evln_mtrl · ตารางรางวัลด่าน) — ไม่มีราคาขายและโอกาสดรอป',
-              'From the game files (game_item, unit_evln_mtrl, stage reward tables). Sell prices and drop rates are not included.')}
-          </p>
         </>
       )}
 

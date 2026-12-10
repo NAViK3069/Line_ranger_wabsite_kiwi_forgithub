@@ -64,6 +64,7 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
   const [showAllUses, setShowAllUses] = useState(false)
   const [openBox, setOpenBox] = useState<string | null>(null)
   const [moreSpots, setMoreSpots] = useState<Set<number>>(new Set())
+  const [openSrc, setOpenSrc] = useState<Set<number>>(new Set())
   const [qty, setQty] = useState(1)
   const [ranger, setRanger] = useState<{ code: string; name: string } | null>(null)
 
@@ -114,18 +115,25 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
     const amt = s.amt[0] === s.amt[1] ? `×${fmt(s.amt[0])}` : `×${fmt(s.amt[0])}–${fmt(s.amt[1])}`
     const spots = moreSpots.has(i) ? s.at : s.at.slice(0, SPOTS_SHOWN)
     const allOff = s.at.every(a => a.off)
+    const opened = openSrc.has(i)
     return (
-      <li key={i} className="rounded-xl bg-black/25 ring-1 ring-white/[0.06] p-2.5">
-        <div className="flex items-center gap-2 min-w-0">
+      <li key={i} className={`rounded-xl ring-1 transition-colors ${opened ? 'bg-black/30 ring-amber-300/25' : 'bg-black/25 ring-white/[0.06]'}`}>
+        <button type="button" aria-expanded={opened} data-sound={SFX.tab}
+          onClick={() => setOpenSrc(p => { const n = new Set(p); if (n.has(i)) n.delete(i); else n.add(i); return n })}
+          className="w-full flex items-center gap-2 min-w-0 p-2.5 text-left rounded-xl active:bg-white/[0.04]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={mode.icon} alt="" width={28} height={28} className="w-7 h-7 rounded-md ring-1 ring-white/15 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-bold text-white leading-tight truncate">{T(mode.th, mode.en)}</p>
-            <p className="text-[11px] text-gray-400 leading-tight">{T(k.th, k.en)}{allOff && <span className="ml-1.5 text-gray-500">· {T('ปิดในเกมแล้ว', 'closed in game')}</span>}</p>
-          </div>
-          {!box && <span className="shrink-0 font-[family-name:var(--font-line)] text-[15px] text-amber-200 tabular-nums">{amt}</span>}
-        </div>
-
+          <img src={mode.icon} alt="" width={32} height={32} className="w-8 h-8 rounded-lg ring-1 ring-white/15 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13.5px] font-bold text-white leading-tight truncate">{T(mode.th, mode.en)}</span>
+            <span className="block text-[11px] text-gray-400 leading-tight">
+              {T(k.th, k.en)}{box && <> · {T('ผ่านกล่อง', 'via box')}</>} · {s.at.length} {T('ด่าน', s.at.length > 1 ? 'stages' : 'stage')}
+              {allOff && <span className="ml-1 text-gray-500">· {T('ปิดแล้ว', 'closed')}</span>}
+            </span>
+          </span>
+          <span className="shrink-0 font-[family-name:var(--font-line)] text-[15px] text-amber-200 tabular-nums">{amt}</span>
+          <span className={`material-icons-round shrink-0 text-[22px] text-gray-400 transition-transform ${opened ? 'rotate-180 text-amber-200' : ''}`}>expand_more</span>
+        </button>
+        {opened && <div className="px-2.5 pb-2.5 -mt-1">
         {/* ผ่านกล่อง: 2 ขั้น — ได้กล่องจากด่าน → สุ่มชิ้นนี้ออกจากกล่อง */}
         {box && s.box && (
           <div className="mt-2 rounded-lg bg-white/[0.04] p-2">
@@ -194,6 +202,7 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
             </button>
           )}
         </div>
+        </div>}
       </li>
     )
   }
@@ -275,9 +284,6 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
                         </div>
                       ))}
                     </div>
-                    <Note>{T(
-                      'ค่าพื้นฐานต่อชิ้นจากไฟล์เกม (extractionCrystalGain) — เลเวลห้องแปรรูปคริสตัล (Extract+) ในเกมอาจทำให้ได้มากกว่านี้ ซึ่งยังไม่รวมในตัวเลขนี้',
-                      'Base crystals per piece from the game files (extractionCrystalGain). The Crystal Extraction Lab level (Extract+) can raise this in game and is not included here.')}</Note>
                   </>
                 ) : <p className="text-[13px] text-gray-400">{T('ชิ้นนี้แปรรูปไม่ได้คริสตัล', 'This item gives no crystals')}</p>}
               </Section>
@@ -305,8 +311,6 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
                       </span>
                     </div>
                   </div>
-                  <Note>{T('ตามไฟล์เกม (productionExecuteTime เป็นนาที) — เลเวลห้องผลิตวัสดุในเกมลดเวลาผลิตได้',
-                    'From the game files (productionExecuteTime, in minutes). The material production lab level can shorten this in game.')}</Note>
                 </Section>
               )}
 
@@ -315,23 +319,21 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
                 {data.src.length ? (
                   <>
                     <ul className="space-y-2">{data.src.map(sourceRow)}</ul>
-                    <Note>{T('ไฟล์เกมไม่มีโอกาสดรอปของด่านและโอกาสสุ่มของในกล่อง — แสดงเฉพาะว่าได้จากที่ไหน · แตะชื่อด่านเพื่อเปิดหน้าด่านนั้น',
-                      'The game files have no stage drop rates or box roll rates, so only the places are listed. Tap a stage to open it.')}</Note>
                   </>
                 ) : (
                   <p className="text-[13px] leading-relaxed text-gray-400">{T(
-                    'ไม่พบในตารางรางวัลของด่านในไฟล์เกม — อาจได้จากร้านค้า ภารกิจ อีเว้นท์ หรือกาชา ที่เซิร์ฟเวอร์เกมส่งมาเอง',
-                    'Not found in any stage reward table in the game files. It may come from shops, missions, events or gacha set by the game server.')}</p>
+                    'ไม่มีข้อมูล',
+                    'No data')}</p>
                 )}
               </Section>
 
               {/* ── ใช้อัพเกรดใคร ── */}
               <Section icon="upgrade" title={T('ใช้อัพเกรดเรนเจอร์', 'Used for Upgrades')}
-                aside={data.used.length > 0 ? <span className="text-[11px] font-normal text-gray-400">{fmt(data.used.length)} {T('สูตร', 'recipes')}</span> : undefined}>
+                aside={data.used.length > 0 ? <span className="text-[11px] font-normal text-gray-400">{fmt(data.used.length)} {T('ร่าง', 'forms')}</span> : undefined}>
                 {data.used.length === 0 ? (
                   <p className="text-[13px] leading-relaxed text-gray-400">{T(
-                    'ไม่มีสูตรอัพเกรดเรนเจอร์ที่ใช้ชิ้นนี้ (unit_evln_mtrl) — อาจใช้กับระบบอื่น เช่น ศักยภาพ เกียร์ หรือแลกในอีเว้นท์',
-                    'No ranger upgrade recipe uses this item (unit_evln_mtrl). It may be used elsewhere, such as Potential, gear or event exchanges.')}</p>
+                    'ไม่มีข้อมูล',
+                    'No data')}</p>
                 ) : (
                   <>
                     {kinds.length > 1 && (
@@ -356,7 +358,7 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
                     {useCountByKind.length > 1 && (
                       <p className="mb-2 text-[11.5px] text-gray-400">
                         {T('จำนวนที่ใช้ต่อขั้นต่างกันตามร่าง:', 'Amount per step differs by form:')}{' '}
-                        {useCountByKind.map(([n, c]) => <span key={n} className="mr-2 whitespace-nowrap"><b className="text-gray-200">×{n}</b> {c} {T('สูตร', 'recipes')}</span>)}
+                        {useCountByKind.map(([n, c]) => <span key={n} className="mr-2 whitespace-nowrap"><b className="text-gray-200">×{n}</b> {c} {T('ร่าง', 'forms')}</span>)}
                       </p>
                     )}
                     <ul className="grid gap-1.5 sm:grid-cols-2">
@@ -391,7 +393,7 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
                     {uses.length > USES_SHOWN && (
                       <button type="button" onClick={() => setShowAllUses(v => !v)}
                         className="mt-2 w-full rounded-xl bg-white/5 py-2 text-[12.5px] font-semibold text-gray-200 ring-1 ring-white/10 hover:bg-white/10">
-                        {showAllUses ? T('ย่อ', 'Show less') : T(`ดูทั้งหมด ${uses.length} สูตร`, `Show all ${uses.length}`)}
+                        {showAllUses ? T('ย่อ', 'Show less') : T(`ดูทั้งหมด ${uses.length} ร่าง`, `Show all ${uses.length}`)}
                       </button>
                     )}
                     <Note>{T('ซ้าย = ร่างก่อนอัพเกรด · ขวา = ร่างที่ได้ · แตะเพื่อดูรายละเอียดเรนเจอร์',
@@ -400,9 +402,6 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
                 )}
               </Section>
 
-              <p className="px-1 text-[11px] text-gray-500">{T(
-                'ไม่แสดงราคาขาย — ค่าในไฟล์เกม (effectAmount / rewardAmount) ยังยืนยันความหมายไม่ได้',
-                'Sell price is not shown: the game file values (effectAmount / rewardAmount) are not confirmed.')}</p>
             </>
           )}
         </div>

@@ -46,6 +46,12 @@ function levelAfter(levels: number[], maxLevel: number, level: number, have: num
   const need = lv < maxLevel ? levels[lv - 1] ?? null : null
   return { level: lv, rest, need }
 }
+/** รูบี้จากการเลื่อนเลเวล: ถึงเลเวล from+1 … to (ruby[L-1] = รูบี้ตอนถึงเลเวล L) */
+function rubyBetween(ruby: number[] | undefined, from: number, to: number) {
+  let n = 0
+  if (ruby) for (let L = from + 1; L <= to; L++) n += ruby[L - 1] ?? 0
+  return n
+}
 const splitLevel = (total: number) => ({ tier: Math.floor((total - 1) / PER_TIER), lv: ((total - 1) % PER_TIER) + 1 })
 
 // สีปุ่มระดับ (ตามสีธงในเกม)
@@ -134,12 +140,14 @@ export default function ExpCalculatorPage() {
       const f = findStage(data, e.cat, e.stage)
       const times = toInt(e.times, 0, 9_999_999)
       const perRun = f ? playerExp(f.stage.e, doubleDay, boostCan, treasure ? 9 : 0) : 0
-      return { e, f, times, perRun, exp: perRun * times, feathers: (f?.stage.h ?? 0) * times }
+      return { e, f, times, perRun, exp: perRun * times, feathers: (f?.stage.h ?? 0) * times, coin: (f?.stage.g ?? 0) * times }
     })
     const totalExp = rows.reduce((n, r) => n + r.exp, 0)
     const feathers = rows.reduce((n, r) => n + r.feathers, 0)
+    const coin = rows.reduce((n, r) => n + r.coin, 0)
     const after = levelAfter(data.levels, maxLevel, curTotal, startExp + totalExp)
-    return { rows, totalExp, feathers, after, startExp, need0 }
+    const ruby = rubyBetween(data.ruby, curTotal, after.level)
+    return { rows, totalExp, feathers, coin, ruby, after, startExp, need0 }
   }, [data, entries, curTotal, maxLevel, expText, doubleDay, boostCan, treasure])
 
   const nextId = () => entries.reduce((m, e) => Math.max(m, e.id), 0) + 1
@@ -153,6 +161,8 @@ export default function ExpCalculatorPage() {
   const afterGauge = calc ? (calc.after.need ? (calc.after.rest / calc.after.need) * 100 : 100) : 0
   const gained = calc ? calc.after.level - curTotal : 0
   const isMax = calc?.after.need == null
+  /** ข้อมูลรุ่นใหม่ (มีรูบี้ต่อเลเวล + เงินต่อรอบ) — รุ่นเก่ายังไม่ emit → ซ่อนรูบี้/เงิน */
+  const rewards = Array.isArray(data?.ruby)
 
   const buffs = [
     { on: treasure, set: setTreasure, th: 'บัฟสมบัติ', en: 'Treasure buff', tag: '+9%', icon: { url: `${LERICO_ORIGIN}/res/ar13_keyitem/ar13_c.png` } as TIcon, tone: 'from-amber-300 to-orange-500', ring: 'ring-amber-300/60' },
@@ -187,16 +197,29 @@ export default function ExpCalculatorPage() {
                   <span className={`max-w-full truncate rounded-full px-2 py-0.5 text-[11px] sm:text-[13px] font-bold tabular-nums ring-1 whitespace-nowrap ${gained > 0 ? 'bg-amber-400/20 text-amber-100 ring-amber-300/50' : 'bg-white/5 text-gray-400 ring-white/10'}`}>
                     +{gained} {T('เลเวล', gained === 1 ? 'level' : 'levels')}
                   </span>
+                  {/* รูบี้ที่ได้ตอนเลื่อนเลเวล (ตอนนี้ → หลังฟาร์ม) */}
+                  {rewards && (
+                    <span title={T('รูบี้ที่ได้จากการเลื่อนเลเวล', 'Rubies from level-ups')}
+                      className={`max-w-full inline-flex items-center gap-0.5 sm:gap-1 whitespace-nowrap text-[12px] sm:text-[14px] font-bold tabular-nums ${calc.ruby > 0 ? 'text-white' : 'text-gray-500'}`}>
+                      <GameIcon icon={IC.ruby} className={`w-5 h-5 sm:w-6 sm:h-6 shrink-0 ${calc.ruby > 0 ? '' : 'grayscale opacity-50'}`} />
+                      <span className="truncate">+{fmt(calc.ruby)}</span>
+                    </span>
+                  )}
                 </div>
                 <LevelSide label={T('หลังฟาร์ม', 'After')} tierKey={PROFILE_TIERS[after.tier].key} tierName={T(TIER_TH[after.tier], PROFILE_TIERS[after.tier].label)} lv={after.lv} gauge={afterGauge} glow />
               </div>
 
+              {/* มือถือ: ขนนก | เงิน · EXP เต็มแถว (เลขยาว) · หลอดเต็มแถว — จอใหญ่: ขนนก | EXP | เงิน · หลอดเต็มแถว */}
               <div className="relative mt-3 sm:mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">
                 <Stat icon={<GameIcon icon={IC.heart} className="w-5 h-5" />} label={T('ขนนกที่ใช้ทั้งหมด', 'Total feathers')} value={fmt(calc.feathers)}
                   sub={data.heartRegenMs > 0 && calc.feathers > 0 ? `${T('ฟื้นเองครบใน', 'Regen time')} ≈ ${duration(calc.feathers * data.heartRegenMs, T)}` : undefined} />
                 <Stat icon={<GameIcon icon={IC.exp} className="w-5 h-5" />} label={T('EXP ที่ได้ทั้งหมด', 'Total EXP')} value={fmt(calc.totalExp)}
-                  sub={`×${Math.round(mult * 1000) / 1000} ${T('จากบัฟ', 'from buffs')}`} />
-                <div className="col-span-2 sm:col-span-1 h-[84px] sm:h-[92px] flex flex-col justify-center rounded-2xl bg-black/30 ring-1 ring-white/10 px-3 min-w-0">
+                  sub={`×${Math.round(mult * 1000) / 1000} ${T('จากบัฟ', 'from buffs')}`} className={rewards ? 'order-3 sm:order-none col-span-2 sm:col-span-1' : ''} />
+                {rewards && (
+                  <Stat icon={<GameIcon icon={IC.coin} className="w-5 h-5" />} label={T('เงินที่ได้ทั้งหมด', 'Total coins')} value={fmt(calc.coin)}
+                    sub={T('ไม่รวมบัฟเงิน', 'No coin buffs')} className="order-2 sm:order-none" />
+                )}
+                <div className={`${rewards ? 'order-4 sm:order-none col-span-2 sm:col-span-3' : 'col-span-2 sm:col-span-1'} h-[84px] sm:h-[92px] flex flex-col justify-center rounded-2xl bg-black/30 ring-1 ring-white/10 px-3 min-w-0`}>
                   <span className="flex items-center gap-1.5 text-[12px] text-gray-400 whitespace-nowrap"><span className="material-icons-round text-[18px] text-amber-300">trending_up</span>{T('หลอดเลเวลถัดไป', 'Next level')}</span>
                   {/* MAX กับหลอดใช้ความสูงเท่ากัน (สามแถว) — สลับกันแล้วการ์ดไม่ยืด/หด */}
                   <span className="block mt-0.5 h-[22px] text-[15px] font-bold text-white tabular-nums truncate">
@@ -288,8 +311,8 @@ export default function ExpCalculatorPage() {
                 <span className="material-icons-round text-[20px] text-emerald-300">flag</span>{T('ด่านที่จะเล่น', 'Stages to play')}
                 {calc.rows.length > 0 && <span className="text-[12px] font-sans text-gray-500">{calc.rows.length} {T('ด่าน', calc.rows.length === 1 ? 'stage' : 'stages')}</span>}
               </h2>
-              {calc.rows.map(({ e, f, perRun, exp, feathers }) => f && (
-                <StageCard key={e.id} cat={e.cat} f={f} perRun={perRun} exp={exp} feathers={feathers} times={e.times}
+              {calc.rows.map(({ e, f, perRun, exp, feathers, coin }) => f && (
+                <StageCard key={e.id} cat={e.cat} f={f} perRun={perRun} exp={exp} feathers={feathers} coin={rewards ? coin : null} times={e.times}
                   onTimes={v => setTimes(e.id, v)} onRemove={() => remove(e.id)} lang={lang} T={T}
                   canTarget={perRun > 0 && curTotal < maxLevel} onTarget={() => setTargetFor(e.id)} />
               ))}
@@ -325,6 +348,7 @@ export default function ExpCalculatorPage() {
         return (
           <TargetDialog levels={data.levels} maxLevel={maxLevel} cur={curTotal} startExp={calc.startExp}
             others={calc.totalExp - row.exp} perRun={row.perRun} featherPerRun={row.f.stage.h}
+            ruby={data.ruby} coinPerRun={Array.isArray(data.ruby) ? row.f.stage.g ?? 0 : null}
             stageName={`${tx(row.f.group.name, lang)} · ${stageLabel(row.e.cat, row.f.stage, T)}`}
             initial={calc.after.level > curTotal ? calc.after.level : curTotal + 1}
             onConfirm={n => { setTimes(row.e.id, String(n)); setTargetFor(null) }} onClose={() => setTargetFor(null)} T={T} />
@@ -354,9 +378,9 @@ function LevelSide({ label, tierKey, tierName, lv, gauge, glow }: {
 }
 
 /** การ์ดตัวเลขสรุป — สูงคงที่ ข้อความบรรทัดเดียว (ตัวเลขเปลี่ยนแล้วการ์ด/แถวไม่ขยับ) */
-function Stat({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: string; sub?: string }) {
+function Stat({ icon, label, value, sub, className = '' }: { icon: React.ReactNode; label: string; value: string; sub?: string; className?: string }) {
   return (
-    <div className="h-[84px] sm:h-[92px] flex flex-col justify-center rounded-2xl bg-black/30 ring-1 ring-white/10 px-3 min-w-0">
+    <div className={`h-[84px] sm:h-[92px] flex ${className} flex-col justify-center rounded-2xl bg-black/30 ring-1 ring-white/10 px-3 min-w-0`}>
       <span className="flex items-center gap-1.5 text-[12px] text-gray-400 whitespace-nowrap truncate">{icon}{label}</span>
       <span className="block mt-0.5 text-[20px] sm:text-[22px] font-bold text-white leading-tight tabular-nums truncate" title={value}>{value}</span>
       <span className="block h-[16px] text-[11.5px] text-gray-500 tabular-nums truncate" title={sub}>{sub ?? ''}</span>
@@ -393,10 +417,12 @@ function Stepper({ value, onChange, onBlur, min, max, label, T, wide, step10 }: 
   )
 }
 
-function StageCard({ cat, f, perRun, exp, feathers, times, onTimes, onRemove, canTarget, onTarget, lang, T }: {
+function StageCard({ cat, f, perRun, exp, feathers, coin, times, onTimes, onRemove, canTarget, onTarget, lang, T }: {
   cat: ExpCat
   f: NonNullable<ReturnType<typeof findStage>>
   perRun: number; exp: number; feathers: number; times: string
+  /** เงินรวมของด่านนี้ · null = ข้อมูลรุ่นเก่า (ไม่แสดง) */
+  coin: number | null
   onTimes: (v: string) => void; onRemove: () => void
   canTarget: boolean; onTarget: () => void
   lang: L; T: Tfn
@@ -464,6 +490,7 @@ function StageCard({ cat, f, perRun, exp, feathers, times, onTimes, onRemove, ca
             <span className="text-gray-400">{stageLabel(cat, s, T)}</span>
             <span className="inline-flex items-center gap-1"><GameIcon icon={IC.exp} className="w-4 h-4" /><span className="font-semibold text-white tabular-nums">{fmt(perRun)}</span><span className="text-gray-500">/{T('ครั้ง', 'run')}</span></span>
             <span className="inline-flex items-center gap-1"><GameIcon icon={IC.heart} className="w-4 h-4" />{s.h}<span className="text-gray-500">/{T('ครั้ง', 'run')}</span></span>
+            {coin != null && <span className="inline-flex items-center gap-1"><GameIcon icon={IC.coin} className="w-4 h-4" /><span className="tabular-nums">{fmt(s.g ?? 0)}</span><span className="text-gray-500">/{T('ครั้ง', 'run')}</span></span>}
             {s.x != null && s.x < 999 && <span className="text-gray-500">{T('เข้าได้', 'Limit')} {s.x}/{T('วัน', 'day')}</span>}
           </p>
         </div>
@@ -483,6 +510,7 @@ function StageCard({ cat, f, perRun, exp, feathers, times, onTimes, onRemove, ca
           <div className="ml-auto shrink-0 text-right text-[12px] leading-tight whitespace-nowrap">
             <span className="flex items-center justify-end gap-1 text-gray-300"><GameIcon icon={IC.heart} className="w-4 h-4" /><span className="font-semibold text-white tabular-nums">{fmt(feathers)}</span> {T('ขนนก', 'feathers')}</span>
             <span className="flex items-center justify-end gap-1 text-gray-400"><GameIcon icon={IC.exp} className="w-4 h-4" /><span className="tabular-nums text-amber-200">{fmt(exp)}</span> EXP</span>
+            {coin != null && <span className="flex items-center justify-end gap-1 text-gray-400"><GameIcon icon={IC.coin} className="w-4 h-4" /><span className="font-semibold tabular-nums text-white">{fmt(coin)}</span> {T('เงิน', 'coins')}</span>}
           </div>
         </div>
       </div>
@@ -505,10 +533,12 @@ function expToReach(levels: number[], cur: number, startExp: number, target: num
 }
 
 /** หน้าต่างเลเวลเป้าหมาย — เลือกระดับ + เลเวล (ต้องสูงกว่าเลเวลตอนนี้) แล้วใส่จำนวนครั้งของด่านนี้ให้ */
-function TargetDialog({ levels, maxLevel, cur, startExp, others, perRun, featherPerRun, stageName, initial, onConfirm, onClose, T }: {
+function TargetDialog({ levels, maxLevel, cur, startExp, others, perRun, featherPerRun, ruby, coinPerRun, stageName, initial, onConfirm, onClose, T }: {
   levels: number[]; maxLevel: number; cur: number; startExp: number
   /** EXP จากด่านอื่นในรายการ (นับรวมด้วย) */
   others: number; perRun: number; featherPerRun: number; stageName: string
+  /** รูบี้ต่อเลเวล (ไม่มี = ข้อมูลรุ่นเก่า) · เงินต่อรอบของด่านนี้ (null = ไม่แสดง) */
+  ruby?: number[]; coinPerRun: number | null
   initial: number; onConfirm: (runs: number) => void; onClose: () => void; T: Tfn
 }) {
   const lo = cur + 1, hi = maxLevel
@@ -544,6 +574,7 @@ function TargetDialog({ levels, maxLevel, cur, startExp, others, perRun, feather
   const shown = res ? splitLevel(res.level) : tgt
   const shownGauge = res ? (res.need ? (res.rest / res.need) * 100 : 100) : 0
   const over = res != null && res.level > target
+  const rubyGain = res && ruby ? rubyBetween(ruby, cur, res.level) : 0
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4"
@@ -602,6 +633,23 @@ function TargetDialog({ levels, maxLevel, cur, startExp, others, perRun, feather
                 <span className="inline-flex items-center gap-1"><GameIcon icon={IC.heart} className="w-4 h-4" /><span className="tabular-nums text-white">{fmt(runs * featherPerRun)}</span> {T('ขนนก', 'feathers')}</span>
                 <span className="inline-flex items-center gap-1"><GameIcon icon={IC.exp} className="w-4 h-4" />{T('ขาดอีก', 'Missing')} <span className="tabular-nums text-white">{fmt(missing)}</span> EXP</span>
               </p>
+              {/* ของที่ได้: รูบี้จากเลื่อนเลเวล (ตอนนี้ → เป้าหมาย) · เงินจากด่านนี้ตามจำนวนครั้ง */}
+              {(ruby || coinPerRun != null) && (
+                <div className="mt-2 pt-2 border-t border-white/10 grid grid-cols-2 gap-2">
+                  {ruby && (
+                    <div className="min-w-0">
+                      <span className="block text-[11.5px] text-gray-400">{T('รูบี้จากเลื่อนเลเวล', 'Level-up rubies')}</span>
+                      <span className="flex items-center gap-1 text-[16px] font-bold tabular-nums text-white"><GameIcon icon={IC.ruby} className="w-5 h-5 shrink-0" /><span className="truncate">+{fmt(rubyGain)}</span></span>
+                    </div>
+                  )}
+                  {coinPerRun != null && (
+                    <div className="min-w-0 text-right">
+                      <span className="block text-[11.5px] text-gray-400">{T('เงินจากด่านนี้', 'Coins from this stage')}</span>
+                      <span className="flex items-center justify-end gap-1 text-[16px] font-bold tabular-nums text-white"><GameIcon icon={IC.coin} className="w-5 h-5 shrink-0" /><span className="truncate">{fmt(runs * coinPerRun)}</span></span>
+                    </div>
+                  )}
+                </div>
+              )}
               {over && <p className="mt-1 text-[12px] text-sky-300">{T(`เล่น 1 ครั้งได้ EXP หลายเลเวล → จะถึง ${TIER_TH[shown.tier]} ${shown.lv} (เกินเป้า)`, `One run gives several levels, so you land on ${PROFILE_TIERS[shown.tier].label} ${shown.lv} (past the target)`)}</p>}
               {runs === 0 && <p className="mt-1 text-[12px] text-emerald-300">{T('ด่านอื่นในรายการพอถึงเลเวลนี้แล้ว', 'Your other stages already reach this level')}</p>}
               {others > 0 && runs > 0 && <p className="mt-1 text-[11.5px] text-gray-500">{T('นับ EXP จากด่านอื่นในรายการแล้ว', 'Includes EXP from your other stages')}</p>}

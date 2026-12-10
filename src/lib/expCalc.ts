@@ -28,7 +28,9 @@ export const EXP_CATS: ExpCat[] = ['normal', 'hard', 'extreme', 'special', 'adve
  * n = เลขด่านแบบในเกม (main st443 → 443) · d = ระดับความยาก (special 1–4 · advent very_easy..very_hard)
  * b = ด่านบอส (ปุ่มหัวกะโหลก — สเตจหลัก) · h = ขนนกต่อรอบ · e = EXP ต่อรอบ (ก่อนบัฟ) · x = เข้าได้กี่ครั้ง/วัน (special/advent · 999 = ไม่จำกัด)
  */
-export interface ExpStage { c: string; l: string; n?: number; b?: 1; d?: string | number; h: number; e: number; x?: number }
+export interface ExpStage { c: string; l: string; n?: number; b?: 1; d?: string | number; h: number; e: number; x?: number
+  /** เงิน (coin) ต่อรอบ — stage.rewardCoin (ไม่มี = 0) */
+  g?: number }
 /**
  * กลุ่มด่าน (พื้นที่ / ดาว / พื้นที่จุติ): no = ลำดับ · img = รูปปก (พาธใต้ lerico res/)
  * off = ปิดในเกม (special_area.useable = 0)
@@ -46,6 +48,11 @@ export interface ExpGroup {
 export interface ExpCalcData {
   /** levels[L-1] = EXP ที่ต้องใช้จากเลเวลรวม L → L+1 */
   levels: number[]
+  /**
+   * ruby[L-1] = รูบี้ที่ได้ตอนเลื่อนขึ้นถึงเลเวลรวม L (level_figure_info แถว L · reward*Type = RUBY)
+   * — ข้อมูลรุ่นเก่าไม่มีฟิลด์นี้ (หน้าเว็บซ่อนรูบี้/เงินไว้จนกว่า Daily Data จะ emit ใหม่)
+   */
+  ruby?: number[]
   maxLevel: number
   /** ขนนกฟื้น 1 อันทุกกี่ ms (game_factor DEFAULT_HEART_REGEN_DURATION) */
   heartRegenMs: number
@@ -56,11 +63,15 @@ const tryIdx = <T>(f: () => T): T | null => { try { return f() } catch { return 
 
 export function expCalcData(): ExpCalcData {
   const rows = gameTable('level_figure_info')
-    .map(r => ({ level: Number(r.level), exp: Number(r.exp) }))
+    .map(r => ({
+      level: Number(r.level), exp: Number(r.exp),
+      ruby: [1, 2, 3].reduce((n, k) => n + (r[`reward${k}Type`] === 'RUBY' ? Number(r[`reward${k}Amount`]) || 0 : 0), 0),
+    }))
     .filter(r => Number.isFinite(r.level) && Number.isFinite(r.exp))
     .sort((a, b) => a.level - b.level)
   const levels: number[] = []
-  for (const r of rows) levels[r.level - 1] = r.exp
+  const ruby: number[] = []
+  for (const r of rows) { levels[r.level - 1] = r.exp; ruby[r.level - 1] = r.ruby }
   const factors = new Map(gameTable('game_factor').map(r => [String(r.factor), String(r.val)]))
   const maxLevel = Number(factors.get('MAX_USER_LEVEL')) || levels.length
   const heartRegenMs = Number(factors.get('DEFAULT_HEART_REGEN_DURATION')) || 0
@@ -73,7 +84,7 @@ export function expCalcData(): ExpCalcData {
       code: a.code, no: a.no, name: a.name,
       img: `new_${a.land}/${a.land}-lm-body_ss.png`,
       land: a.land, tower: a.tower, season: a.season,
-      stages: a.stages.map(s => ({ c: s.code, l: `${a.no}-${s.idx}`, n: s.no, ...(s.boss ? { b: 1 as const } : {}), h: s.needHeart, e: s.reward.exp })),
+      stages: a.stages.map(s => ({ c: s.code, l: `${a.no}-${s.idx}`, n: s.no, ...(s.boss ? { b: 1 as const } : {}), h: s.needHeart, e: s.reward.exp, ...(s.reward.coin ? { g: s.reward.coin } : {}) })),
     }))
   }
 
@@ -85,7 +96,7 @@ export function expCalcData(): ExpCalcData {
         code: a.code, no: a.order, name: a.name, img: `${a.code}/specialstage_badge_${a.code}.png`,
         ...(a.useable ? {} : { off: true }),
         sch: { open: a.open, days: a.days, period: a.period },
-        stages: a.stages.map(s => ({ c: s.code, l: String(s.idx), d: s.tier ?? a.level, h: s.needHeart, e: s.reward.exp, x: s.entries })),
+        stages: a.stages.map(s => ({ c: s.code, l: String(s.idx), d: s.tier ?? a.level, h: s.needHeart, e: s.reward.exp, x: s.entries, ...(s.reward.coin ? { g: s.reward.coin } : {}) })),
       }))
   }
 
@@ -100,10 +111,10 @@ export function expCalcData(): ExpCalcData {
       el: a.element, unit,
       ...(it?.name?.en ? { uname: it.name.en } : {}),
       ...(it?.stars ? { stars: it.stars } : {}),
-      stages: a.stages.map(s => ({ c: s.code, l: String(s.idx), d: s.diff, h: s.needHeart, e: s.reward.exp, x: s.entries })),
+      stages: a.stages.map(s => ({ c: s.code, l: String(s.idx), d: s.diff, h: s.needHeart, e: s.reward.exp, x: s.entries, ...(s.reward.coin ? { g: s.reward.coin } : {}) })),
       }
     })
   }
 
-  return { levels, maxLevel, heartRegenMs, cats }
+  return { levels, ruby, maxLevel, heartRegenMs, cats }
 }

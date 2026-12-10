@@ -396,7 +396,7 @@ function Stepper({ value, onChange, onBlur, min, max, label, T, wide, step10 }: 
   const btn = 'shrink-0 w-9 h-10 flex items-center justify-center rounded-lg text-gray-200 hover:bg-white/10 active:scale-95 disabled:opacity-30'
   const btn10 = 'shrink-0 w-8 sm:w-9 h-10 flex items-center justify-center rounded-lg text-[12px] font-bold tabular-nums text-amber-200/90 hover:bg-white/10 active:scale-95 disabled:opacity-30'
   return (
-    <div className="inline-flex items-center rounded-xl bg-black/40 ring-1 ring-white/10">
+    <div className={`${step10 ? 'flex w-full sm:inline-flex sm:w-auto' : 'inline-flex'} items-center rounded-xl bg-black/40 ring-1 ring-white/10`}>
       {step10 && (
         <button type="button" data-sound={SFX.tick} onClick={() => onChange(String(Math.max(min, n - 10)))} disabled={n <= min} aria-label={T('ลด 10', 'Decrease by 10')} className={`${btn10} border-r border-white/10 rounded-r-none`}>−10</button>
       )}
@@ -406,7 +406,7 @@ function Stepper({ value, onChange, onBlur, min, max, label, T, wide, step10 }: 
       <input type="text" inputMode="numeric" value={value} aria-label={label}
         onChange={e => { const d = e.target.value.replace(/\D/g, ''); onChange(d ? String(Math.min(max, Number(d))) : '') }}
         onBlur={onBlur ?? (() => onChange(String(n)))}
-        className={`${step10 ? 'w-[78px] sm:w-[84px]' : wide ? 'w-20' : 'w-12'} h-10 bg-transparent text-center text-[16px] font-bold text-white tabular-nums outline-none`} />
+        className={`${step10 ? 'flex-1 min-w-0 w-0 sm:flex-none sm:w-[84px]' : wide ? 'w-20' : 'w-12'} h-10 bg-transparent text-center text-[16px] font-bold text-white tabular-nums outline-none`} />
       <button type="button" data-sound={SFX.tick} onClick={() => onChange(String(Math.min(max, n + 1)))} disabled={n >= max} aria-label={T('เพิ่ม', 'Increase')} className={btn}>
         <span className="material-icons-round text-[20px]">add</span>
       </button>
@@ -494,9 +494,10 @@ function StageCard({ cat, f, perRun, exp, feathers, coin, times, onTimes, onRemo
             {s.x != null && s.x < 999 && <span className="text-gray-500">{T('เข้าได้', 'Limit')} {s.x}/{T('วัน', 'day')}</span>}
           </p>
         </div>
-        <div className="col-span-2 sm:col-span-1 sm:w-[364px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 sm:flex-col sm:items-end gap-2 sm:gap-1.5 rounded-2xl sm:rounded-none bg-black/25 sm:bg-transparent px-2.5 py-2 sm:p-0 sm:pr-8 sm:pt-1">
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <label className="flex items-center gap-2">
+        {/* มือถือ: แถวปุ่มจำนวนครั้งเต็มกว้าง + ช่องสรุป 3 ช่อง (ขนนก · EXP · เงิน) · จอใหญ่: คอลัมน์ขวา */}
+        <div className="col-span-2 sm:col-span-1 sm:w-[364px] flex flex-col sm:items-end gap-2 sm:gap-1.5 rounded-2xl sm:rounded-none bg-black/25 sm:bg-transparent p-2 sm:p-0 sm:pr-8 sm:pt-1">
+          <div className="flex w-full sm:w-auto items-center gap-2">
+            <label className="flex flex-1 sm:flex-none min-w-0 items-center gap-2">
               <Stepper value={times} onChange={onTimes} min={0} max={9999999} label={T('จำนวนครั้ง', 'Times played')} T={T} wide step10 />
               <span className="hidden sm:inline text-[13px] font-semibold text-gray-300">{T('ครั้ง', 'runs')}</span>
             </label>
@@ -507,13 +508,28 @@ function StageCard({ cat, f, perRun, exp, feathers, coin, times, onTimes, onRemo
               <span className="material-icons-round text-[22px]">track_changes</span>
             </button>
           </div>
-          <div className="ml-auto shrink-0 text-right text-[12px] leading-tight whitespace-nowrap">
+          <div className="sm:hidden rounded-xl bg-black/30 ring-1 ring-white/[0.06] px-2.5 py-1 divide-y divide-white/[0.06]">
+            <MiniTotal icon={IC.heart} label={T('ขนนก', 'Feathers')} value={fmt(feathers)} />
+            <MiniTotal icon={IC.exp} label="EXP" value={fmt(exp)} tone="text-amber-200" />
+            {coin != null && <MiniTotal icon={IC.coin} label={T('เงิน', 'Coins')} value={fmt(coin)} />}
+          </div>
+          <div className="hidden sm:block ml-auto shrink-0 text-right text-[12px] leading-tight whitespace-nowrap">
             <span className="flex items-center justify-end gap-1 text-gray-300"><GameIcon icon={IC.heart} className="w-4 h-4" /><span className="font-semibold text-white tabular-nums">{fmt(feathers)}</span> {T('ขนนก', 'feathers')}</span>
             <span className="flex items-center justify-end gap-1 text-gray-400"><GameIcon icon={IC.exp} className="w-4 h-4" /><span className="tabular-nums text-amber-200">{fmt(exp)}</span> EXP</span>
             {coin != null && <span className="flex items-center justify-end gap-1 text-gray-400"><GameIcon icon={IC.coin} className="w-4 h-4" /><span className="font-semibold tabular-nums text-white">{fmt(coin)}</span> {T('เงิน', 'coins')}</span>}
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** แถวสรุปใต้ปุ่มจำนวนครั้ง (มือถือ) — ไอคอน + ชื่อทางซ้าย · ตัวเลขเต็มทางขวา (เลขยาวสุด 9,999,999 ครั้งก็ไม่ตัด) */
+function MiniTotal({ icon, label, value, tone = 'text-white' }: { icon: TIcon; label: string; value: string; tone?: string }) {
+  return (
+    <div className="flex items-center gap-2 py-1">
+      <span className="flex items-center gap-1.5 text-[12px] text-gray-400"><GameIcon icon={icon} className="w-4 h-4 shrink-0" />{label}</span>
+      <span className={`ml-auto min-w-0 text-[13.5px] font-bold tabular-nums truncate ${tone}`} title={value}>{value}</span>
     </div>
   )
 }

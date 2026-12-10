@@ -23,7 +23,7 @@ const SPRITE: Record<string, [number, number, number, number]> = {
   leonardSoul: [838, 832, 72, 74],
   coin: [606, 932, 130, 110],
 }
-function SheetIcon({ id, size }: { id: keyof typeof SPRITE; size: number }) {
+export function SheetIcon({ id, size }: { id: keyof typeof SPRITE; size: number }) {
   const [x, y, w, h] = SPRITE[id]
   const k = size / Math.max(w, h)
   return (

@@ -196,6 +196,12 @@ async function emitGameData() {
   for (const stage of grCodes) await emit(grStage, `/api/guild-raid/${stage}`, { stage })
   // EXP Calculator: EXP ต่อเลเวลผู้เล่น + ขนนก/EXP ของด่านหลัก (ข้อมูลเกม level_figure_info / stage) — ยังไม่มีตาราง = ข้าม
   await emit(await route('exp-calculator'), '/api/exp-calculator')
+  // Materials Book (สมุดวัตถุดิบ): รายการวัตถุดิบ EV_MTRL + รายละเอียดทีละชิ้น (แปรรูป/แล็บ/แหล่งที่มา/สูตรที่ใช้) — ยังไม่มีตาราง = ข้าม
+  await emit(await route('materials-book'), '/api/materials-book')
+  const matDetail = await route('materials-book/[code]')
+  let matCodes: string[] = []
+  try { matCodes = (await import('../src/lib/materialsBook')).materialCodes() } catch (e) { console.warn('  ! materials-book: ไม่มีตาราง —', e instanceof Error ? e.message : e) }
+  for (const code of matCodes) await emit(matDetail, `/api/materials-book/${code}`, { code })
   await emit(await route('lerico/ranger-names'), '/api/lerico/ranger-names')
   await emit(await route('lerico/equip-names'), '/api/lerico/equip-names')
   const tr = await route('translations/[lang]')

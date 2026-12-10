@@ -56,6 +56,11 @@ const ITEMS: Item[] = [
     iconBg: 'from-violet-400 to-purple-600', hover: 'hover:border-violet-400/60 hover:shadow-[0_10px_30px_-12px_rgba(167,139,250,0.55)]', glow: 'bg-violet-400',
   },
   {
+    href: '/materials-book', img: '/home-icons/mission-materials-book.webp', icon: 'science', title: 'Materials Book',
+    th: 'สมุดวัตถุดิบ · ได้จากไหน ใช้กับใคร', en: 'Every material: sources & uses',
+    iconBg: 'from-cyan-400 to-sky-600', hover: 'hover:border-cyan-400/60 hover:shadow-[0_10px_30px_-12px_rgba(34,211,238,0.55)]', glow: 'bg-cyan-400',
+  },
+  {
     href: '/custom-tierlist', img: '/home-icons/mission-tierlist.webp', icon: 'leaderboard', title: 'Tier List',
     th: 'จัดอันดับเรนเจอร์ของคุณ', en: 'Rank your rangers',
     iconBg: 'from-sky-400 to-blue-600', hover: 'hover:border-sky-400/60 hover:shadow-[0_10px_30px_-12px_rgba(56,189,248,0.55)]', glow: 'bg-sky-400',

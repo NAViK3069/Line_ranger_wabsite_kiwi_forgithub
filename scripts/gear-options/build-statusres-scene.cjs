@@ -44,6 +44,8 @@ ROLLS.forEach((r, k) => {
   const start = r + ACT
   const c = { ...clone(baseSk1), ...clone(sk.cue), id: `roll_${k}`, actorId: ENEMY, targetId: ALLY, start, label: KNOCKED[k] ? `ถอยกลับ #${k + 1}` : `ต้านได้ #${k + 1}` }
   c.fx = sk.cue.fx === null ? null : { ...clone(baseSk1.fx ?? {}), ...clone(sk.cue.fx ?? {}) }
+  // ถอยกลับติด: เกมเล่นท่า "knockback" แทนท่าโดนตีเลย → ปิดท่าโดนตี (ไม่งั้นท่า target ที่เริ่มช้ากว่าคิว knock เศษวินาทีจะทับ แล้วค่อยต่อ knockback)
+  if (KNOCKED[k] && !STUN) c.hitReact = false
   cues.push(c)
   if (KNOCKED[k] && !STUN) {
     const hit = start + HIT_OFFSET
@@ -58,9 +60,12 @@ ROLLS.forEach((r, k) => {
 const W = src.width ?? 1280, H = src.height ?? 720
 const clampTo = (v, half, size) => Math.min(Math.max(v, half), size - half)
 const cam = (id, start, cx, cy, zoom, duration, ease = 'easeInOut') => ({ id, type: 'camera', actorId: '__camera', start, center: { x: clampTo(cx, W / 2 / zoom, W), y: clampTo(cy, H / 2 / zoom, H) }, zoom, duration, ease })
+// ช็อตใส่เกียร์: การ์ดเกียร์อยู่ขวา (left 680) → ตัวเราอยู่ฝั่งซ้ายของจอ แบบวิดีโออื่น (scene-lib: ตัว 358 · กล้อง 470 ซูม 1.65)
+//   กล้องจับตามตำแหน่งตัวตอนใส่เกียร์ (knockback ถูกผลักไปแล้ว FIRST_AFTER ครั้ง → 278 · stun ไม่ขยับ → 470) + 142 → ตัวอยู่ ~413 px ทั้งสองโหมด
+const EQUIP_X = STUN ? START_X : START_X - PUSH_PX * FIRST_AFTER, EQUIP_ZOOM = 1.6, EQUIP_CAM_DX = 142
 cues.push(
   cam('cam_wide0', 0, 640, 360, 1, 0), cam('cam_ally', 7.5, 520, 470, 1.6, 0.9), cam('cam_wide1', 12.2, 640, 360, 1, 0.8),
-  cam('cam_fight0', ROLLS[0] - 0.6, 640, 420, 1.08, 0.7), cam('cam_equip', EQUIP_AT - 1.05, STUN ? START_X - 50 : 420, 470, 1.6, 0.7),
+  cam('cam_fight0', ROLLS[0] - 0.6, 640, 420, 1.08, 0.7), cam('cam_equip', EQUIP_AT - 1.05, EQUIP_X + EQUIP_CAM_DX, 470, EQUIP_ZOOM, 0.7),
   cam('cam_fight1', ROLLS[FIRST_AFTER] - 0.7, 640, 420, 1.08, 0.7), cam('cam_outro', SUMMARY, 640, 400, 1.05, END - SUMMARY, 'linear'),
 )
 // ── แสงตอนใส่เกียร์ (ที่ตำแหน่งตัวเราตอนนั้น) ──
@@ -68,7 +73,7 @@ const LIGHT_SCALE = 2.2, LIGHT_SPEED = 0.8, LIGHT_DUR = 23 / 30 / LIGHT_SPEED
 const ally = scene.actors.find(a => a.id === ALLY)
 scene.assets.push({ id: 'fx_light_b', type: 'ranger', source: 'upload', name: 'icon_ab_light_eff2_b', body: 'body',
   sets: { body: { sam: '/api/res/icon_ab_light_eff2/icon_ab_light_eff2_b.sam', plist: '/api/res/icon_ab_light_eff2/icon_ab_light_eff2_b.plist', png: '/api/res/icon_ab_light_eff2/icon_ab_light_eff2_b.png' } } })
-scene.actors.unshift({ ...clone(ally), id: 'a_light_b', name: 'fx_light_b', assetId: 'fx_light_b', tag: 'prop', x: STUN ? START_X : START_X - PUSH_PX * 2, y: ally.y + (785 - 560) * LIGHT_SCALE / 3.2, flip: false, idleClip: 'start', loop: false, muted: true, scale: LIGHT_SCALE })
+scene.actors.unshift({ ...clone(ally), id: 'a_light_b', name: 'fx_light_b', assetId: 'fx_light_b', tag: 'prop', x: EQUIP_X, y: ally.y + (785 - 560) * LIGHT_SCALE / 3.2, flip: false, idleClip: 'start', loop: false, muted: true, scale: LIGHT_SCALE })
 cues.push(
   { id: 'light_once', type: 'anim', actorId: 'a_light_b', start: EQUIP_AT, clip: 'start', speed: LIGHT_SPEED, loop: false, hold: true, duration: LIGHT_DUR },
   { id: 'show_light_b', type: 'show', actorId: 'a_light_b', start: EQUIP_AT, duration: LIGHT_DUR, fadeIn: 0.05, fadeOut: 0.2 },

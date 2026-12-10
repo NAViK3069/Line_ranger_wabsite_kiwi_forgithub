@@ -26,7 +26,7 @@ import { aggregateGearBonuses } from '@/lib/gearEffectParser'
 import { clamp01, easeOut, easeOutBack, fmtInt, popStyle, prog, span } from './anim'
 import {
   BANNER_COLOR, Banner, Fit1, FitCard, GEAR_LEVEL, GearCard, GearSlots, HpBar, Heals, ICON, LoadBox, Opening,
-  RangerCard, Souls, StatRow, SummaryShell, TL, equipSlots, gearIconUrl, gearStat, healRingLayers, loadGear, loadStats,
+  RangerCard, SkillFormulaCard, Souls, StatRow, SummaryShell, TL, equipSlots, gearIconUrl, gearStat, healRingLayers, loadGear, loadStats,
   makeRounds, normalHit, pct, skillMultiplier, step, useTutorialData, type GearKind, type RangerStats, type SlotGear,
 } from './kit'
 
@@ -131,6 +131,10 @@ export default function ReflectTutorial({ autoPlay, mode }: { autoPlay: boolean;
 
         <Banner t={t} start={20.8} end={24.2} title={T('รอบที่ 1 · ยังไม่ใส่เกียร์', 'Round 1 · No gear')}
           sub={T('ศัตรูโจมตีปกติ', 'Enemy normal attack')} color={BANNER_COLOR.normalNoGear} />
+        {/* ช่องสูตรสกิลของไทม์ไลน์ร่วม (TL.skillCard) — แบบวิดีโอ DEF ที่ฉากนี้ใช้จังหวะเดียวกัน */}
+        <SkillFormulaCard t={t} T={T} skill={d.skill} skillName={skillName} mul={skillMultiplier(d.skill)}
+          atkLabel={T('ATK ของศัตรู (ใส่เกียร์)', 'Enemy ATK (geared)')} atk={d.enemyAtk}
+          resLabel={T('ต้านสกิลของเรา', 'Our Skill Resistance')} res={d.ally.rates.skillResistance ?? 0} dmg={d.dmgSkill} />
         <Banner t={t} start={29.3} end={34.6} title={T('รอบที่ 2 · ยังไม่ใส่เกียร์', 'Round 2 · No gear')}
           sub={`${T('ศัตรูใช้สกิล', 'Enemy skill')} ${skillName}`} color={BANNER_COLOR.skillNoGear} />
         <Banner t={t} start={38.7} end={42.3} title={T(`รอบที่ 3 · ${optName} ${totalTxt}`, `Round 3 · ${optName} ${totalTxt}`)}

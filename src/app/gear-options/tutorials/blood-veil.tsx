@@ -22,8 +22,9 @@ import type { GearEffect } from '@/lib/pvpScraper'
 import { clamp01, easeInOut, easeOut, easeOutBack, fmtInt, popStyle, prog, span } from './anim'
 import {
   BANNER_COLOR, Banner, CUE_IDS, EquipCard, Fit1, FitCard, GEAR_LEVEL, GearCard, GearSlots, ICON, LoadBox, Opening,
-  RangerCard, StatRow, SummaryShell, TL, gearIconUrl, loadGear, loadStats, pct, step, useTutorialData,
+  RangerCard, StatRow, SummaryShell, TL, firstSkill, gearIconUrl, loadGear, loadStats, pct, step, useTutorialData,
 } from './kit'
+import { lericoProxy } from '@/lib/staticApi'
 
 const ALLY = { actor: 'ak1zzx9ceu', ranger: 'u1260e-brown' }
 const GEAR = { code: 'eq_2510_amr_28', grade: 8, en: "[GA]Rudo's Gas Mask" }
@@ -46,7 +47,7 @@ type Data = Awaited<ReturnType<typeof loadData>>
 type Tr = (th: string, en: string) => string
 
 export default function BloodVeilTutorial({ autoPlay }: { autoPlay: boolean }) {
-  const { lang, t: tr, tGear, tRanger } = useLanguage()
+  const { lang, t: tr, tGear, tRanger, tSkill } = useLanguage()
   const T: Tr = (th, en) => (lang === 'th' ? th : en)
   const { d, err } = useTutorialData(loadData)
   if (!d) return <LoadBox err={err} T={T} />
@@ -57,6 +58,7 @@ export default function BloodVeilTutorial({ autoPlay }: { autoPlay: boolean }) {
   const effName = (e: GearEffect) => (e.nameKey ? tr('equip', e.nameKey, e.name) : e.name)
   const tested = d.gear.basic.map((e, i) => (e.basicGrowth?.reinforceType === TYPE ? i : -1)).filter(i => i >= 0)
   const totalTxt = `+${pct(d.rate, 1)}`
+  const skill = firstSkill(d.ally)
 
   const overlay = (c: OverlayCtx) => {
     const t = c.t
@@ -78,6 +80,7 @@ export default function BloodVeilTutorial({ autoPlay }: { autoPlay: boolean }) {
           slots={<GearSlots t={t} />} />
 
         <VeilFormulaCard t={t} T={T} d={d} optName={optName} totalTxt={totalTxt} />
+        <VeilSkillCard t={t} T={T} d={d} optName={optName} skillName={skill ? tSkill(skill.code, skill.name) : ''} />
 
         <Banner t={t} start={20.8} end={24.2} title={T('รอบที่ 1 · ยังไม่ใส่เกียร์', 'Round 1 · No gear')} sub={T('เราตีปกติ', 'We normal-attack')} color={BANNER_COLOR.normalNoGear} />
         <Banner t={t} start={29.3} end={34.6} title={T('รอบที่ 2 · ยังไม่ใส่เกียร์', 'Round 2 · No gear')} sub={T('เราใช้สกิล', 'We use a skill')} color={BANNER_COLOR.skillNoGear} />
@@ -140,6 +143,40 @@ function VeilFormulaCard({ t, T, d, optName, totalTxt }: { t: number; T: Tr; d: 
   )
 }
 
+/** ช่องสูตรสกิลของไทม์ไลน์ร่วม (TL.skillCard — วิดีโออื่นขึ้นการ์ดสูตรสกิลตรงนี้): รอบ 1 ไม่ฟื้น → สกิลก็ทำงานเหมือนตีปกติ (kind 1–3 · 0xceb914) */
+function VeilSkillCard({ t, T, d, optName, skillName }: { t: number; T: Tr; d: Data; optName: string; skillName: string }) {
+  const s = span(t, TL.skillCard[0], TL.skillCard[1], 0.5, 0.4)
+  if (!s.on) return null
+  const a = TL.skillCard[0]
+  const skill = firstSkill(d.ally)
+  return (
+    <FitCard className="left-1/2 top-[30px] w-[920px] -ml-[460px] px-8 py-6" style={popStyle(s, 36)}>
+      <div className="rounded-2xl bg-white/[0.05] border-2 border-white/10 px-5 py-3 flex items-center justify-between gap-4">
+        <Fit1 className="flex-1"><span className="text-[24px] font-bold text-gray-300">{T('รอบ 1 · ยังไม่ใส่เกียร์ → ตีโดน แต่', 'Round 1 · no gear → the hit lands, but')}</span></Fit1>
+        <span className="shrink-0 text-[34px] font-black text-white tabular-nums">{T('ฟื้น', 'Heal')} 0 · HP {pct(START_HP)}</span>
+      </div>
+      <div className="mt-4 flex items-center gap-4" style={step(t, a + 0.6)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {skill?.iconUrl && <img src={lericoProxy(skill.iconUrl)} alt="" className="w-[76px] h-[76px] shrink-0 rounded-2xl" />}
+        <div className="min-w-0 flex-1">
+          <div className="text-[22px] font-black text-fuchsia-300">{T('ต่อไป: สกิลของเรา', 'Next: our skill')}</div>
+          <Fit1><span className="text-[38px] font-black text-white leading-tight">{skillName}</span></Fit1>
+        </div>
+      </div>
+      <div className="mt-4 rounded-2xl bg-[#082a1c] border-2 border-emerald-400/50 px-5 py-3 text-center" style={step(t, a + 1.2)}>
+        <Fit1 className="text-center"><span className="text-[30px] font-black text-emerald-200">{T(`สกิลที่โดนก็นับ — ${optName} ทำงานเหมือนตีปกติ`, `Skill hits count too — ${optName} works like a normal hit`)}</span></Fit1>
+        <div className="mt-1 text-[20px] font-bold text-gray-300 text-balance">{T('ต้องโดนจริง (ดาเมจมากกว่า 0) · สกิลโดนหลายตัว = ฟื้นทุกตัวที่โดน', 'It has to land (damage above 0) · a skill hitting several targets heals for each')}</div>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-4" style={step(t, a + 1.9)}>
+        <div className="rounded-2xl bg-white/[0.05] border-2 border-white/10 px-4 py-3"><div className="text-[20px] font-bold text-gray-400">{T('รอบ 2 · ยังไม่ใส่เกียร์', 'Round 2 · no gear')}</div>
+          <div className="text-[36px] font-black text-white leading-tight">{T('ฟื้น', 'Heal')} 0</div></div>
+        <div className="rounded-2xl bg-[#082a1c] border-2 border-emerald-400/50 px-4 py-3"><div className="text-[20px] font-bold text-emerald-200">{T('รอบ 4 · ใส่เกียร์ (HP เต็มแล้ว → เป็นโล่)', 'Round 4 · with gear (HP full → shield)')}</div>
+          <div className="text-[36px] font-black text-emerald-300 leading-tight tabular-nums">{T('ฟื้น', 'Heal')} {fmtInt(d.heal)}</div></div>
+      </div>
+    </FitCard>
+  )
+}
+
 /** หลอดเลือด + โล่ของเรา (เลือดเริ่ม 40% · รอบ 3 เติมเต็ม + โล่ · รอบ 4 โล่เพิ่ม) */
 function VeilBar({ c, t, d, hit3, hit4, T }: { c: OverlayCtx; t: number; d: Data; hit3: number; hit4: number; T: Tr }) {
   const s = span(t, TL.refill[0] - 0.1, TL.summary, 0.35, 0.4)
@@ -152,8 +189,11 @@ function VeilBar({ c, t, d, hit3, hit4, T }: { c: OverlayCtx; t: number; d: Data
   const shield = d.shield1 * k3 + d.heal * k4
   const W = 360
   const glow = Math.max(t >= hit3 ? 1 - prog(t, hit3, hit3 + 0.8) : 0, t >= hit4 ? 1 - prog(t, hit4, hit4 + 0.8) : 0)
+  // หลบการ์ดสกิล (TL.skillCard) แบบหลอดเลือดของวิดีโออื่น (kit.tsx)
+  const away = span(t, TL.skillCard[0] - 0.1, TL.skillCard[1] + 0.1, 0.3, 0.3).alpha
+  if (s.alpha * (1 - away) <= 0) return null
   return (
-    <div className="absolute" style={{ left: Math.min(Math.max(sp.x, 220), 1060), top: sp.y, transform: 'translate(-50%,-100%)', opacity: s.alpha }}>
+    <div className="absolute" style={{ left: Math.min(Math.max(sp.x, 220), 1060), top: sp.y, transform: 'translate(-50%,-100%)', opacity: s.alpha * (1 - away) }}>
       <div className="rounded-2xl bg-[#0b1122] p-2.5 border-2 border-white/15 shadow-[0_10px_30px_rgba(0,0,0,0.7)]" style={{ width: W }}>
         <div className="relative h-6 rounded-lg bg-slate-800 overflow-hidden ring-1 ring-black/60">
           <div className="absolute inset-y-0 left-0 bg-gradient-to-b from-rose-400 via-red-500 to-red-700" style={{ width: `${(hp / d.maxHp) * 100}%` }} />

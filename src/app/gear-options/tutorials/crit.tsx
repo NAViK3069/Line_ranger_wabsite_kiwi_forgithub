@@ -156,6 +156,8 @@ function CritTutorial({ autoPlay, mode }: { autoPlay: boolean; mode: CritMode })
         <NormalFormulaCard t={t} T={T} heading={T('ตีปกติ: ผ่าน DEF ก่อน แล้วติดคริค่อยคูณตัวคูณคริ', 'Normal attack: DEF first, then a crit multiplies it')}
           defOwner={T('ของเป้าหมาย', '(target)')} hit={d.hit} />
 
+        <CritRound2Card t={t} T={T} d={d} crit1={m.rolls[0]} resist={resist} end={hits[1] - 2.0} />
+
         <HpBar c={c} t={t} actor={A.vic} rounds={rounds} />
 
         {/* วงล้อสุ่มคริ (หยุดตรงจังหวะโดน — เกมสุ่มตอนคำนวณดาเมจ) · อยู่ฝั่งซ้าย ไม่ทับการ์ดใส่เกียร์ทางขวา */}
@@ -233,6 +235,32 @@ function CritTutorial({ autoPlay, mode }: { autoPlay: boolean; mode: CritMode })
 }
 
 // ── การ์ดอธิบายคริ (ก่อนการ์ดสูตรตีปกติ) ──
+/** ช่องสูตรสกิลของไทม์ไลน์ร่วม (TL.skillCard): วิดีโอนี้รอบ 2 เป็นตีปกติอีกครั้ง — คริเกิดแค่ตีปกติ (0xd02304 เรียกจาก 0xcec3f4 เท่านั้น)
+ *  จบก่อนวงล้อรอบ 2 ขึ้น (จังหวะโดน − 1.9 วิ) */
+function CritRound2Card({ t, T, d, crit1, resist, end }: { t: number; T: Tr; d: Data; crit1: boolean; resist: boolean; end: number }) {
+  const s = span(t, TL.skillCard[0], end, 0.5, 0.4)
+  if (!s.on) return null
+  const a = TL.skillCard[0]
+  return (
+    <FitCard className="left-1/2 top-[30px] w-[920px] -ml-[460px] px-8 py-6" style={popStyle(s, 36)}>
+      <div className="rounded-2xl bg-white/[0.05] border-2 border-white/10 px-5 py-3 flex items-center justify-between gap-4">
+        <Fit1 className="flex-1"><span className="text-[24px] font-bold text-gray-300">{T(`รอบ 1 · ยังไม่ใส่เกียร์ · โอกาสคริ ${d.chanceBefore}%`, `Round 1 · no gear · ${d.chanceBefore}% crit chance`)}</span></Fit1>
+        <span className={`shrink-0 text-[34px] font-black ${crit1 ? 'text-rose-300' : 'text-white'}`}>{crit1 ? T(`คริ ${xTxt(d.ratio)}`, `Crit ${xTxt(d.ratio)}`) : T('ไม่คริ', 'No crit')}</span>
+      </div>
+      <div className="mt-4 rounded-2xl bg-rose-900/30 border-2 border-rose-400/50 px-5 py-3 text-center" style={step(t, a + 0.6)}>
+        <Fit1 className="text-center"><span className="text-[30px] font-black text-rose-200">{T('คริเกิดได้แค่ตีปกติ — ทักษะไม่คริ', 'Only normal attacks can crit — skills never do')}</span></Fit1>
+        <div className="mt-1 text-[20px] font-bold text-gray-300 text-balance">{T('รอบ 2 เลยให้ตีปกติอีกครั้ง · เกมสุ่มคริใหม่ทุกครั้งที่ตีปกติโดน ผลรอบก่อนไม่มีผล', 'So round 2 is another normal attack · the game rolls again on every normal hit — the last roll does not matter')}</div>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-4" style={step(t, a + 1.4)}>
+        <div className="rounded-2xl bg-white/[0.05] border-2 border-white/10 px-4 py-3"><div className="text-[20px] font-bold text-gray-400">{T('ไม่คริ', 'No crit')}</div>
+          <div className="text-[36px] font-black text-white leading-tight tabular-nums">{fmtInt(d.hit.total)}</div></div>
+        <div className="rounded-2xl bg-[#2a0f12] border-2 border-rose-400/50 px-4 py-3"><div className="text-[20px] font-bold text-rose-200">{T(`ติดคริ ${xTxt(d.ratio)}`, `Crit ${xTxt(d.ratio)}`)}{resist ? T(' · ยังไม่ใส่เกียร์', ' · no gear') : ''}</div>
+          <div className="text-[36px] font-black text-rose-300 leading-tight tabular-nums">{fmtInt(d.critBefore)}</div></div>
+      </div>
+    </FitCard>
+  )
+}
+
 function CritFormulaCard({ t, T, d, mode, optName }: { t: number; T: Tr; d: Data; mode: CritMode; optName: string }) {
   const rateMode = mode === 'crit-rate', resist = mode === 'crit-resist'
   const s = span(t, 12.5, 16.1, 0.5, 0.4)

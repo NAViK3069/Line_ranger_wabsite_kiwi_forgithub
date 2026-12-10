@@ -34,7 +34,7 @@ import { isHiddenRanger } from '../src/lib/hiddenRangers'
 const ROOT = process.cwd()
 const OUT = path.join(ROOT, 'public', 'data')
 const CONTENT_ONLY = process.argv.includes('--content-only')
-// --only=leagues,gear (คั่นด้วย ,) → เขียนเฉพาะส่วนนั้น: global | leagues | gear | rangers | evolve | res | calendar
+// --only=leagues,gear (คั่นด้วย ,) → เขียนเฉพาะส่วนนั้น: global | leagues | gear | rangers | evolve | res | cast | calendar
 const ONLY = new Set((process.argv.find(a => a.startsWith('--only='))?.slice(7) ?? '').split(',').filter(Boolean))
 const want = (section: string) => ONLY.size === 0 || ONLY.has(section)
 const CONCURRENCY = 16
@@ -282,8 +282,56 @@ async function emitGameData() {
 
   if (want('evolve')) await emitEvolve(rangerIds)
   if (want('res')) await emitResRoot()
+  if (want('cast')) await emitCastTimes(rangerIds)
   // ปฏิทินอีเว้นท์: ต้องมาหลัง /res (ใช้วันที่โฟลเดอร์ของเรนเจอร์ใน res/root-units.json เป็นเดือนที่ออก)
   if (want('calendar') || want('res')) await emit(await route('calendar'), '/api/calendar')
+}
+
+// ── เวลาร่ายสกิล (cast time) ของเรนเจอร์ทุกร่าง → /data/ranger-cast-time/<id>.json ──
+//    เดิมป๊อปอัปเรนเจอร์ทุกหน้าดึง <id>-body.sam ผ่าน Worker แล้วคำนวณในเครื่อง (กินโควต้า Worker ทุกครั้งที่เปิด/ชี้)
+//    ตอนนี้คำนวณที่นี่ (Node ไม่ติด CORS → ดึงจาก lerico ตรง) · แคชใน .data/db/cast-times.json (branch `data` เก็บต่อทุกรอบ)
+//    ดึงใหม่เฉพาะตัวที่ยังไม่มีในแคช หรือวันที่โฟลเดอร์บน lerico เปลี่ยน (res/root-units.json) — รอบปกติแทบไม่ต้องดึง
+const CAST_CACHE = path.join(ROOT, '.data', 'db', 'cast-times.json')
+type CastCache = Record<string, { d: string; v: Record<string, unknown> | null }>
+async function emitCastTimes(rangerIds: string[]) {
+  const { parseSAMFrameCounts, extractCastTimes } = await import('../src/lib/samParser')
+  const LERICO = 'https://rangers.lerico.net'
+  const WARMYCAT_RAW = 'https://raw.githubusercontent.com/mti0224/rangerbook_res/main/'
+  let cache: CastCache = {}
+  try { cache = JSON.parse(fs.readFileSync(CAST_CACHE, 'utf8')) } catch { /* เริ่มใหม่ */ }
+  let dirDate = new Map<string, string>()
+  try {
+    const units = JSON.parse(fs.readFileSync(path.join(OUT, resRootUnitsFile), 'utf8')) as { entries: { name: string; date: string }[] }
+    dirDate = new Map(units.entries.map(e => [e.name, e.date]))
+  } catch { /* ไม่มีสารบัญ → ใช้แคชเดิมทั้งหมด ดึงเฉพาะตัวที่ยังไม่เคยมี */ }
+
+  // CAST_ONLY=u1657e-sh,u1459e-elle → ทดสอบเฉพาะบางตัว (ไม่เขียนแคช)
+  const only = process.env.CAST_ONLY ? new Set(process.env.CAST_ONLY.split(',')) : null
+  const ids = [...new Set(rangerIds)].filter(id => /^[ug][0-9][a-z0-9_-]*$/.test(id) && !isHiddenRanger(id) && (!only || only.has(id)))
+  const need = ids.filter(id => !cache[id] || (dirDate.has(id) && cache[id].d !== dirDate.get(id)))
+  const get = async (url: string) => { try { const r = await fetch(url); return r.ok ? r : null } catch { return null } }
+  let fetched = 0, missing = 0, bad = 0
+  if (need.length) await pool(need, async (id) => {
+    const rel = `${id}/${id}-body.sam`
+    const res = (await get(`${LERICO}/res/${rel}`)) ?? (await get(WARMYCAT_RAW + rel))
+    let v: Record<string, unknown> | null = null
+    if (res) {
+      try { v = { ...extractCastTimes(parseSAMFrameCounts(await res.arrayBuffer())) }; fetched++ } catch { bad++ }
+    } else missing++
+    // ดึงไม่ได้ชั่วคราว (เน็ต) ไม่จำ — รอบหน้าลองใหม่ · ไม่มีไฟล์/แปลงไม่ได้ จำเป็น null (ไม่ต้องดึงซ้ำจนกว่าโฟลเดอร์เปลี่ยน)
+    cache[id] = { d: dirDate.get(id) ?? cache[id]?.d ?? '', v }
+  }, 'cast-times (fetch)')
+  if (!only) {
+    fs.mkdirSync(path.dirname(CAST_CACHE), { recursive: true })
+    fs.writeFileSync(CAST_CACHE, JSON.stringify(cache))
+  }
+
+  // รูปแบบเดียวกับ castTime() ใน staticApi.ts เดิม · ไม่มีข้อมูล = ทุกช่อง null (ป๊อปอัปแสดง "—" เหมือนเดิม ไม่ต้องถาม Worker)
+  for (const id of ids) {
+    const v = cache[id]?.v
+    writeFile(`ranger-cast-time/${id}.json`, { unitCode: id, ...(v ?? { skill1: null, skill2: null, recovery1: null, recovery2: null }) })
+  }
+  console.log(`  ✓ cast-times: ${ids.length} files · fetched ${fetched} · no .sam ${missing} · unreadable ${bad} · from cache ${ids.length - need.length}`)
 }
 
 // ── สายวิวัฒนาการ: จากข้อมูลเกม (ลิงก์ร่างถัดไปในตาราง unit — src/lib/gameData.ts) ──

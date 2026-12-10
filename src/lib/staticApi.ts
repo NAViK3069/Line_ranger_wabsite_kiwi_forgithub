@@ -214,6 +214,12 @@ export async function fetchRangerAsset(url: string): Promise<Response> {
 async function castTime(id: string): Promise<Response> {
   const unitCode = id.toLowerCase().trim()
   if (!/^[a-z0-9_-]+$/.test(unitCode)) return json({ error: 'Invalid ranger id' }, 400)
+  // ไฟล์ที่ Daily Data คำนวณไว้แล้ว (scripts/emit-data.ts emitCastTimes) — ไม่ใช้โควต้า Worker
+  try {
+    const d = await dataFileOnce(`ranger-cast-time/${enc(unitCode)}.json`)
+    if (d.status === 200) return new Response(d.body, { status: 200, headers: { 'Content-Type': 'application/json' } })
+  } catch { /* เน็ตหลุด → ลองทางเดิม */ }
+  // ยังไม่มีไฟล์ (เรนเจอร์ใหม่ก่อน Daily Data รอบถัดไป) → ดึง .sam ผ่าน Worker แล้วคำนวณเองแบบเดิม
   const res = await fetchRangerAsset(`${LERICO_ORIGIN}/res/${unitCode}/${unitCode}-body.sam`)
   if (!res.ok) return json({ error: `SAM file not found for "${unitCode}" (HTTP ${res.status})` }, 404)
   const { parseSAMFrameCounts, extractCastTimes } = await import('./samParser')

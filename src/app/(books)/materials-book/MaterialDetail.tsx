@@ -159,7 +159,7 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
               {T('ดูของในกล่อง', 'Box contents')}
             </button>
             {openBox === `${i}` && (
-              <ul className="mt-1.5 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-1.5">
+              <ul className="mt-1.5 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-1.5">
                 {box.items.map(x => {
                   const bi = data?.boxItems[x.c]
                   const me = x.c.endsWith(`:${item.c}`)
@@ -202,7 +202,7 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
     <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4"
       onClick={e => { if (e.target === e.currentTarget) close() }}>
       <div role="dialog" aria-modal="true" aria-label={tx(item.name, lang)}
-        className="lr-detail-zone relative w-full sm:max-w-2xl lg:max-w-5xl max-h-[92dvh] sm:max-h-[88vh] lg:max-h-[90vh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-white/15 shadow-2xl"
+        className="lr-detail-zone relative w-full sm:max-w-2xl lg:max-w-[880px] max-h-[92dvh] sm:max-h-[88vh] lg:max-h-[90vh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-white/15 shadow-2xl"
         style={{ background: 'radial-gradient(120% 60% at 50% 0%, #3a2366 0%, #1c1230 45%, #140d22 100%)' }}>
 
         {/* ── หัว ── */}
@@ -356,7 +356,7 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
                         {useCountByKind.map(([n, c]) => <span key={n} className="mr-2 whitespace-nowrap"><b className="text-gray-200">×{n}</b> {c} {T('ร่าง', 'forms')}</span>)}
                       </p>
                     )}
-                    <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                    <ul className="grid gap-1.5 sm:grid-cols-2">
                       {(showAllUses ? uses : uses.slice(0, USES_SHOWN)).map((u, i) => {
                         const fromName = tx(data.units[u.from], lang) || u.from
                         const toName = u.to ? tx(data.units[u.to], lang) || u.to : ''

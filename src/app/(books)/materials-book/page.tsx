@@ -84,7 +84,7 @@ export default function MaterialsBookPage() {
   const card = (it: MatListItem) => (
     <li key={it.c}>
       <button type="button" onClick={() => { play(SFX.open); openItem(it) }} data-sound="none"
-        className="group relative w-full h-full flex flex-col items-center rounded-2xl border border-white/10 bg-white/[0.04] px-1.5 pt-2.5 pb-2 text-center transition-all hover:-translate-y-0.5 hover:bg-white/[0.08] hover:border-amber-300/40 active:scale-[0.97]">
+        className="group relative w-full h-full flex flex-col items-center rounded-2xl border border-white/10 bg-[#170e29]/85 backdrop-blur-md shadow-[0_4px_14px_rgba(0,0,0,0.35)] px-1.5 pt-2.5 pb-2 text-center transition-all hover:-translate-y-0.5 hover:bg-[#241640]/90 hover:border-amber-300/40 active:scale-[0.97]">
         <span className={`relative grid place-items-center w-[60px] h-[60px] sm:w-16 sm:h-16 rounded-xl bg-gradient-to-br ring-1 ${GRADE_FRAME[it.g] ?? GRADE_FRAME[1]}`}>
           <MatImg code={it.c} size={52} className="drop-shadow-[0_3px_5px_rgba(0,0,0,0.45)] transition-transform group-hover:scale-110" />
           {it.lab && (
@@ -123,7 +123,7 @@ export default function MaterialsBookPage() {
       </div>
 
       {/* แผงตัวกรอง — หมวด (ตารางไอคอน) · ★ · คุณสมบัติ */}
-      <div className="mb-3 rounded-2xl border border-white/10 bg-white/[0.035] p-2.5 sm:p-3 space-y-2.5">
+      <div className="mb-3 rounded-2xl border border-white/10 bg-[#170e29]/85 backdrop-blur-md p-2.5 sm:p-3 space-y-2.5">
         <div role="group" aria-label={T('หมวด', 'Category')} className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
           {([null, ...MAT_CATS] as (MatCat | null)[]).map(c => {
             const on = c ? cats.includes(c) : cats.length === 0

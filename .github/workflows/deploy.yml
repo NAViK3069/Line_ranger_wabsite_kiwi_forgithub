@@ -21,9 +21,11 @@ on:
 permissions:
   contents: read
 
+# ไม่ยกเลิกรอบที่กำลัง build อยู่ (เดิมยกเลิก → commit ขึ้นกากบาทแดง "cancelled" ทุกครั้งที่ push ติดกัน/Daily Data จบระหว่าง build)
+# รอบใหม่จะรอคิวแทน · ถ้ามีหลายรอบรอคิว GitHub เก็บไว้แค่รอบล่าสุด (เว็บได้โค้ด+ข้อมูลล่าสุดเสมอ)
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'

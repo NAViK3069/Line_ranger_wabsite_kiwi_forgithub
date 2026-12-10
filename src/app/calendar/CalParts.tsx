@@ -74,6 +74,11 @@ export const EL_STRIP: Record<string, string> = {
 }
 export const TYPE_IMG: Record<string, string> = { STR: '/gacha/images/Str.png', AGI: '/gacha/images/Agi.png', INT: '/gacha/images/Int.png' }
 export const SLOT_IMG: Record<string, string> = { WPN: '/gacha/images/gear_weapon.png', AMR: '/gacha/images/gear_armor.png', ACC: '/gacha/images/gear_accessory.png' }
+/** รูปค่า Switchable ของเกียร์ (ชุดเดียวกับคอลัมน์ Switchable ใน /gear-book) */
+export const SWITCH_IMG: Record<string, string> = {
+  STR: '/gacha/images/Str.png', AGI: '/gacha/images/Agi.png', INT: '/gacha/images/Int.png',
+  FIRE: '/gacha/images/Fire.png', TREE: '/gacha/images/Tree.png', WATER: '/gacha/images/Water.png', LIGHT: '/gacha/images/Light.png', DARK: '/gacha/images/Dark.png',
+}
 export const SLOT_LABEL: Record<string, [string, string]> = { WPN: ['อาวุธ', 'Weapon'], AMR: ['เกราะ', 'Armor'], ACC: ['เครื่องประดับ', 'Accessory'] }
 
 /* eslint-disable @next/next/no-img-element */

@@ -33,7 +33,8 @@ export type CalTag = 'collab' | 'anniv' | 'newyear' | 'summer' | 'moon' | 'xmas'
 
 /** g = ดาวของร่างแรก (รูปที่แสดง) · gm = ดาวสูงสุดในสาย · fc = ตำแหน่งหน้าในรูป -thum [x จากซ้าย, y จากล่าง] (ซูมการ์ดแบบเทียร์ลิสต์) */
 export interface CalUnit { id: string; n: TText; g: number; gm: number; el: string; t: string; f: number; fc?: [number, number] }
-export interface CalGear { id: string; n: TText; g: number; s: 'WPN' | 'AMR' | 'ACC' }
+/** w = ค่า Switchable ของเกียร์ (STR/AGI/INT หรือธาตุ FIRE/WATER/TREE/LIGHT/DARK) จาก .data/db/gear-book.json */
+export interface CalGear { id: string; n: TText; g: number; s: 'WPN' | 'AMR' | 'ACC'; w?: string }
 export interface CalNote {
   kind: 'rerun' | 'rateup' | 'gacha' | 'event' | 'collab' | 'other'
   title: TText
@@ -194,6 +195,9 @@ const SLOT: Record<string, CalGear['s']> = { wpn: 'WPN', amr: 'AMR', acc: 'ACC' 
 const SLOT_ORDER = { WPN: 0, AMR: 1, ACC: 2 }
 function buildGears(): Record<string, CalGear[]> {
   const tx = texts('EQUIP')
+  // ค่า Switchable ต่อเกียร์ (scripts/sync-rangers.ts → .data/db/gear-book.json · Daily Data รันก่อน emit ทุกรอบ)
+  const sw = new Map((readJson<{ id: string; switchableType?: string | null }[]>('.data/db/gear-book.json') ?? [])
+    .filter(x => x.switchableType).map(x => [x.id, String(x.switchableType)]))
   const out: Record<string, CalGear[]> = {}
   for (const e of gameTable('game_item_equip') as Record<string, unknown>[]) {
     const code = String(e.itemCode ?? '')
@@ -203,7 +207,7 @@ function buildGears(): Record<string, CalGear[]> {
     if (y < FIRST_YEAR) continue
     const name = pick(tx, String(e.itemNameCode || `${code}_nm`), code)
     if (!name.en || /test/i.test(code)) continue
-    ;(out[ym(y, Number(m[2]))] ??= []).push({ id: code, n: name, g: Number(e.equipGrade ?? 0), s: SLOT[m[3]] })
+    ;(out[ym(y, Number(m[2]))] ??= []).push({ id: code, n: name, g: Number(e.equipGrade ?? 0), s: SLOT[m[3]], ...(sw.has(code) ? { w: sw.get(code) } : {}) })
   }
   for (const list of Object.values(out)) list.sort((a, b) => SLOT_ORDER[a.s] - SLOT_ORDER[b.s] || b.g - a.g || a.id.localeCompare(b.id))
   return out

@@ -12,7 +12,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { CalendarData, CalGear, CalUnit } from '@/lib/calendar'
 import { GameIcon } from '../infinity-tower/atlas'
 import { eventBossIcon, thumb as grThumb } from '../guild-raid/GrParts'
-import { CONF, ConfBadge, EL_LABEL, EL_TEXT, gearIcon, GearTile, monthName, SLOT_IMG, SLOT_LABEL, TagChip, UnitTile, unitThumb, yearLabel, type L, type Tfn } from './CalParts'
+import { CONF, ConfBadge, EL_LABEL, EL_TEXT, gearIcon, GearTile, monthName, SLOT_IMG, SLOT_LABEL, SWITCH_IMG, TagChip, UnitTile, unitThumb, yearLabel, type L, type Tfn } from './CalParts'
 
 const GachaRangerDetailPopup = dynamic(() => import('@/components/GachaRangerDetailPopup'), { ssr: false })
 const GearDetailPopup = dynamic(() => import('@/components/GearDetailPopup'), { ssr: false })
@@ -167,7 +167,11 @@ export default function MonthDetail({ data, k, lang, T, onClose, onNav }: {
                             className="flex items-center gap-2.5 rounded-xl bg-white/[0.04] ring-1 ring-white/10 p-1.5 pr-2.5 text-left transition-colors hover:bg-white/[0.09]">
                             <GearTile g={g} size={52} T={T} />
                             <div className="min-w-0 flex-1">
-                              <div className="truncate text-sm font-bold text-white">{T(g.n.th, g.n.en)}</div>
+                              <div className="flex items-center gap-1.5">
+                                {/* ค่า Switchable (ธาตุ/สาย) หน้าชื่อเกียร์ — รูปชุดเดียวกับ /gear-book */}
+                                {g.w && SWITCH_IMG[g.w] && <img src={SWITCH_IMG[g.w]} alt={g.w} title={`Switchable: ${g.w}`} className="h-5 w-5 shrink-0 object-contain drop-shadow" />}
+                                <span className="truncate text-sm font-bold text-white">{T(g.n.th, g.n.en)}</span>
+                              </div>
                               {lang === 'th' && g.n.th !== g.n.en && <div className="truncate text-[11px] text-white/45">{g.n.en}</div>}
                             </div>
                             <span className="material-icons-round text-[18px] text-white/25">chevron_right</span>

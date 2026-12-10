@@ -155,11 +155,19 @@ export default function CalendarPage() {
                 <div className="grid grid-cols-3 gap-2 lg:ml-auto">
                   {[
                     { v: yearStats.units, th: 'เรนเจอร์ใหม่', en: 'New rangers', icon: 'person_add', cls: 'text-emerald-300' },
-                    { v: yearStats.gears, th: 'เกียร์ใหม่', en: 'New gears', icon: 'shield', cls: 'text-amber-300' },
+                    { v: yearStats.gears, th: 'เกียร์ใหม่', en: 'New gears', icon: 'sword', cls: 'text-amber-300' },
                     { v: yearStats.collabs.length, th: 'คอลแลบ', en: 'Collabs', icon: 'handshake', cls: 'text-sky-300' },
                   ].map(s => (
                     <div key={s.en} className="rounded-xl bg-black/25 ring-1 ring-white/10 px-3 py-2 text-center min-w-[88px]">
-                      <span className={`material-icons-round text-[18px] ${s.cls}`}>{s.icon}</span>
+                      {/* ไอคอนทุกช่องอยู่ในกล่องสูงเท่ากัน — ดาบเป็น SVG (Material Icons Round ไม่มีรูปดาบ) */}
+                      <span className={`flex h-6 items-center justify-center ${s.cls}`}>
+                        {s.icon === 'sword'
+                          ? <svg viewBox="0 0 24 24" aria-hidden className="h-[22px] w-[22px] fill-current">
+                              <path d="M19.5 2.5 21.5 2.5 21.5 4.5 11.4 14.6 9.4 12.6Z" />
+                              <path d="M6.2 13.4 10.6 17.8 9.2 19.2 7.8 17.8 5.3 20.3A1.4 1.4 0 0 1 3.7 18.7L6.2 16.2 4.8 14.8Z" />
+                            </svg>
+                          : <span className="material-icons-round text-[20px] leading-none">{s.icon}</span>}
+                      </span>
                       <div className="text-xl font-black tabular-nums text-white leading-tight">{s.v}</div>
                       <div className="text-[10px] text-white/55 whitespace-nowrap">{T(s.th, s.en)}</div>
                     </div>
@@ -339,7 +347,8 @@ function monthEvents(mo: CalendarData['months'][string], el: string, T: Tfn): Ca
       key: 'ev', c: mo.ev.c, label: T('สเตจอีเว้นท์', 'Event Stage'), title: [T('สเตจอีเว้นท์', 'Event Stage'), elName, no].filter(Boolean).join(' · '),
       tone: 'from-pink-500/20 to-fuchsia-600/5 ring-pink-300/30', icon: home('/home-icons/mission-event-stage.webp'),
       // ไร้ธาตุ = ไม่ใส่รูป/ชื่อธาตุ
-      sub: <>{el && /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/tierlist/el-${el}.png`} alt="" className="mr-0.5 inline h-3.5 w-3.5 -mt-0.5" />}{elName || no || T('อีเว้นท์ประจำเดือน', 'Monthly event')}</>,
+      // รูปธาตุอยู่นอกส่วนที่ตัดข้อความ (truncate) — ไม่โดนตัดแหว่ง
+      sub: <span className="flex items-center gap-1">{el && /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/tierlist/el-${el}.png`} alt="" className="h-3.5 w-3.5 shrink-0" />}<span className="truncate">{elName || no || T('อีเว้นท์ประจำเดือน', 'Monthly event')}</span></span>,
     })
   }
   if (mo.st) out.push({
@@ -379,7 +388,7 @@ function EventTile({ e, T, wide }: { e: CalEvent; T: Tfn; wide: boolean }) {
           <span className="truncate text-[12px] font-bold text-white">{e.label}</span>
           {p && <span className="shrink-0 rounded bg-amber-400/20 px-1 text-[9px] font-bold text-amber-200">{T('คาด', 'Est.')}</span>}
         </span>
-        <span className="block truncate text-[10.5px] text-white/60">{e.sub}</span>
+        <span className="block truncate py-px text-[10.5px] text-white/60">{e.sub}</span>
       </span>
     </div>
   )

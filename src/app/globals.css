@@ -662,3 +662,32 @@ button,
 }
 .it-flash { animation: it-flash 1.6s ease-out 1; }
 @media (prefers-reduced-motion: reduce) { .it-stagger > li, .it-flash { animation: none } }
+
+/* ── /rangers-pass: ช่องรางวัลเด่น (แบบ bp_bg_shine ในเกม) + ออร่าหลังป้อม ── */
+.rp-hl-p { background: radial-gradient(ellipse at 50% 45%, rgba(255,110,200,.85), rgba(255,150,215,.45) 50%, transparent 80%); }
+.rp-hl-f { background: radial-gradient(ellipse at 50% 45%, rgba(255,255,255,.85), rgba(225,238,255,.45) 50%, transparent 80%); }
+.rp-star, .rp-dot { position: absolute; aspect-ratio: 1; transform: translate(-50%,-50%) scale(0); animation: rp-twinkle 2.2s ease-in-out infinite; }
+.rp-star {
+  background:
+    radial-gradient(circle, #fff 0 9%, rgba(255,255,255,.75) 14%, transparent 34%),
+    linear-gradient(90deg, transparent 0 46%, rgba(255,255,255,.95) 50%, transparent 54%) center / 100% 100%,
+    linear-gradient(0deg, transparent 0 46%, rgba(255,255,255,.95) 50%, transparent 54%) center / 100% 100%;
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%);
+  filter: drop-shadow(0 0 2px rgba(255,200,240,.9));
+}
+.rp-dot { width: 7%; background: radial-gradient(circle, #fff 0 30%, rgba(255,220,245,.6) 50%, transparent 72%); }
+@keyframes rp-twinkle {
+  0%, 100% { transform: translate(-50%,-50%) scale(0) rotate(0deg); opacity: 0 }
+  35% { transform: translate(-50%,-50%) scale(1) rotate(45deg); opacity: 1 }
+  60% { transform: translate(-50%,-50%) scale(.6) rotate(70deg); opacity: .7 }
+}
+.rp-aura {
+  background: radial-gradient(circle closest-side, rgba(240,140,255,.9), rgba(205,90,245,.5) 38%, rgba(150,90,246,.18) 66%, transparent);
+}
+.rp-rays {
+  background: repeating-conic-gradient(from 0deg, rgba(255,225,255,.35) 0deg 7deg, transparent 7deg 22.5deg);
+  -webkit-mask: radial-gradient(circle closest-side, #000 15%, transparent 92%); mask: radial-gradient(circle closest-side, #000 15%, transparent 92%);
+  animation: rp-spin 40s linear infinite;
+}
+@keyframes rp-spin { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .rp-star, .rp-dot { animation: none; transform: translate(-50%,-50%); opacity: .8 } .rp-rays { animation: none } }

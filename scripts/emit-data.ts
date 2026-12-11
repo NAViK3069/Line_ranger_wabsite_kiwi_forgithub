@@ -202,6 +202,8 @@ async function emitGameData() {
   let matCodes: string[] = []
   try { matCodes = (await import('../src/lib/materialsBook')).materialCodes() } catch (e) { console.warn('  ! materials-book: ไม่มีตาราง —', e instanceof Error ? e.message : e) }
   for (const code of matCodes) await emit(matDetail, `/api/materials-book/${code}`, { code })
+  // Rangers Pass (เรนเจอร์พาส): รางวัลรายเลเวล FREE/PAID ทุกซีซั่น + ของในกล่อง + ป้อมพาส (ข้อมูลเกม rangers_pass_*) — ยังไม่มีตาราง = ข้าม
+  await emit(await route('rangers-pass'), '/api/rangers-pass')
   await emit(await route('lerico/ranger-names'), '/api/lerico/ranger-names')
   await emit(await route('lerico/equip-names'), '/api/lerico/equip-names')
   const tr = await route('translations/[lang]')

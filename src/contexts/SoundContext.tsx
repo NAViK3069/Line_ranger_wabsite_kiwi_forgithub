@@ -42,6 +42,7 @@ export const NAV_SFX: Record<string, string> = {
   '/event-stage': 'click_eventstage.ogg',
   '/labyrinth': 'click_labyrinth.ogg',
   '/spacetrain': 'click_SpaceTrain.ogg',
+  '/rangers-pass': 'click_mission.ogg',
   '/guild-raid': 'click_guildraid.ogg',
   '/infinity-tower': 'click_endless.ogg',
 }

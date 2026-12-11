@@ -21,6 +21,8 @@
     "space_train_ui/ml_space_train_ui_{th,en}.{plist,png}",
     "space_train_battle/space_train_battle.{plist,png}",
     "space_train_motion/spacetrain_battle_pylon.{plist,png}",
+    "rangerspass/rangerspass.{plist,png}",
+    "rangerspass/rangerspass.16.{plist,png}",
     "guild_raid/guild_raid.{plist,png}",
     "guild_raid_enter/guild_raid_enter.{plist,png}",
     "guild_raid_bg/guild_raid_bg.{plist,png}",
@@ -409,6 +411,7 @@
     "_raw/sounds/skhit_buff_20151231103544387.ogg",
     "_raw/sounds/skhit_u1106etarou_20191128102310595.ogg"
   ],
+  "fromData": ["rangers-pass.json"],
   "dirs": [
     "u1002e-cony",
     "u1003e-jessica",

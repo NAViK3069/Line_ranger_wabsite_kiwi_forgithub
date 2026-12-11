@@ -257,22 +257,15 @@ const TAG_RX: [CalTag, RegExp, number[] | null][] = [
   ['halloween', /hallow|pumpkin|ghost night/i, [10, 11]],
 ]
 
-function safe<T>(fn: () => T): T | null { try { return fn() } catch { return null } }
+/** สกินป้อม 1 ตัว: ym = เดือน (YYYYMM) · s = ซีซั่น Rangers Pass (ไม่มี = ป้อมลิมิเต็ด/คอลแลบ) */
+export interface TowerSkin { id: string; n: TText; s?: number; ym: string }
 
-export function buildCalendar(now = Date.now()): CalendarData {
-  const nowYm = ymOfMs(now)
-  const lastYear = Number(nowYm.slice(0, 4)) + 1
-  const months: Record<string, CalMonth> = {}
-  const M = (k: string) => (months[k] ??= {})
-
-  const units = buildUnits()
-  const gears = buildGears()
+// สกินป้อม (game_item itemType T_SKIN = twrNN) — ส่วนใหญ่เป็นรางวัล Rangers Pass ซีซั่นละ 1 ป้อม
+//   เดือน = ซีซั่น (Season 1 = ส.ค. 2021 แล้วเดือนละซีซั่น · ตรวจกับคำอธิบายเกาหลี "YYMM 타워 스킨" ตรงทุกตัวที่เขียนถูก)
+//   ป้อมที่ไม่ใช่พาส (ลิมิเต็ด / ป้อมคอลแลบ) ใช้ YYMM จากคำอธิบายเกาหลี · ไม่มีทั้งสองอย่าง (ป้อมพื้นฐาน / ร้านแลกกิลด์) ไม่แสดง
+//   ซีซั่นซ้ำกัน 2 ป้อม (คำอธิบายพิมพ์ผิด เช่น twr55 เขียน Season 41 ซ้ำ twr54 แต่เกาหลีเขียน 2501) → ตัวที่เดือนเกาหลีต่างจากซีซั่นใช้เดือนเกาหลี
+export function towerSkins(): TowerSkin[] {
   const idx = (k: string) => Number(k.slice(0, 4)) * 12 + Number(k.slice(4))
-
-  // สกินป้อม (game_item itemType T_SKIN = twrNN) — ส่วนใหญ่เป็นรางวัล Rangers Pass ซีซั่นละ 1 ป้อม
-  //   เดือน = ซีซั่น (Season 1 = ส.ค. 2021 แล้วเดือนละซีซั่น · ตรวจกับคำอธิบายเกาหลี "YYMM 타워 스킨" ตรงทุกตัวที่เขียนถูก)
-  //   ป้อมที่ไม่ใช่พาส (ลิมิเต็ด / ป้อมคอลแลบ) ใช้ YYMM จากคำอธิบายเกาหลี · ไม่มีทั้งสองอย่าง (ป้อมพื้นฐาน / ร้านแลกกิลด์) ไม่แสดง
-  //   ซีซั่นซ้ำกัน 2 ป้อม (คำอธิบายพิมพ์ผิด เช่น twr55 เขียน Season 41 ซ้ำ twr54 แต่เกาหลีเขียน 2501) → ตัวที่เดือนเกาหลีต่างจากซีซั่นใช้เดือนเกาหลี
   const itx = texts('ITEM')
   const skins: { id: string; name: TText; season: number; kr: string | null }[] = []
   for (const it of gameTable('game_item') as Record<string, unknown>[]) {
@@ -287,6 +280,7 @@ export function buildCalendar(now = Date.now()): CalendarData {
   const seasonCount = new Map<number, number>()
   for (const t of skins) if (t.season) seasonCount.set(t.season, (seasonCount.get(t.season) ?? 0) + 1)
   const clean = (t: string) => t.replace(/\\n|\n/g, ' ').replace(/\s+/g, ' ').trim()
+  const out: TowerSkin[] = []
   for (const t of skins) {
     let k = t.season ? addMonth('202108', t.season - 1) : t.kr
     let season = t.season
@@ -294,8 +288,24 @@ export function buildCalendar(now = Date.now()): CalendarData {
       season = t.season + (idx(t.kr) - idx(k!)); k = t.kr
     }
     if (!k || Number(k.slice(0, 4)) < FIRST_YEAR) continue
-    ;(M(k).tw ??= []).push({ id: t.id, n: { en: clean(t.name.en), th: clean(t.name.th || t.name.en) }, ...(season ? { s: season } : {}) })
+    out.push({ id: t.id, n: { en: clean(t.name.en), th: clean(t.name.th || t.name.en) }, ...(season ? { s: season } : {}), ym: k })
   }
+  return out
+}
+
+function safe<T>(fn: () => T): T | null { try { return fn() } catch { return null } }
+
+export function buildCalendar(now = Date.now()): CalendarData {
+  const nowYm = ymOfMs(now)
+  const lastYear = Number(nowYm.slice(0, 4)) + 1
+  const months: Record<string, CalMonth> = {}
+  const M = (k: string) => (months[k] ??= {})
+
+  const units = buildUnits()
+  const gears = buildGears()
+
+  // สกินป้อม (ป้อมพาสรายซีซั่น + ป้อมลิมิเต็ด) — towerSkins() ใช้ร่วมกับหน้า /rangers-pass
+  for (const t of towerSkins()) (M(t.ym).tw ??= []).push({ id: t.id, n: t.n, ...(t.s ? { s: t.s } : {}) })
   for (const m of Object.values(months)) m.tw?.sort((a, b) => (a.s ? 0 : 1) - (b.s ? 0 : 1) || a.id.localeCompare(b.id))
 
   // สเตจอีเว้นท์ (ซีซั่นเดียวในเดือนเดียวกันเอาครั้งล่าสุด)

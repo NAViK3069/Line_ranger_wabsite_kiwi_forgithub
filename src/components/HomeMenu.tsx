@@ -101,6 +101,11 @@ const ITEMS: Item[] = [
     iconBg: 'from-purple-400 to-indigo-600', hover: 'hover:border-purple-400/60 hover:shadow-[0_10px_30px_-12px_rgba(192,132,252,0.55)]', glow: 'bg-purple-400',
   },
   {
+    href: '/rangers-pass', img: '/home-icons/mission-rangerspass.webp', icon: 'confirmation_number', title: 'Rangers Pass',
+    th: 'เรนเจอร์พาส · รางวัล 30 เลเวล ฟรี/พาส', en: '30-level rewards, Free & Pass',
+    iconBg: 'from-yellow-300 to-purple-600', hover: 'hover:border-yellow-300/60 hover:shadow-[0_10px_30px_-12px_rgba(253,224,71,0.55)]', glow: 'bg-yellow-300',
+  },
+  {
     href: '/calendar', img: '/home-icons/mission-calendar.webp', icon: 'calendar_month', title: 'Event Calendar',
     th: 'ปฏิทินอีเว้นท์ · เรนเจอร์/เกียร์ใหม่รายเดือน', en: 'Monthly events, new rangers & gears',
     iconBg: 'from-violet-400 to-fuchsia-600', hover: 'hover:border-fuchsia-400/60 hover:shadow-[0_10px_30px_-12px_rgba(217,70,239,0.55)]', glow: 'bg-fuchsia-400',

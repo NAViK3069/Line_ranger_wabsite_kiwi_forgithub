@@ -8,6 +8,9 @@
 //
 //   scripts/res-mirror.json  "files": paths under res/ ({a,b} expands)
 //                            "dirs":  whole folders (every file in the lerico directory index + the index itself)
+//                            "fromData": public/data/*.json files (loaded from branch `data` before this step) → every
+//                                     rangers.lerico.net/res/ image URL inside + <twrNN>/<twrNN>-thum.png for each "twrNN" id
+//                                     (pages with long, monthly-growing icon lists, e.g. /rangers-pass: no hand-kept list)
 //   → public/gameres/res/<path>              the downloaded file (gitignored; rebuilt by every deploy, so it stays fresh)
 //   → public/gameres/res/<dir>/_index.txt    a rebuilt directory index (same row format as lerico's nginx autoindex,
 //                                            names/dates/sizes only: never lerico's HTML, so nothing runs on our origin)
@@ -26,6 +29,7 @@ import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 const ROOT = join(__dirname, '..')
+const DATA = join(ROOT, 'public/data')
 const OUT = join(ROOT, 'public/gameres/res')
 const HD = join(ROOT, 'public/gameres')
 const LERICO = 'https://rangers.lerico.net/res/'
@@ -88,12 +92,27 @@ async function listDir(dir: string): Promise<{ name: string; date: string; size:
   return rows
 }
 
+/** Image paths used by generated data files: lerico res/ URLs + tower thumbnails of every "twrNN" id */
+async function imagesInData(files: string[]): Promise<string[]> {
+  const out: string[] = []
+  for (const f of files) {
+    if (!/^[\w-]+\.json$/.test(f)) throw new Error(`Unsafe fromData file: ${f}`)
+    let text: string
+    try { text = await readFile(join(DATA, f), 'utf8') } catch { console.log(`fromData: ${f} not found, skipped`); continue }
+    const before = out.length
+    for (const m of text.matchAll(/https:\/\/rangers\.lerico\.net\/res\/([\w][\w.@+\/-]*\.(?:png|jpe?g|webp))/g)) out.push(m[1])
+    for (const m of text.matchAll(/"(twr\d+)"/g)) out.push(`${m[1]}/${m[1]}-thum.png`)
+    console.log(`fromData: ${f} → ${new Set(out.slice(before)).size} images`)
+  }
+  return out
+}
+
 async function main() {
-  const conf = JSON.parse(await readFile(join(ROOT, 'scripts/res-mirror.json'), 'utf8')) as { files: string[]; dirs?: string[] }
+  const conf = JSON.parse(await readFile(join(ROOT, 'scripts/res-mirror.json'), 'utf8')) as { files: string[]; dirs?: string[]; fromData?: string[] }
   const dirs = [...new Set((conf.dirs ?? []).flatMap(expand))].sort()
   const badDirs = dirs.filter(d => !SAFE_DIR.test(d))
   if (badDirs.length) throw new Error(`Unsafe dirs in res-mirror.json: ${badDirs.join(', ')}`)
-  const fromFiles = conf.files.flatMap(expand)
+  const fromFiles = [...conf.files.flatMap(expand), ...await imagesInData(conf.fromData ?? [])]
   const bad = fromFiles.filter(p => !SAFE.test(p))
   if (bad.length) throw new Error(`Unsafe paths in res-mirror.json: ${bad.join(', ')}`)
 

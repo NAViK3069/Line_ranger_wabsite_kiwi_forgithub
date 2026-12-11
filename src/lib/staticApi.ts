@@ -76,6 +76,7 @@ export function dataFile(pathname: string, q: URLSearchParams): string | null {
     case 'exp-calculator': return 'exp-calculator.json'
     case 'materials-book': return b ? `materials-book/${enc(b)}.json` : 'materials-book.json'
     case 'calendar': return 'calendar.json'
+    case 'rangers-pass': return 'rangers-pass.json'
     case 'custom-assets': return 'custom-assets.json'
     case 'site-profile': return 'site-profile.json'
     case 'tierlist': return 'tierlist.json'

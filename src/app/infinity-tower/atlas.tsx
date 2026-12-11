@@ -90,6 +90,10 @@ const ATLAS: Record<AtlasKey, string> = {
   stbattle: lericoProxy(`${LERICO_ORIGIN}/res/space_train_battle/space_train_battle`),
   //   กรวยกีดขวาง (res/space_train_motion/spacetrain_battle_pylon): เล็ก 57x70 · กลาง 68x83 · ใหญ่ 76x122
   stpylon: lericoProxy(`${LERICO_ORIGIN}/res/space_train_motion/spacetrain_battle_pylon`),
+  // Rangers Pass (res/rangerspass): ป้าย FREE PASS / RANGERS PASS (ml_rangerspass_pass_<free|rangers>_<ภาษา>) · ตั๋ว · ช่องรางวัล · หกเหลี่ยมเลเวล · หีบโบนัส
+  //   .16 = โลโก้ ml_rangerspass_title_<ภาษา> · เครื่องหมายถูก/กุญแจ
+  rpass: lericoProxy(`${LERICO_ORIGIN}/res/rangerspass/rangerspass`),
+  rpass16: lericoProxy(`${LERICO_ORIGIN}/res/rangerspass/rangerspass.16`),
   // Guild Raid (res/guild_raid): พอร์ทัล guild_raid_main_portal_<normal|event> · แท่นบันได guild_raid_main_portal · หลอด HP · นาฬิกา
   //   · ป้ายล็อก guild_raid_map_randmark_lock · โลโก้ ml_guild_raid_main_title_<ภาษา> · ป้าย ml_guild_raid_main_event_<ภาษา>
   grmain: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid/guild_raid`),

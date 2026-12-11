@@ -74,6 +74,25 @@ export const EL_STRIP: Record<string, string> = {
 }
 export const TYPE_IMG: Record<string, string> = { STR: '/gacha/images/Str.png', AGI: '/gacha/images/Agi.png', INT: '/gacha/images/Int.png' }
 export const SLOT_IMG: Record<string, string> = { WPN: '/gacha/images/gear_weapon.png', AMR: '/gacha/images/gear_armor.png', ACC: '/gacha/images/gear_accessory.png' }
+/** รูปสกินป้อม — ตรงจาก lerico (<img> ธรรมดา ไม่ผ่าน Worker) · ผืน 432×228 ป้อมอยู่กลาง → ใช้ object-cover ตัดขอบใสสองข้าง */
+export const towerThumb = (id: string) => `https://rangers.lerico.net/res/${id}/${id}-thum.png`
+/** หน้าดูไฟล์ป้อม (/res?p=twrNN) */
+export const towerHref = (id: string) => `/res?p=${id}`
+
+/**
+ * รูปป้อม (ไม่มีกรอบ) — รูป thum เป็นผืน 432×228 ที่ตัวป้อมอยู่กลาง (กว้าง ~62%) → ตัดขอบใสสองข้าง เหลือกล่อง ~1.25:1
+ * h = ความสูง (px) · ทุกป้อมขนาดเท่ากัน ยืนชิดพื้นกล่องแบบป้อมในฉาก /main-stage
+ */
+export function TowerTile({ id, h }: { id: string; h: number }) {
+  return (
+    <span className="relative flex shrink-0 items-end justify-center overflow-hidden" style={{ width: Math.round(h * 1.25), height: h }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={towerThumb(id)} alt="" loading="lazy" draggable={false}
+        className="pointer-events-none max-w-none drop-shadow-[0_3px_4px_rgba(0,0,0,0.6)]" style={{ height: h, width: Math.round(h * 432 / 228) }} />
+    </span>
+  )
+}
+
 /** รูปค่า Switchable ของเกียร์ (ชุดเดียวกับคอลัมน์ Switchable ใน /gear-book) */
 export const SWITCH_IMG: Record<string, string> = {
   STR: '/gacha/images/Str.png', AGI: '/gacha/images/Agi.png', INT: '/gacha/images/Int.png',

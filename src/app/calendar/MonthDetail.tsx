@@ -12,7 +12,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { CalendarData, CalGear, CalUnit } from '@/lib/calendar'
 import { GameIcon } from '../infinity-tower/atlas'
 import { eventBossIcon, thumb as grThumb } from '../guild-raid/GrParts'
-import { CONF, ConfBadge, EL_LABEL, EL_TEXT, gearIcon, GearTile, monthName, SLOT_IMG, SLOT_LABEL, SWITCH_IMG, TagChip, UnitTile, unitThumb, yearLabel, type L, type Tfn } from './CalParts'
+import { CONF, ConfBadge, EL_LABEL, EL_TEXT, gearIcon, GearTile, monthName, SLOT_IMG, SLOT_LABEL, SWITCH_IMG, TagChip, towerHref, TowerTile, UnitTile, unitThumb, yearLabel, type L, type Tfn } from './CalParts'
 
 const GachaRangerDetailPopup = dynamic(() => import('@/components/GachaRangerDetailPopup'), { ssr: false })
 const GearDetailPopup = dynamic(() => import('@/components/GearDetailPopup'), { ssr: false })
@@ -61,7 +61,7 @@ export default function MonthDetail({ data, k, lang, T, onClose, onNav }: {
 
   // ไร้ธาตุ (เช่น none) = ไม่ใส่รูป/ชื่อธาตุ
   const el = mo.ev?.el && EL_LABEL[mo.ev.el] ? mo.ev.el : ''
-  const nothing = !units.length && !gears.length && !mo.ev && !mo.gr && !mo.st && !mo.lab && !mo.sp?.length && !mo.notes?.length
+  const nothing = !units.length && !gears.length && !mo.tw?.length && !mo.ev && !mo.gr && !mo.st && !mo.lab && !mo.sp?.length && !mo.notes?.length
 
   return (
     <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4" onClick={onClose}>
@@ -202,6 +202,26 @@ export default function MonthDetail({ data, k, lang, T, onClose, onNav }: {
             </Section>
           )}
 
+          {/* สกินป้อม (รางวัล Rangers Pass ประจำเดือน / ป้อมลิมิเต็ด) → หน้าดูไฟล์ป้อม /res?p=twrNN */}
+          {!!mo.tw?.length && (
+            <Section icon="fort" iconCls="text-amber-300" title={T('สกินป้อม', 'Tower skins')} c="d" T={T}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {mo.tw.map(t => (
+                  <Link key={t.id} href={towerHref(t.id)}
+                    className="flex items-center gap-3 rounded-xl bg-white/[0.04] ring-1 ring-white/10 p-2 pr-2.5 transition-colors hover:bg-white/[0.09]">
+                    <TowerTile id={t.id} h={72} />
+                    <div className="min-w-0 flex-1">
+                      <div className="line-clamp-2 text-sm font-bold text-white">{T(t.n.th, t.n.en)}</div>
+                      {lang === 'th' && t.n.en !== t.n.th && <div className="truncate text-[11px] text-white/45">{t.n.en}</div>}
+                      <div className="mt-0.5 text-[11px] text-white/60">{t.s ? T(`Rangers Pass ซีซั่น ${t.s}`, `Rangers Pass Season ${t.s}`) : T('ป้อมลิมิเต็ด', 'Limited tower')}</div>
+                    </div>
+                    <span className="material-icons-round text-[18px] text-white/25">chevron_right</span>
+                  </Link>
+                ))}
+              </div>
+            </Section>
+          )}
+
           {mo.pu && (
             <p className="rounded-xl border border-dashed border-white/15 px-3 py-3 text-center text-xs text-white/45">
               {T('เรนเจอร์และเกียร์ใหม่ของเดือนนี้จะขึ้นเมื่อไฟล์เกมชุดใหม่ออก (ปกติปลายเดือนก่อน)', 'New rangers and gears appear once the new game files are out (usually at the end of the previous month).')}
@@ -286,7 +306,7 @@ function ModeRow({ img, title, sub, href, c, T, extra }: {
   return (
     <Link href={href} className={`flex items-center gap-2.5 rounded-xl p-2 pr-2.5 transition-colors hover:bg-white/[0.09]
       ${c === 'p' ? 'border border-dashed border-amber-300/40 bg-amber-500/[0.04]' : 'bg-white/[0.04] ring-1 ring-white/10'}`}>
-      <img src={img} alt="" className="w-10 h-10 shrink-0 rounded-lg ring-1 ring-white/15" />
+      <img src={img} alt="" loading="lazy" className="w-10 h-10 shrink-0 rounded-lg bg-black/25 object-cover ring-1 ring-white/15" />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-bold text-white">{title}</div>
         <div className="truncate text-[11px] text-white/60">{sub}</div>

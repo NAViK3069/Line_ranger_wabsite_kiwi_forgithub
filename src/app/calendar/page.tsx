@@ -18,7 +18,7 @@ import { usePageLoading } from '@/lib/pageLoading'
 import { GameIcon } from '../infinity-tower/atlas'
 import { eventBossIcon, thumb as grThumb } from '../guild-raid/GrParts'
 import type { CalendarData, CalMonth } from '@/lib/calendar'
-import { CONF, ConfBadge, EL_LABEL, EL_STRIP, GearTile, monthName, TagChip, UnitTile, yearLabel, ymKey, type L, type Tfn } from './CalParts'
+import { CONF, ConfBadge, EL_LABEL, EL_STRIP, GearTile, monthName, TagChip, TowerTile, UnitTile, yearLabel, ymKey, type L, type Tfn } from './CalParts'
 
 const MonthDetail = dynamic(() => import('./MonthDetail'), { ssr: false })
 
@@ -238,10 +238,12 @@ function MonthCard({ data, k, m, lang, T, show, isNow, onOpen }: {
   const future = k > data.now
   // ไร้ธาตุ (เช่น none) = ไม่ใส่รูป/ชื่อธาตุ
   const el = mo.ev?.el && EL_LABEL[mo.ev.el] ? mo.ev.el : ''
-  const empty = !units.length && !gears.length && !mo.ev && !mo.gr && !mo.st && !mo.lab && !mo.sp?.length && !mo.notes?.length
+  const empty = !units.length && !gears.length && !mo.tw?.length && !mo.ev && !mo.gr && !mo.st && !mo.lab && !mo.sp?.length && !mo.notes?.length
   // การ์ดเต็มความกว้างช่อง: เรนเจอร์และเกียร์แถวละ 6 (ขนาดคำนวณจากความกว้างจริงของการ์ดเดือน)
   const [wRef, w] = useWidth()
   const events = monthEvents(mo, el, T)
+  const towers = mo.tw ?? []
+  const cells = events.length + towers.length
   const UNIT_COLS = 6, GEAR_COLS = 6, GAP = 6
   const unitSize = w ? Math.floor((w - GAP * (UNIT_COLS - 1)) / UNIT_COLS) : 46
   const gearSize = w ? Math.floor((w - GAP * (GEAR_COLS - 1)) / GEAR_COLS) : 42
@@ -306,13 +308,24 @@ function MonthCard({ data, k, m, lang, T, show, isNow, onOpen }: {
 
       {/* อีเว้นท์ของเดือน — ส่วนแยกท้ายการ์ด (อยู่ล่างสุดเสมอ การ์ดแถวเดียวกันจึงตรงกัน)
           ทุกอีเว้นท์ใช้ช่องมาตรฐานเดียวกัน (ไอคอน · ชื่อ · รายละเอียด 1 บรรทัด) กริด 2 คอลัมน์ · จำนวนคี่ ช่องสุดท้ายเต็มแถว */}
-      {show.includes('events') && events.length > 0 && (
+      {show.includes('events') && (events.length > 0 || towers.length > 0) && (
         <div className="border-t border-white/10 bg-gradient-to-b from-white/[0.05] to-black/25 px-3 pb-3 pt-2">
           <div className="mb-1.5 flex items-center gap-1 text-[10px] font-bold text-white/50">
             {T('อีเว้นท์', 'Events')}
           </div>
           <div className="grid grid-cols-2 gap-1.5">
-            {events.map((e, i) => <EventTile key={e.key} e={e} T={T} wide={events.length % 2 === 1 && i === events.length - 1} />)}
+            {/* สกินป้อมของเดือน (ช่องแรก ก่อนอีเว้นท์) — ไม่มีกรอบ ขนาดเท่ากันทุกป้อม สูงเท่าช่องอีเว้นท์ (ไม่ดันแถว) แบบป้อมในฉาก /main-stage */}
+            {towers.map((t, i) => (
+              <div key={t.id} title={`${T(t.n.th, t.n.en)} · ${t.s ? `Rangers Pass S${t.s}` : T('ป้อมลิมิเต็ด', 'Limited tower')}`}
+                className={`flex h-12 min-w-0 items-center gap-1.5 pr-1 ${cells % 2 === 1 && i === cells - 1 ? 'col-span-2' : ''}`}>
+                <TowerTile id={t.id} h={48} />
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block truncate text-[12px] font-bold text-white">{T(t.n.th, t.n.en)}</span>
+                  <span className="block truncate py-px text-[10.5px] text-white/60">{t.s ? T(`ป้อมพาส S${t.s}`, `Pass tower S${t.s}`) : T('ป้อมลิมิเต็ด', 'Limited tower')}</span>
+                </span>
+              </div>
+            ))}
+            {events.map((e, i) => <EventTile key={e.key} e={e} T={T} wide={cells % 2 === 1 && towers.length + i === cells - 1} />)}
           </div>
         </div>
       )}

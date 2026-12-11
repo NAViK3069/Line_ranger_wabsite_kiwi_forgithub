@@ -10,6 +10,12 @@
 //   เกียร์ Skill Pierce (ชนิด 0x13) บวกตรงเข้าค่าเจาะทักษะของผู้ตี
 //   สกิล (fn 0xcf7228) = (ATK + ATK พิเศษ) × ความแรงสกิล × (1 − clamp(ต้าน − เจาะ, 0, 0.97)) × ธาตุ (แสง → แสง ×1)
 //   เจาะลบออกจากต้าน "ก่อน" เทียบเพดาน 97% → เป้าที่ต้านเกินเพดาน เจาะส่วนเกินก่อน · ตีปกติไม่เกี่ยวกับต้าน/เจาะทักษะ
+//   ตรวจซ้ำบน 12.4.4 (0xcf8018 → 0xcf81f0, ใช้เฉพาะเมื่อผู้ตีกับเป้าอยู่คนละฝั่ง):
+//     ต้านที่นับ = max(ต้านของเป้า[ตัว+เกียร์ getter 0xa50] − เจาะของผู้ตี[0xa60], 0) + ช่อง +0x538 + บัฟ/ความสามารถต้านสกิล (ชนิด 0xa)
+//       → เจาะลบได้แค่ต้านจากตัว + เกียร์ ต้านจากบัฟ/ความสามารถไม่โดนเจาะ · เจาะ = 0 ถ้าเป้าเป็นยูนิตประเภท 3 หรือยูนิตพิเศษ (vfunc 0xc70)
+//     ตัวคูณ = 1 − clamp(ต้านที่นับ, 0, เพดาน config 0x16c0 = 0.97) · โหมดเกม 7 คูณต้านด้วย config 0x1240 ก่อน · มีกรณี "PASS SKILLRES" = ไม่หักต้านเลย
+//   เกียร์ใส่ค่า (0xd5f0ec): ต้านทักษะ 0x12 → setter 0xa58 · เจาะทักษะ 0x13 → setter 0xa68 (บวกตรงทั้งคู่)
+//   หินของเป้ามี DEF กายภาพ/เวท +27194/+27201 ต่อระดับด้วย → ตีปกติคิดกับ DEF รวมหิน
 // ====================================================
 
 import ScenePlayer, { type OverlayCtx } from '@/components/ScenePlayer'
@@ -19,7 +25,7 @@ import { easeOut, fmtInt, popStyle, prog, span } from './anim'
 import {
   BANNER_COLOR, Banner, EquipCard, Fit1, GearCard, healRingLayers, GearSlots, HpBar, Heals, ICON, LoadBox, NormalFormulaCard, Opening,
   RangerCard, SkillFormulaCard, Souls, StatRow, SummaryShell, TL, firstSkill, gearIconUrl, loadGear, loadStats,
-  defParts, makeRounds, normalHit, pctAuto, skillMultiplier, totalAtk, useTutorialData,
+  gearStat, makeRounds, normalHit, pctAuto, skillMultiplier, totalAtk, useTutorialData,
 } from './kit'
 
 const SCENE = '/gear-options/scenes/skill-pierce.anme.json'
@@ -35,7 +41,9 @@ async function loadData() {
   const [ally, enemy, { gear, bonus: b }, stone] = await Promise.all([loadStats(ALLY.ranger), loadStats(ENEMY.ranger), loadGear(GEAR), loadGear(TARGET_GEAR.code)])
   const hp = enemy.baseStats.hp
   const atk = totalAtk(ally)
-  const hit = normalHit(ally.baseStats.phyAtk, ally.baseStats.magAtk, enemy.baseStats)
+  // เป้าใส่หินตลอดคลิป → DEF ที่ตีปกติเจอ = DEF ตัว + DEF จากหิน (+5: กายภาพ/เวท บวกตรง)
+  const enemyDef = { phyDef: gearStat(enemy.baseStats.phyDef, stone.bonus.phyDef), magDef: gearStat(enemy.baseStats.magDef, stone.bonus.magDef) }
+  const hit = normalHit(ally.baseStats.phyAtk, ally.baseStats.magAtk, enemyDef)
   const resBase = enemy.rates.skillResistance ?? 0
   const resGear = stone.bonus.skillResistance?.pct ?? 0
   const res = f(f(resBase) + f(resGear))
@@ -46,7 +54,7 @@ async function loadData() {
   const skillMul = skillMultiplier(skill)
   const skillDmg = (p: number) => Math.round(atk * skillMul * (1 - eff(p)))
   return {
-    ally, enemy, gear, switchable: gear.switchable?.effect ?? null, hp, atk, hit,
+    ally, enemy, enemyDef, gear, switchable: gear.switchable?.effect ?? null, hp, atk, hit,
     resBase, resGear, res, pierce, effBefore: eff(0), effAfter: eff(pierce),
     skill, skillMul, dmgBefore: skillDmg(0), dmgAfter: skillDmg(pierce),
   }
@@ -108,7 +116,9 @@ export default function SkillPierceTutorial({ autoPlay }: { autoPlay: boolean })
             <StatRow t={t} label={resName} value="97%" hlAt={12.8}
               note={T(`${pctAuto(d.resBase)} + เกียร์ ${pctAuto(d.resGear)} = ${pctAuto(d.res)} → เกมนับสูงสุด 97%`, `${pctAuto(d.resBase)} + gear ${pctAuto(d.resGear)} = ${pctAuto(d.res)} → counted up to 97%`)} />
             <StatRow t={t} icon={ICON.hp} label={T('พลังชีวิต', 'HP')} value={fmtInt(d.hp)} hlAt={13.3} />
-            <StatRow t={t} icon={ICON.def} label={T('พลังป้องกัน', 'DEF')} parts={defParts(d.enemy, T)} dim note={T('ใช้กับตีปกติ', 'For normal hits')} />
+            <StatRow t={t} icon={ICON.def} label={T('พลังป้องกัน', 'DEF')} dim
+              parts={[{ label: T('กายภาพ', 'PHY'), value: fmtInt(d.enemyDef.phyDef) }, { label: T('เวท', 'MAG'), value: fmtInt(d.enemyDef.magDef) }]}
+              note={T(`รวม DEF จาก${stoneName} · ใช้กับตีปกติ`, `Includes ${stoneName}'s DEF · for normal hits`)} />
           </>}
           slots={<GearSlots t={t} filled={{ acc: { icon: gearIconUrl(TARGET_GEAR.code), grade: TARGET_GEAR.grade } }} />} />
 
@@ -164,8 +174,8 @@ export default function SkillPierceTutorial({ autoPlay }: { autoPlay: boolean })
             ))}
           </div>
           <div className="mt-4 rounded-2xl bg-white/[0.05] border-2 border-white/10 px-5 py-3 text-[20px] font-bold text-gray-200 text-balance" style={popStyle(span(t, S + 3.0, TL.end, 0.5, 0.6))}>
-            {T(`เจาะลบออกจากต้าน "ก่อน" เทียบเพดาน 97% · ต้าน ${pctAuto(d.res)} − ${pctAuto(d.pierce)} = ${pctAuto(d.res - d.pierce)} → สกิลเข้า ${pctAuto(1 - d.effAfter)} แทน 3% = แรงขึ้น ×${ratio.toFixed(2)} · ถ้าเป้าต้านเกิน 97% + เจาะ จะไม่เห็นผลเลย`,
-              `Pierce is subtracted "before" the 97% cap · ${pctAuto(d.res)} − ${pctAuto(d.pierce)} = ${pctAuto(d.res - d.pierce)} → ${pctAuto(1 - d.effAfter)} gets through instead of 3% = ×${ratio.toFixed(2)} · if the target is above 97% + pierce, it shows no effect`)}
+            {T(`เจาะลบออกจากต้าน "ก่อน" เทียบเพดาน 97% · ต้าน ${pctAuto(d.res)} − ${pctAuto(d.pierce)} = ${pctAuto(d.res - d.pierce)} → สกิลเข้า ${pctAuto(1 - d.effAfter)} แทน 3% = แรงขึ้น ×${ratio.toFixed(2)} · ถ้าเป้าต้านเกิน 97% + เจาะ จะไม่เห็นผลเลย · เจาะลบได้แค่ต้านจากตัว + เกียร์ (ต้านจากบัฟไม่โดนเจาะ)`,
+              `Pierce is subtracted "before" the 97% cap · ${pctAuto(d.res)} − ${pctAuto(d.pierce)} = ${pctAuto(d.res - d.pierce)} → ${pctAuto(1 - d.effAfter)} gets through instead of 3% = ×${ratio.toFixed(2)} · if the target is above 97% + pierce, it shows no effect · pierce only cuts resistance from the ranger + gear (buff resistance is not pierced)`)}
           </div>
           <div className="mt-3 text-center text-[18px] text-gray-500">
             {T('เลเวลเต็มทั้งสองฝั่ง · แสง → แสง ตัวคูณธาตุ ×1 · ไม่รวมคริติคอล', 'Both at max level · Light → Light ×1 · no crit')}

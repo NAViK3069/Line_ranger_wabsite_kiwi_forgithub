@@ -19,8 +19,9 @@ import { fmt, short, tx, type L, type Tfn } from '../main-stage/StageParts'
 import { Section } from '../spacetrain/StSections'
 import { badge, UpgradeCard } from './MuCard'
 import { PlayerPanel, SetAllPanel, TotalBar } from './MuControls'
+import { Growth, StatTable } from './MuData'
 import {
-  catIcon, catName, Coins, costBetween, fmtVal, LevelPicker, LvChip, lvLabel, PER, split, stepCost, TIER_ABBR, TIER_ORDER, TIER_STYLE,
+  catIcon, catName, Coins, TIER_ACCENT, costBetween, fmtVal, LevelPicker, LvChip, lvLabel, PER, split, stepCost, TIER_ABBR, TIER_ORDER, TIER_STYLE,
   TierBadge, totalCost, TYPE_OF, UI, valAt, WoodPanel,
 } from './MuParts'
 
@@ -258,8 +259,6 @@ function Calculator({ d, lang, T }: { d: MachineUpgradeData; lang: L; T: Tfn }) 
 }
 
 // ── ระดับ: ปลดล็อก / ตันที่ระดับไหน ──
-/** สีเน้นของแต่ละระดับ (แถบซ้าย + ไล่สีหัวการ์ด) */
-const TIER_ACCENT: Record<MuTierKey, string> = { N: '#b8925f', M: '#e5484d', S: '#b65cf0', U: '#5b6cf2', L: '#f2c14e', SL: '#f066d9' }
 
 function Timeline({ d, lang, T }: { d: MachineUpgradeData; lang: L; T: Tfn }) {
   return (
@@ -333,159 +332,3 @@ function CatPill({ c, lang }: { c: MuCat; lang: L }) {
     </li>
   )
 }
-
-// ── กราฟการเติบโต (หมวดเดียว · เส้นเดียว + ไล่ระดับเป็นแถบ) ──
-function Growth({ d, lang, T }: { d: MachineUpgradeData; lang: L; T: Tfn }) {
-  const { play } = useSound()
-  const [sel, setSel] = useState(d.cats[2]?.t ?? d.cats[0].t)
-  const [hover, setHover] = useState<number | null>(null)
-  const c = d.cats.find(x => x.t === sel) ?? d.cats[0]
-  const W = 720, H = 240, P = { l: 8, r: 8, t: 12, b: 26 }
-  const x0 = 1, x1 = c.max
-  const vs = c.val
-  const lo = Math.min(...vs), hi = Math.max(...vs)
-  const sx = (lv: number) => P.l + ((lv - x0) / Math.max(1, x1 - x0)) * (W - P.l - P.r)
-  const sy = (v: number) => H - P.b - ((v - lo) / Math.max(1e-9, hi - lo)) * (H - P.t - P.b)
-  const path = vs.map((v, i) => `${i ? 'L' : 'M'}${sx(c.start + i).toFixed(1)},${sy(v).toFixed(1)}`).join('')
-  const svgRef = useRef<SVGSVGElement>(null)
-  const onMove = (e: React.PointerEvent) => {
-    const r = svgRef.current?.getBoundingClientRect()
-    if (!r) return
-    const lv = Math.round(x0 + ((e.clientX - r.left) / r.width * W - P.l) / (W - P.l - P.r) * (x1 - x0))
-    setHover(Math.max(c.start, Math.min(c.max, lv)))
-  }
-  const hv = hover != null ? valAt(c, hover) : null
-  const tiersShown = TIER_ORDER.slice(0, split(c.max)[0] + 1)
-  return (
-    <div id="chart" className={anchor}>
-      <Section icon={<span className="material-icons-round text-[24px] text-amber-300">show_chart</span>} title={T('กราฟการเติบโต', 'Growth chart')}>
-        <div className="mb-2 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:thin]">
-          {d.cats.map(x => (
-            <button key={x.t} type="button" aria-pressed={x.t === sel} onClick={() => { play(SFX.tab); setSel(x.t); setHover(null) }} title={catName(x, lang)}
-              className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-full pl-0.5 pr-2.5 text-[12px] ring-1 transition-colors ${x.t === sel ? 'bg-amber-300 text-[#2a1600] ring-amber-200 font-bold' : 'bg-white/[0.05] text-gray-200 ring-white/10 hover:bg-white/10'}`}>
-              <GameIcon icon={catIcon(x)} className="h-8 w-8" />{catName(x, lang)}
-            </button>
-          ))}
-        </div>
-        <div className="relative rounded-xl bg-[#0f0c1c] p-2 ring-1 ring-white/10">
-          <div className="mb-1 flex flex-wrap items-baseline gap-x-2 px-1 text-[12.5px]">
-            <b className="text-white">{catName(c, lang)}</b>
-            <span className="text-gray-400 tabular-nums">{lvLabel(c.start)} {fmtVal(c, vs[0])} → {lvLabel(c.max)} {fmtVal(c, vs[vs.length - 1])}</span>
-          </div>
-          <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full touch-none select-none" role="img"
-            aria-label={`${catName(c, lang)}: ${fmtVal(c, vs[0])} → ${fmtVal(c, vs[vs.length - 1])}`}
-            onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setHover(null)}>
-            {tiersShown.map((k, i) => {
-              const a = Math.max(x0, i * PER + 1), b = Math.min(x1, (i + 1) * PER)
-              if (b < a) return null
-              return (
-                <g key={k}>
-                  <rect x={sx(a)} y={P.t} width={Math.max(0, sx(b) - sx(a))} height={H - P.t - P.b} fill={TIER_STYLE[k].band} />
-                  <text x={(sx(a) + sx(b)) / 2} y={H - 8} textAnchor="middle" fontSize="12" fill="#9ca3af">{TIER_ABBR[k] || (lang === 'th' ? 'ปกติ' : 'Normal')}</text>
-                </g>
-              )
-            })}
-            <line x1={P.l} x2={W - P.r} y1={H - P.b} y2={H - P.b} stroke="rgba(255,255,255,0.15)" />
-            <path d={path} fill="none" stroke="#fbbf24" strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-            {hover != null && hv != null && <>
-              <line x1={sx(hover)} x2={sx(hover)} y1={P.t} y2={H - P.b} stroke="rgba(255,255,255,0.35)" strokeDasharray="3 3" />
-              <circle cx={sx(hover)} cy={sy(hv)} r={5} fill="#fbbf24" stroke="#0f0c1c" strokeWidth={2} />
-            </>}
-          </svg>
-          {hover != null && hv != null && (
-            <div className="pointer-events-none absolute top-9 rounded-lg bg-black/85 px-2.5 py-1.5 text-[12px] text-white ring-1 ring-white/15 tabular-nums"
-              style={{ left: `clamp(8px, calc(${(sx(hover) / W) * 100}% - 70px), calc(100% - 170px))` }}>
-              <div className="flex items-center gap-1.5"><LvChip lv={hover} /><b>{fmtVal(c, hv)}</b></div>
-              <div className="mt-0.5 text-[11px] text-gray-300">{T('เหรียญสะสมจากเริ่ม', 'Coins from start')}: {fmt(costBetween(c, c.start, hover))}</div>
-            </div>
-          )}
-        </div>
-      </Section>
-    </div>
-  )
-}
-
-// ── ตารางค่าสถานะรายเลเวล ──
-function StatTable({ d, lang, T }: { d: MachineUpgradeData; lang: L; T: Tfn }) {
-  const { play } = useSound()
-  const [step, setStep] = useState<1 | 5 | 25>(25)
-  const [cost, setCost] = useState(false)
-  const [tier, setTier] = useState<MuTierKey | 'all'>('all')
-  const levels = useMemo(() => {
-    const out: number[] = []
-    for (let lv = 1; lv <= d.levels; lv++) {
-      const [t, w] = split(lv)
-      if (tier !== 'all' && TIER_ORDER[t] !== tier) continue
-      if (step === 1 || w === 1 || w === PER || w % step === 0) out.push(lv)
-    }
-    return out
-  }, [d.levels, step, tier])
-  const chip = (on: boolean) => `h-8 rounded-full px-3 text-[12.5px] font-semibold ring-1 transition-colors ${on ? 'bg-amber-300 text-[#2a1600] ring-amber-200' : 'bg-white/[0.05] text-gray-200 ring-white/10 hover:bg-white/10'}`
-  return (
-    <div id="table" className={anchor}>
-      <Section icon={<span className="material-icons-round text-[24px] text-amber-300">table_rows</span>} title={T('ค่าสถานะรายเลเวล', 'Stats by level')}
-        right={<span className="text-[12px] text-gray-400 tabular-nums">{T(`${levels.length} แถว`, `${levels.length} rows`)}</span>}>
-        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <span className="flex items-center gap-1" role="group" aria-label={T('ช่วงเลเวล', 'Level interval')}>
-            <span className="mr-0.5 text-[12px] text-gray-400">{T('ทุกๆ', 'Every')}</span>
-            {([1, 5, 25] as const).map(s => <button key={s} type="button" aria-pressed={step === s} onClick={() => { play(SFX.tab); setStep(s) }} className={chip(step === s)}>{s}</button>)}
-          </span>
-          <span className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]" role="group" aria-label={T('ระดับ', 'Tier')}>
-            <button type="button" aria-pressed={tier === 'all'} onClick={() => { play(SFX.tab); setTier('all') }} className={chip(tier === 'all')}>{T('ทั้งหมด', 'All')}</button>
-            {TIER_ORDER.map(k => <button key={k} type="button" aria-pressed={tier === k} onClick={() => { play(SFX.tab); setTier(k) }} className={chip(tier === k)}>{TIER_ABBR[k] || T('ปกติ', 'Norm')}</button>)}
-          </span>
-          <label className="ml-auto inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] text-gray-200">
-            <input type="checkbox" checked={cost} onChange={e => { play(SFX.click); setCost(e.target.checked) }} className="h-4 w-4 accent-amber-400" />
-            <GameIcon icon={UI.coin} className="h-4 w-4" />{T('แสดงค่าเหรียญ (ของเลเวลนั้น)', 'Show cost (of that level)')}
-          </label>
-        </div>
-        <div className="max-h-[70vh] overflow-auto rounded-xl ring-1 ring-white/10">
-          <table className="min-w-max border-separate border-spacing-0 text-[12px] tabular-nums">
-            <thead>
-              <tr>
-                <th className="sticky left-0 top-0 z-20 bg-[#2a1a0e] px-2 py-1.5 text-left text-amber-100">{T('เลเวล', 'Level')}</th>
-                {d.cats.map(c => (
-                  <th key={c.t} scope="col" className="sticky top-0 z-10 bg-[#2a1a0e] px-1.5 py-1 align-bottom font-normal">
-                    <span className="flex w-[84px] flex-col items-center gap-0.5">
-                      <GameIcon icon={catIcon(c)} className="h-8 w-8" />
-                      <span className="line-clamp-2 text-center text-[10.5px] leading-tight text-amber-50">{catName(c, lang)}</span>
-                    </span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {levels.map(lv => {
-                const [, w] = split(lv)
-                const edge = w === 1
-                return (
-                  <tr key={lv} className={edge ? '[&>td]:border-t [&>td]:border-amber-300/25' : ''}>
-                    <th scope="row" className="sticky left-0 z-[5] bg-[#17101f] px-2 py-1 text-left font-normal">
-                      <LvChip lv={lv} /> <span className="text-[10px] text-gray-500">{lv}</span>
-                    </th>
-                    {d.cats.map(c => {
-                      const v = valAt(c, lv)
-                      const over = lv > c.max
-                      const sc = stepCost(c, lv)
-                      return (
-                        <td key={c.t} className={`px-1.5 py-1 text-center ${lv % 2 ? 'bg-white/[0.02]' : ''} ${v == null ? 'text-gray-600' : over ? 'text-gray-500' : 'text-white'}`}>
-                          {v == null ? '—' : over ? <span title="MAX">{fmtVal(c, v)}<sup className="ml-0.5 text-[8px] text-amber-300/70">MAX</sup></span> : fmtVal(c, v)}
-                          {cost && sc != null && <span className={`block text-[10.5px] ${sc ? 'text-amber-200/80' : 'text-emerald-300/80'}`}>{sc ? short(sc) : T('ฟรี', 'Free')}</span>}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-2 text-[11.5px] leading-snug text-gray-400">
-          {T('— = ยังไม่ปลดล็อก · MAX = เกินเลเวลสูงสุดของหมวด (ค่าคงเดิม) · ป้ายเลเวล: 36 = ปกติ 36 · M25 = มาสเตอร์ 25 · ค่าเหรียญ = ราคาอัพ "ไปถึง" เลเวลนั้น',
-            '— = not unlocked yet · MAX = past the category max (value stays) · Labels: 36 = Normal 36, M25 = Master 25 · Cost = price to upgrade *to* that level')}
-        </p>
-      </Section>
-    </div>
-  )
-}
-

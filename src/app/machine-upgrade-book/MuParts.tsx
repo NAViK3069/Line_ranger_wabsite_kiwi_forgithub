@@ -34,6 +34,9 @@ export const TIER_STYLE: Record<MuTierKey, { plate: TIcon | null; light: TIcon |
   SL: { plate: { atlas: 'upg', frame: 'upgrade_level_superlegend_bg.png' }, light: { atlas: 'upg', frame: 'upgrade_light_legend.png' } /* เกมไม่มีแสงของซุปเปอร์เลเจนด์ → ใช้ของเลเจนด์ */, chip: 'bg-gradient-to-r from-[#1d1424] to-[#3b1450]', ring: 'ring-pink-300/60', text: 'text-pink-100', band: 'rgba(240,100,220,0.10)' },
 }
 
+/** สีเน้นของแต่ละระดับ (แถบ/เส้น/ขีดใต้) */
+export const TIER_ACCENT: Record<MuTierKey, string> = { N: '#b8925f', M: '#e5484d', S: '#b65cf0', U: '#5b6cf2', L: '#f2c14e', SL: '#f066d9' }
+
 export const UI = {
   bg: { atlas: 'upg', frame: 'upgrade_main_bg.png' } as TIcon,
   coin: { atlas: 'upg16', frame: 'upgrade_main_coin.png' } as TIcon,

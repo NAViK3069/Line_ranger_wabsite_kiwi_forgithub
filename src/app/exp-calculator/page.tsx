@@ -18,6 +18,7 @@ import { apiFetch, LERICO_ORIGIN } from '@/lib/staticApi'
 import type { TIcon } from '@/lib/infinityTower'
 import type { ExpCalcData, ExpCat } from '@/lib/expCalc'
 import { PROFILE_TIERS } from '../lobby/profile'
+import { TIER_ORDER, TIER_STYLE } from '../machine-upgrade-book/MuParts'
 import SiteHeader from '@/components/SiteHeader'
 import { GameIcon } from '../infinity-tower/atlas'
 import { fmt, tx, type L } from '../main-stage/StageParts'
@@ -54,15 +55,6 @@ function rubyBetween(ruby: number[] | undefined, from: number, to: number) {
 }
 const splitLevel = (total: number) => ({ tier: Math.floor((total - 1) / PER_TIER), lv: ((total - 1) % PER_TIER) + 1 })
 
-// สีปุ่มระดับ (ตามสีธงในเกม)
-const TIER_TONE = [
-  'bg-slate-300/15 text-slate-100 ring-slate-200/50',
-  'bg-blue-400/20 text-blue-100 ring-blue-300/60',
-  'bg-violet-400/20 text-violet-100 ring-violet-300/60',
-  'bg-cyan-400/20 text-cyan-100 ring-cyan-300/60',
-  'bg-amber-400/20 text-amber-100 ring-amber-300/60',
-  'bg-rose-400/20 text-rose-100 ring-rose-300/60',
-]
 const TIER_TH = ['ธรรมดา', 'มาสเตอร์', 'ซุปเปอร์มาสเตอร์', 'อัลตร้า', 'เลเจนด์', 'ซุปเปอร์เลเจนด์']
 
 interface Entry { id: number; cat: ExpCat; stage: string; times: string }
@@ -239,12 +231,7 @@ export default function ExpCalculatorPage() {
                 <GameIcon icon={IC.medal} className="w-6 h-6 shrink-0" />{T('เลเวลของคุณตอนนี้', 'Your current level')}
               </h2>
               <div role="group" aria-label={T('ระดับ', 'Rank')} className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-                {PROFILE_TIERS.map((t, i) => (
-                  <button key={t.key} onClick={() => setTier(i)} aria-pressed={tier === i}
-                    className={`h-10 rounded-xl px-1 text-[12.5px] sm:text-[13px] font-semibold ring-1 transition-colors leading-tight ${tier === i ? TIER_TONE[i] : 'bg-white/[0.03] text-gray-400 ring-white/10 hover:bg-white/[0.07]'}`}>
-                    {T(TIER_TH[i], t.label)}
-                  </button>
-                ))}
+                {PROFILE_TIERS.map((t, i) => <TierBtn key={t.key} i={i} on={tier === i} onClick={() => setTier(i)} T={T} />)}
               </div>
               {/* มือถือ: แถวละช่อง ป้ายชื่อคอลัมน์เดียวกัน · จอใหญ่: สามช่องในแถวเดียว */}
               <div className="grid grid-cols-[56px_minmax(0,1fr)] sm:grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 sm:gap-x-6">
@@ -357,6 +344,24 @@ export default function ExpCalculatorPage() {
 
       {picking && data && <StagePicker data={data} lang={lang} T={T} onPick={addStage} onClose={() => setPicking(false)} />}
     </div>
+  )
+}
+
+/** ป้ายระดับของเกม (level_badge_*.png ชุดเดียวกับ /machine-upgrade-book · ธรรมดาไม่มีป้าย) */
+const TIER_BADGE: (TIcon | null)[] = [null, 'master', 'super', 'ultra', 'legend', 'superlegend'].map(b => (b ? { atlas: 'mucom', frame: `level_badge_${b}.png` } : null))
+/** ชื่อบนปุ่ม (สั้น ไม่ให้ตัดคำ) — ชื่อเต็มอยู่ใน title */
+const TIER_BTN: [string, string][] = [['ธรรมดา', 'Normal'], ['มาสเตอร์', 'Master'], ['ซุปเปอร์', 'Super'], ['อัลตร้า', 'Ultra'], ['เลเจนด์', 'Legend'], ['ซ.เลเจนด์', 'S.Legend']]
+
+/** ปุ่มระดับ — ป้ายระดับด้านหน้า + เลือกแล้วพื้นสีประจำระดับ ขอบสว่าง เงาเรือง (แบบ /machine-upgrade-book) */
+function TierBtn({ i, on, disabled, onClick, T }: { i: number; on: boolean; disabled?: boolean; onClick: () => void; T: Tfn }) {
+  const st = TIER_STYLE[TIER_ORDER[i]], b = TIER_BADGE[i]
+  return (
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} title={T(TIER_TH[i], PROFILE_TIERS[i].label)}
+      className={`relative flex h-10 min-w-0 items-center justify-center gap-1 overflow-hidden rounded-xl px-1 text-[12.5px] font-semibold leading-tight ring-1 transition active:scale-95 disabled:pointer-events-none disabled:opacity-25 ${on ? `${st.ring} ring-2 text-white shadow-[0_4px_14px_-6px_rgba(255,255,255,0.45)]` : 'bg-white/[0.03] text-gray-400 ring-white/10 hover:bg-white/[0.07]'}`}>
+      {on && <span className={`absolute inset-0 ${st.chip}`} />}
+      {b && <GameIcon icon={b} className="relative h-7 w-6 shrink-0 drop-shadow-[0_1px_1px_rgba(0,0,0,0.7)]" />}
+      <span className="relative truncate drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">{T(...TIER_BTN[i])}</span>
+    </button>
   )
 }
 
@@ -625,12 +630,7 @@ function TargetDialog({ levels, maxLevel, cur, startExp, others, perRun, feather
         </div>
 
         <div role="group" aria-label={T('ระดับเป้าหมาย', 'Target rank')} className="grid grid-cols-3 gap-1.5">
-          {PROFILE_TIERS.map((t, i) => (
-            <button key={t.key} type="button" onClick={() => pickTier(i)} disabled={!tierOk(i)} aria-pressed={tTier === i}
-              className={`h-10 rounded-xl px-1 text-[12.5px] font-semibold ring-1 transition-colors leading-tight disabled:opacity-25 disabled:pointer-events-none ${tTier === i ? TIER_TONE[i] : 'bg-white/[0.03] text-gray-400 ring-white/10 hover:bg-white/[0.07]'}`}>
-              {T(TIER_TH[i], t.label)}
-            </button>
-          ))}
+          {PROFILE_TIERS.map((t, i) => <TierBtn key={t.key} i={i} on={tTier === i} disabled={!tierOk(i)} onClick={() => pickTier(i)} T={T} />)}
         </div>
         <div className="flex items-center justify-between gap-3">
           <span className="text-[13px] text-gray-300">{T('เลเวล', 'Level')} <span className="text-gray-500">({min}–{max})</span></span>

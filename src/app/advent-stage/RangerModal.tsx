@@ -17,6 +17,7 @@ import { GameIcon } from '../infinity-tower/atlas'
 import { ELEMENT_ICON, thumbOf, tx, type L, type Tfn } from '../main-stage/StageParts'
 import { Stars } from '../special-stage/DropCards'
 import { SFX } from '@/contexts/SoundContext'
+import { makeRangerMatcher, useRangerNames } from '@/lib/rangerSearch'
 
 export type RangerList = { kind: 'counter'; code: string } | { kind: 'hyper'; unit: string }
 
@@ -35,6 +36,7 @@ export default function RangerModal({ list, data, title, icon, note, lang, T, on
   lang: L; T: Tfn; onClose: () => void
 }) {
   const [q, setQ] = useState('')
+  const names = useRangerNames(!!q.trim())
   const [el, setEl] = useState<string | null>(null)
   const [detail, setDetail] = useState<{ code: string; name: string } | null>(null)
   const detailOpen = useRef(false)
@@ -64,15 +66,15 @@ export default function RangerModal({ list, data, title, icon, note, lang, T, on
   }, [base])
   const rows = useMemo(() => {
     if (!base || !data) return null
-    const s = q.trim().toLowerCase()
+    const match = makeRangerMatcher(q, names)
     return base.filter(r => {
       if (el && elOf(r.code) !== el) return false
-      if (!s) return true
+      if (!match) return true
       const n = data.rangers[r.code]?.name
-      return r.code.toLowerCase().includes(s) || n?.en.toLowerCase().includes(s) || n?.th.includes(q.trim())
+      return match(r.code, ...Object.values(n ?? {}))
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [base, data, q, el])
+  }, [base, data, q, el, names])
 
   const banner = hyper
     ? 'from-pink-500/30 via-amber-500/15 to-transparent'

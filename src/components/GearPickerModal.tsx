@@ -16,6 +16,7 @@ import type { RangerContext } from '@/lib/switchableSelector'
 import { skillPlusHits, hasSkillPlusRows, type SkillGame } from '@/lib/rangerGameCalc'
 import type { SkillPlusEffectGrowth } from '@/lib/gearLevelCalc'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { makeTextMatcher, useSearchIndex } from '@/lib/searchIndex'
 import { useSound } from '@/contexts/SoundContext'
 
 export interface GearBookItem {
@@ -182,6 +183,7 @@ export default function GearPickerModal({
   const [gears, setGears]     = useState<GearBookItem[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch]   = useState('')
+  const searchIdx = useSearchIndex('gears', !!search.trim())
   const [isMounted, setIsMounted] = useState(false)
 
   // ── Filter state ──────────────────────────────────────
@@ -286,10 +288,11 @@ export default function GearPickerModal({
   const catSw  = rangerCategory?.toUpperCase() ?? null
 
   const { recommended, others } = useMemo(() => {
-    const q = search.toLowerCase().trim()
+    const match = makeTextMatcher(search, searchIdx)
+    const codeOf = (u: string, id: string) => u.match(/\/gear_icon\/(.+)_icon\.png$/)?.[1] ?? id
     const slotGears = gears.filter(g => {
       if (!(!g.slot || g.slot.toUpperCase() === slot)) return false
-      if (q && !g.name.toLowerCase().includes(q)) return false
+      if (match && !match(codeOf(g.iconUrl ?? '', g.id), g.name, g.id)) return false
       if (filterGrades.length > 0 && (g.grade == null || !filterGrades.includes(g.grade))) return false
       const sw = g.switchableType?.toUpperCase() ?? ''
       if (filterSwitchable.length > 0 && !filterSwitchable.includes(sw)) return false
@@ -310,7 +313,7 @@ export default function GearPickerModal({
     others.sort((a, b) => (b.grade ?? 0) - (a.grade ?? 0))
 
     return { recommended, others }
-  }, [gears, slot, search, elemSw, catSw, rangerSkills, skillPlusMap, filterGrades, filterSwitchable])
+  }, [gears, slot, search, searchIdx, elemSw, catSw, rangerSkills, skillPlusMap, filterGrades, filterSwitchable])
 
   // ── Basic section: เกียร์พื้นฐานแนะนำ (ต่อจากแนะนำ) ──
   // เกียร์ที่อยู่ใน basicSection จะถูกกรองออกจาก others ไม่ให้ซ้ำกัน

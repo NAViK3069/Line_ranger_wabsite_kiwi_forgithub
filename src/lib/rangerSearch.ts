@@ -3,7 +3,8 @@
 // ใช้ร่วมกันทุกช่องค้นหาเรนเจอร์: Ranger Book, RangerPicker (Lobby / Tier List / Custom Gacha / Video Studio),
 // Ranger Book ของแอดมิน
 //
-//   • ชื่อทั้งสองภาษาโหลดจาก /data/translations/{th,en}-names.json (~270KB รวม)
+//   • ชื่อทุกภาษาของเกม (en th ko zh ja) โหลดจากดัชนี /data/search/rangers.json (src/lib/searchIndex.ts)
+//     ไฟล์ยังไม่มี (ข้อมูลรุ่นเก่า) → ใช้ /data/translations/{th,en}-names.json แบบเดิม
 //     โหลดครั้งเดียวต่อ session ตอนเริ่มพิมพ์ค้นหาครั้งแรก — คนที่ไม่ได้ค้นหาไม่ต้องโหลดเพิ่ม
 //   • ระหว่างรอไฟล์ชื่อ ยังค้นได้จากชื่อที่หน้านั้นมีอยู่แล้ว (ชื่อใน Ranger Book + ชื่อตามภาษาปัจจุบัน) + ไอดี
 //   • ไม่สนตัวพิมพ์ใหญ่เล็ก ช่องว่าง ขีด จุด วงเล็บ และ "\n" ที่ติดมากับชื่อบางตัว (เช่น "Demon Lord\nRimuru")
@@ -14,10 +15,15 @@
 
 import { useEffect, useState } from 'react'
 import { apiFetch } from './staticApi'
+import { loadSearchIndex, type SearchIndex } from './searchIndex'
+import { normalizeSearch, SEARCH_SEP } from './searchNorm'
+
+export { normalizeSearch }
 
 /** { "<rangerId>_nm": "ชื่อ" } */
 export type NameMap = Record<string, string>
-export interface RangerNames { th: NameMap; en: NameMap }
+/** all = ดัชนีหลายภาษา (รหัส → ชื่อที่ normalize แล้ว) · th/en = ไฟล์ชื่อแบบเดิม (ใช้เมื่อไม่มีดัชนี) */
+export interface RangerNames { th: NameMap; en: NameMap; all?: SearchIndex }
 
 let namesCache: RangerNames | null = null
 let namesPromise: Promise<RangerNames | null> | null = null
@@ -31,10 +37,13 @@ const fetchNames = (lang: 'th' | 'en'): Promise<NameMap> =>
 export function loadRangerNames(): Promise<RangerNames | null> {
   if (namesCache) return Promise.resolve(namesCache)
   if (!namesPromise) {
-    namesPromise = Promise.all([fetchNames('th'), fetchNames('en')]).then(([th, en]) => {
-      if (!Object.keys(th).length && !Object.keys(en).length) { namesPromise = null; return null }
-      namesCache = { th, en }
-      return namesCache
+    namesPromise = loadSearchIndex('rangers').then(all => {
+      if (all) return (namesCache = { th: {}, en: {}, all })
+      return Promise.all([fetchNames('th'), fetchNames('en')]).then(([th, en]) => {
+        if (!Object.keys(th).length && !Object.keys(en).length) { namesPromise = null; return null }
+        namesCache = { th, en }
+        return namesCache
+      })
     })
   }
   return namesPromise
@@ -52,25 +61,18 @@ export function useRangerNames(active: boolean): RangerNames | null {
   return names
 }
 
-// ช่องว่างทุกแบบ (รวม zero-width) + เครื่องหมายที่คนมักพิมพ์ไม่ตรง · "\n" แบบตัวอักษร (backslash + n) ที่ติดมากับข้อมูล
-const IGNORED = /\\n|[\s​-‍⁠﻿\-_.,:;!?'"`‘’“”·•・()[\]{}<>/\\|&+*#~^=]+/g
-
-/** ทำให้ข้อความเทียบกันได้: ตัวเล็ก + ตัดช่องว่าง/เครื่องหมาย (ใช้ทั้งกับคำค้นและชื่อ) */
-export function normalizeSearch(s: string): string {
-  return s.normalize('NFKC').toLowerCase().replace(IGNORED, '')
-}
-
 // ข้อความรวมของแต่ละเรนเจอร์ (คำนวณใหม่เฉพาะเมื่อชื่อเปลี่ยน — พิมพ์ทีละตัวจะไม่ต้อง normalize ซ้ำ 3,000 ตัว)
-const SEP = '\u0001'
+const SEP = SEARCH_SEP
 const hayCache = new Map<string, { src: string; hay: string }>()
 
 function haystack(id: string, names: RangerNames | null, extra: (string | null | undefined)[]): string {
   const key = `${id}_nm`
   const parts = [id, names?.th[key], names?.en[key], ...extra]
-  const src = parts.join(SEP)
+  const all = names?.all?.[id] ?? ''
+  const src = parts.join(SEP) + SEP + all
   const hit = hayCache.get(id)
   if (hit && hit.src === src) return hit.hay
-  const hay = parts.map(p => (p ? normalizeSearch(p) : '')).filter(Boolean).join(SEP)
+  const hay = [...parts.map(p => (p ? normalizeSearch(p) : '')), all].filter(Boolean).join(SEP)
   hayCache.set(id, { src, hay })
   return hay
 }

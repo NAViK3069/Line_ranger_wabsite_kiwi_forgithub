@@ -98,7 +98,9 @@ const ATLAS: Record<AtlasKey, string> = {
   //   · ห้องแล็บ upgrade_main_bg · แผ่นไม้ upgrade_unit_pattern_<up|mid|bottom>
   //   .16 = ขีปนาวุธ upgrade_missile_01–09 · ฐาน upgrade_tower_01–09 · แร่ upgrade_main_img_05/07 · เหรียญ upgrade_main_coin
   //   ml_..._<ภาษา>.16 = ชื่อหมวด ml_upgrade_main_* · ปุ่มระดับ ml_upgrade_btn_<ระดับ>_<ภาษา>
-  upg: localResUrl('hd/laboratory/upgrade_main_ui'),
+  // upg / mucom = ชุดย่อเฉพาะชิ้นที่หน้าสมุดอัปเกรดใช้ (WebP · scripts/build-mu-pack.py) — เดิม upgrade_main_ui.png 1.4 MB + common_ui 0.7 MB
+  upg: '/mu-pack/upgrade_main_ui',
+  mucom: '/mu-pack/common_ui_mu',
   upg16: localResUrl('hd/laboratory/upgrade_main_ui.16'),
   upgml_th: localResUrl('hd/laboratory/ml_upgrade_main_ui_th.16'),
   upgml_en: localResUrl('hd/laboratory/ml_upgrade_main_ui_en.16'),
@@ -129,6 +131,8 @@ const ATLAS: Record<AtlasKey, string> = {
 }
 
 interface Loaded { img: HTMLImageElement; pieces: Map<string, Piece> }
+/** atlas ที่รูปเป็น .webp (plist คู่กันอ้างพิกัดในไฟล์ webp) */
+const WEBP = new Set<AtlasKey>(['upg', 'mucom'])
 const atlasCache = new Map<AtlasKey, Promise<Loaded | null>>()
 const frameCache = new Map<string, Promise<string | null>>()
 
@@ -139,7 +143,7 @@ function loadAtlas(key: AtlasKey): Promise<Loaded | null> {
     p = (async () => {
       const [plist, png] = await Promise.all([
         fetch(`${base}.plist`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))),
-        fetch(`${base}.png`).then(r => (r.ok ? r.blob() : Promise.reject(r.status))),
+        fetch(`${base}.${WEBP.has(key) ? 'webp' : 'png'}`).then(r => (r.ok ? r.blob() : Promise.reject(r.status))),
       ])
       const img = new Image()
       img.src = URL.createObjectURL(png)

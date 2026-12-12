@@ -101,10 +101,13 @@ function JumpNav({ items, label }: { items: { id: string; l: string; i: string }
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = els[els.length - 1].id
       setActive(cur)
     }
+    // คำนวณไม่เกินเฟรมละครั้ง (เลื่อนจอเร็วๆ ไม่กินเครื่อง)
+    let raf = 0
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; pick() }) }
     pick()
-    window.addEventListener('scroll', pick, { passive: true })
-    window.addEventListener('resize', pick)
-    return () => { window.removeEventListener('scroll', pick); window.removeEventListener('resize', pick) }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll) }
   }, [items])
   return (
     <nav aria-label={label} className="mx-auto max-w-6xl px-3 pb-2.5 sm:px-4">

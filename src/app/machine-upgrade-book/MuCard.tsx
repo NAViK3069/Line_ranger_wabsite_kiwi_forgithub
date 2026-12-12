@@ -43,13 +43,13 @@ const TITLE: Record<string, { f: string; th: [number, number]; en: [number, numb
   SCND_LCKY_CHANCE: { f: 'doubleluckyc', th: [164, 82], en: [214, 62] },
 }
 const BADGE: Record<MuTierKey, string | null> = { N: null, M: 'master', S: 'super', U: 'ultra', L: 'legend', SL: 'superlegend' }
-export const badge = (k: MuTierKey): TIcon | null => (BADGE[k] ? { atlas: 'commonui', frame: `level_badge_${BADGE[k]}.png` } : null)
+export const badge = (k: MuTierKey): TIcon | null => (BADGE[k] ? { atlas: 'mucom', frame: `level_badge_${BADGE[k]}.png` } : null)
 const SHELF: TIcon = { atlas: 'upg', frame: 'upgrade_main_unit_shelf.png' }
 const SHELF_C: TIcon = { atlas: 'upg', frame: 'upgrade_main_unit_shelf_center.png' }
 const INFO: TIcon = { atlas: 'upg', frame: 'upgrade_unit_info.png' }
 const ROCK: TIcon = { atlas: 'upg', frame: 'upgrade_main_rock.png' }
 /** ปุ่มเหลืองของเกม com_btn_yellow03.png (46×54) — ยืดแบบ 9 ช่องที่เส้น x=29 · y=33 */
-const BTN: TIcon = { atlas: 'commonui', frame: 'com_btn_yellow03.png' }
+const BTN: TIcon = { atlas: 'mucom', frame: 'com_btn_yellow03.png' }
 /**
  * พื้นปุ่ม 48×45 = ภาพปุ่มเหลืองตัดเป็น 9 ช่อง (บน 33 · ขวา 16 · ล่าง 20 · ซ้าย 29) วาดลง canvas ครั้งเดียวเป็นภาพเดียว
  *   (border-image ของเบราว์เซอร์วาด 9 ชิ้นแยกกัน → เห็นรอยตัดตอนย่อ) · ปุ่มเตี้ยกว่าภาพ → ย่อมุม ×45/54

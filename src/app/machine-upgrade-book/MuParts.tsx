@@ -24,14 +24,14 @@ export const join = (tier: number, w: number) => tier * PER + w
 /** ป้ายเลเวลสั้นแบบ lerico: 36 · M25 · SL99 */
 export const lvLabel = (lv: number) => { const [t, w] = split(lv); return `${TIER_ABBR[TIER_ORDER[t]]}${w}` }
 
-// ── สีประจำระดับ (ป้ายในเกม upgrade_level_<ระดับ>_bg) ──
-export const TIER_STYLE: Record<MuTierKey, { plate: TIcon | null; light: TIcon | null; chip: string; ring: string; text: string; band: string }> = {
-  N: { plate: null, light: null, chip: 'bg-[#6b4a2b]', ring: 'ring-amber-200/30', text: 'text-amber-100', band: 'rgba(180,140,90,0.10)' },
-  M: { plate: { atlas: 'upg', frame: 'upgrade_level_master_bg.png' }, light: { atlas: 'upg', frame: 'upgrade_light_master.png' }, chip: 'bg-[#c3272b]', ring: 'ring-red-300/50', text: 'text-red-50', band: 'rgba(230,60,60,0.10)' },
-  S: { plate: { atlas: 'upg', frame: 'upgrade_level_super_bg.png' }, light: { atlas: 'upg', frame: 'upgrade_light_super.png' }, chip: 'bg-[#9b2fc4]', ring: 'ring-fuchsia-300/50', text: 'text-fuchsia-50', band: 'rgba(190,80,240,0.10)' },
-  U: { plate: { atlas: 'upg', frame: 'upgrade_level_ultra_bg.png' }, light: { atlas: 'upg', frame: 'upgrade_light_ultra.png' }, chip: 'bg-[#3340a8]', ring: 'ring-indigo-300/50', text: 'text-indigo-50', band: 'rgba(90,110,240,0.12)' },
-  L: { plate: { atlas: 'upg', frame: 'upgrade_level_legend_bg.png' }, light: { atlas: 'upg', frame: 'upgrade_light_legend.png' }, chip: 'bg-[#1d1d24]', ring: 'ring-amber-300/60', text: 'text-amber-200', band: 'rgba(250,200,80,0.08)' },
-  SL: { plate: { atlas: 'upg', frame: 'upgrade_level_superlegend_bg.png' }, light: { atlas: 'upg', frame: 'upgrade_light_legend.png' } /* เกมไม่มีแสงของซุปเปอร์เลเจนด์ → ใช้ของเลเจนด์ */, chip: 'bg-gradient-to-r from-[#1d1424] to-[#3b1450]', ring: 'ring-pink-300/60', text: 'text-pink-100', band: 'rgba(240,100,220,0.10)' },
+// ── สีประจำระดับ + แสงหลังของในหน้าอัพเกรด ──
+export const TIER_STYLE: Record<MuTierKey, { light: TIcon | null; chip: string; ring: string; text: string; band: string }> = {
+  N: { light: null, chip: 'bg-[#6b4a2b]', ring: 'ring-amber-200/30', text: 'text-amber-100', band: 'rgba(180,140,90,0.10)' },
+  M: { light: { atlas: 'upg', frame: 'upgrade_light_master.png' }, chip: 'bg-[#c3272b]', ring: 'ring-red-300/50', text: 'text-red-50', band: 'rgba(230,60,60,0.10)' },
+  S: { light: { atlas: 'upg', frame: 'upgrade_light_super.png' }, chip: 'bg-[#9b2fc4]', ring: 'ring-fuchsia-300/50', text: 'text-fuchsia-50', band: 'rgba(190,80,240,0.10)' },
+  U: { light: { atlas: 'upg', frame: 'upgrade_light_ultra.png' }, chip: 'bg-[#3340a8]', ring: 'ring-indigo-300/50', text: 'text-indigo-50', band: 'rgba(90,110,240,0.12)' },
+  L: { light: { atlas: 'upg', frame: 'upgrade_light_legend.png' }, chip: 'bg-[#1d1d24]', ring: 'ring-amber-300/60', text: 'text-amber-200', band: 'rgba(250,200,80,0.08)' },
+  SL: { light: { atlas: 'upg', frame: 'upgrade_light_legend.png' } /* เกมไม่มีแสงของซุปเปอร์เลเจนด์ → ใช้ของเลเจนด์ */, chip: 'bg-gradient-to-r from-[#1d1424] to-[#3b1450]', ring: 'ring-pink-300/60', text: 'text-pink-100', band: 'rgba(240,100,220,0.10)' },
 }
 
 /** สีเน้นของแต่ละระดับ (แถบ/เส้น/ขีดใต้) */
@@ -45,11 +45,6 @@ export const UI = {
   woodMid: { atlas: 'upg', frame: 'upgrade_unit_pattern_mid.png' } as TIcon,
   woodBottom: { atlas: 'upg', frame: 'upgrade_unit_pattern_bottom.png' } as TIcon,
   shelf: { atlas: 'upg', frame: 'upgrade_main_unit_shelf.png' } as TIcon,
-  /** ป้ายข้อความ "มาสเตอร์ อัพเกรด" ฯลฯ */
-  tierBtn: (k: MuTierKey, lang: L): TIcon | null => {
-    const n = { N: null, M: 'master', S: 'super', U: 'ultra', L: 'legend', SL: 'superlegend' }[k]
-    return n ? { atlas: lang === 'th' ? 'upgml_th' : 'upgml_en', frame: `ml_upgrade_btn_${n}_${lang}.png` } : null
-  },
 }
 
 // ── หมวด: ชื่อสั้น (ตามภาพตัวหนังสือในเกม ml_upgrade_main_*) · ไอคอน · รูปแบบตัวเลข ──

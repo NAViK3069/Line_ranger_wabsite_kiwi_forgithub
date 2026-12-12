@@ -97,12 +97,11 @@ export function TotalBar({ total, toMax, upgrading, cats, T }: { total: number; 
             <GameIcon icon={UI.coin} fit="cover" className="h-10 w-10 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex h-5 items-center justify-between gap-2 sm:justify-start sm:gap-2.5">
-              <span className="text-[12.5px] font-semibold text-amber-100/80">{T('รวมทั้งหมด', 'Grand total')}</span>
-              <span className="w-[96px] shrink-0 rounded-full bg-amber-300/10 py-0.5 text-center text-[11px] font-semibold tabular-nums text-amber-100 ring-1 ring-amber-300/25">
-                {T(`อัพ ${upgrading}/${cats} หมวด`, `${upgrading}/${cats} to upgrade`)}
-              </span>
-            </div>
+            {/* หัวข้อ + จำนวนหมวดที่ต้องอัพ (ตัวเล็กสีจาง ต่อท้ายบรรทัดเดียวกัน ไม่เป็นป้ายแยก) */}
+            <p className="flex h-5 min-w-0 items-baseline gap-1.5 whitespace-nowrap text-[12.5px] leading-5">
+              <span className="font-semibold text-amber-100/80">{T('รวมทั้งหมด', 'Grand total')}</span>
+              <span className="truncate text-[11.5px] tabular-nums text-gray-500">· {T(`อัพ ${upgrading} จาก ${cats} หมวด`, `${upgrading} of ${cats} categories`)}</span>
+            </p>
             {/* แถวตัวเลขสูงคงที่ 38px · ตัวเลขชิดล่างกลางแถว */}
             <div className="flex h-[38px] items-center [container-type:inline-size]">
               <p className="whitespace-nowrap font-[family-name:var(--font-line)] leading-none tabular-nums text-white"

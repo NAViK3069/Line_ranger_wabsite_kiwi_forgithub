@@ -87,8 +87,13 @@ export function dataFile(pathname: string, q: URLSearchParams): string | null {
       if (!b) return null
       if (q.get('ns')) return `translations/${enc(b.toLowerCase())}-${enc(q.get('ns') ?? '')}.json`
       return `translations/${enc(b.toLowerCase())}${q.get('only') === 'names' ? '-names' : ''}.json`
+    case 'search':
+      return b === 'rangers' || b === 'gears' || b === 'items' ? `search/${b}.json` : null
     case 'ranger-skill-effects':
-      return `ranger-skill-effects/${q.get('lang') === 'th' ? 'th' : 'en'}.json`
+      {
+      const l = q.get('lang') ?? ''
+      return `ranger-skill-effects/${['th', 'ko', 'zh', 'ja'].includes(l) ? l : 'en'}.json`
+    }
     case 'meta':
       switch (b) {
         case 'rangers':

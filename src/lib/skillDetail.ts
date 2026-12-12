@@ -12,10 +12,11 @@
 // ====================================================
 
 import type { AbilityGame, SkillGame } from './rangerGameCalc'
+import { tr, trT } from '@/i18n/ui'
 
-type L = 'th' | 'en'
-const pick = (lang: string): L => (lang === 'th' ? 'th' : 'en')
 type Dict = Record<string, { th: string; en: string }>
+/** ป้ายจากตาราง {th, en} → ภาษาปัจจุบัน (ภาษาอื่นแปลจากอังกฤษ) */
+const lx = (o: { th: string; en: string } | undefined): string | undefined => (o ? trT(o) : undefined)
 
 // ── ป้ายของค่าพลัง (buffFactorType) ──
 const STAT: Dict = {
@@ -95,20 +96,19 @@ const ELEMENT: Dict = {
 
 /** ชื่อผลของสกิล (หลัก/ย่อย) จากชนิดในตาราง */
 export function skillEffectLabel(s: SkillGame, lang: string): string {
-  const l = pick(lang)
   if (s.skillType === 'BUFF' || s.skillType === 'DEBUFF') {
-    if (s.buffFactorType === 'CHANGE_SPLASH') return l === 'th' ? 'เปลี่ยนการโจมตีปกติเป็นโจมตีพื้นที่' : 'Normal attacks become area attacks'
-    if (s.buffFactorType === 'VAMPIRE') return l === 'th' ? 'ฟื้นฟู HP ตาม ATK' : 'Recover HP by ATK'
-    const stat = STAT[s.buffFactorType]?.[l] ?? s.buffFactorType
-    if (s.skillType === 'BUFF') return l === 'th' ? `เพิ่ม${stat}` : `${stat} Up`
-    return l === 'th' ? `ลด${stat}ศัตรู` : `Enemy ${stat} Down`
+    if (s.buffFactorType === 'CHANGE_SPLASH') return tr('เปลี่ยนการโจมตีปกติเป็นโจมตีพื้นที่', 'Normal attacks become area attacks')
+    if (s.buffFactorType === 'VAMPIRE') return tr('ฟื้นฟู HP ตาม ATK', 'Recover HP by ATK')
+    const stat = lx(STAT[s.buffFactorType]) ?? s.buffFactorType
+    if (s.skillType === 'BUFF') return tr(`เพิ่ม${stat}`, `${stat} Up`)
+    return tr(`ลด${stat}ศัตรู`, `Enemy ${stat} Down`)
   }
   const ch = s.skillType.match(/^CHANGE_([A-Z]+)_([A-Z]+)$/)
   if (ch && ELEMENT[ch[1]]) {
-    const a = ELEMENT[ch[1]][l], b = ELEMENT[ch[2]]?.[l] ?? ch[2]
-    return l === 'th' ? `เปลี่ยนธาตุศัตรู ${a} → ${b}` : `Enemy element ${a} → ${b}`
+    const a = lx(ELEMENT[ch[1]])!, b = lx(ELEMENT[ch[2]]) ?? ch[2]
+    return tr(`เปลี่ยนธาตุศัตรู ${a} → ${b}`, `Enemy element ${a} → ${b}`)
   }
-  return SKILL_TYPE[s.skillType]?.[l] ?? s.skillType
+  return lx(SKILL_TYPE[s.skillType]) ?? s.skillType
 }
 
 // ── ค่าตามชนิด (FIXED / GRADE / LEVEL) ──
@@ -153,18 +153,17 @@ export interface SkillEffectRow {
 }
 
 function effectValue(s: SkillGame, grade: number, level: number, lang: string): string {
-  const th = pick(lang) === 'th'
   if (s.factorType === 'ATTACK') return `ATK × ${pctOf(s.factor)}`
   if (s.factorType === 'HP') return `HP × ${pctOf(s.factor)}`
   const v = resolveFactor(s.factorType, s.factorApplyType, s.factor, grade, level)
   const parts: string[] = []
-  if (CHANCE_COUNT.has(s.skillType) && s.factor > 0) parts.push(th ? `โอกาส ${pctOf(s.factor)}` : `${pctOf(s.factor)} chance`)
+  if (CHANCE_COUNT.has(s.skillType) && s.factor > 0) parts.push(tr(`โอกาส ${pctOf(s.factor)}`, `${pctOf(s.factor)} chance`))
   else if (v != null && (s.skillType === 'BUFF' || s.skillType === 'DEBUFF')) {
-    if (s.buffFactorType === 'CHANGE_SPLASH') parts.push(th ? `รัศมี ${num(v)}` : `radius ${num(v)}`)
+    if (s.buffFactorType === 'CHANGE_SPLASH') parts.push(tr(`รัศมี ${num(v)}`, `radius ${num(v)}`))
     else if (FLAT_STATS.has(s.buffFactorType)) parts.push(signed(s.skillType === 'BUFF' ? v : -v, num(Math.abs(v))))
     else parts.push(signed(s.skillType === 'BUFF' ? v : -v, pctOf(Math.abs(v))))
   } else if (v != null && v !== 0) parts.push(num(v))
-  if (COUNT_TYPES.has(s.skillType) && s.buffFactor > 0) parts.push(th ? `สูงสุด ${num(s.buffFactor)} ตัว` : `max ${num(s.buffFactor)}`)
+  if (COUNT_TYPES.has(s.skillType) && s.buffFactor > 0) parts.push(tr(`สูงสุด ${num(s.buffFactor)} ตัว`, `max ${num(s.buffFactor)}`))
   return parts.join(' · ')
 }
 
@@ -191,10 +190,9 @@ export function skillEffectRows(skill: SkillGame, grade: number, level: number, 
 
 /** เป้าหมายของสกิล (skill.targetType) */
 export function targetLabel(s: SkillGame, lang: string): string {
-  const th = pick(lang) === 'th'
-  if (s.targetType === 'SELF') return th ? 'ตนเอง' : 'Self'
-  if (s.targetType === 'RSEARCH') return th ? `ศัตรูด้านหลัง (×${s.rsearchRatio ?? 1})` : `Rear enemy (×${s.rsearchRatio ?? 1})`
-  return th ? 'ศัตรูด้านหน้า' : 'Front enemy'
+  if (s.targetType === 'SELF') return tr('ตนเอง', 'Self')
+  if (s.targetType === 'RSEARCH') return tr(`ศัตรูด้านหลัง (×${s.rsearchRatio ?? 1})`, `Rear enemy (×${s.rsearchRatio ?? 1})`)
+  return tr('ศัตรูด้านหน้า', 'Front enemy')
 }
 
 // ── ความสามารถ ──
@@ -275,68 +273,64 @@ export interface AbilityRow {
 }
 
 function conditionLabel(type: string, value: string, lang: string): string | null {
-  const l = pick(lang)
   if (!type || type === 'NONE') return null
   const v = (value || '').toUpperCase()
   if (type === 'CATEGORY') {
     if (v === 'NONE') return null
-    return `${l === 'th' ? 'สาย' : 'Category'}: ${CATEGORY[v]?.[l] ?? value}`
+    return `${tr('สาย', 'Category')}: ${lx(CATEGORY[v]) ?? value}`
   }
-  if (type === 'ELEMENT') return `${l === 'th' ? 'ธาตุ' : 'Element'}: ${ELEMENT[v]?.[l] ?? value}`
-  if (type === 'SKILLTYPE') return `${l === 'th' ? 'ทักษะ' : 'Skill'}: ${SKILL_TYPE[v]?.[l] ?? value}`
-  if (type === 'APTITUDETYPE') return `${l === 'th' ? 'เป้าหมาย' : 'Target'}: ${APTITUDE[v]?.[l] ?? value}`
-  if (type === 'HP_SELF') return l === 'th' ? 'ตาม HP ของตัวเอง' : 'Own HP'
+  if (type === 'ELEMENT') return `${tr('ธาตุ', 'Element')}: ${lx(ELEMENT[v]) ?? value}`
+  if (type === 'SKILLTYPE') return `${tr('ทักษะ', 'Skill')}: ${lx(SKILL_TYPE[v]) ?? value}`
+  if (type === 'APTITUDETYPE') return `${tr('เป้าหมาย', 'Target')}: ${lx(APTITUDE[v]) ?? value}`
+  if (type === 'HP_SELF') return tr('ตาม HP ของตัวเอง', 'Own HP')
   return `${type}: ${value}`
 }
 
 function abilityEffect(a: AbilityGame, lang: string): string {
-  const l = pick(lang)
   const anti = a.aptitudeType.match(/^ANTI_(.+)$/)
-  if (anti && ANTI[anti[1]]) return l === 'th' ? `ไม่รับผล ${ANTI[anti[1]].th}` : `Immune to ${ANTI[anti[1]].en}`
+  if (anti && ANTI[anti[1]]) return tr(`ไม่รับผล ${lx(ANTI[anti[1]])}`, `Immune to ${lx(ANTI[anti[1]])}`)
   if (a.actionType === 'TIME_STACK' && STAT[a.buffFactorType]) {
     // libgame 0xc969a8: โบนัส = floor(เวลาการรบ ÷ subBuffFactor) × buffFactor (ไม่มีเพดาน · ค่าตั้งต้นก่อนคูณตามโหมด)
-    const stat = STAT[a.buffFactorType][l]
-    return l === 'th' ? `${stat} +${pctOf(a.buffFactor)} ทุก ${num(a.subBuffFactor)} วินาทีของการรบ`
-      : `${stat} +${pctOf(a.buffFactor)} every ${num(a.subBuffFactor)}s of battle`
+    const stat = lx(STAT[a.buffFactorType])!
+    return tr(`${stat} +${pctOf(a.buffFactor)} ทุก ${num(a.subBuffFactor)} วินาทีของการรบ`, `${stat} +${pctOf(a.buffFactor)} every ${num(a.subBuffFactor)}s of battle`)
   }
-  if (a.buffFactorType === 'CHANGE_SPLASH_ATK') return l === 'th' ? `เปลี่ยนการโจมตีปกติเป็นโจมตีพื้นที่ (รัศมี ${num(a.buffFactor)})` : `Normal attacks become area attacks (radius ${num(a.buffFactor)})`
-  if (a.buffFactorType === 'HP_PER_DMG_NORMAL') return l === 'th' ? `โจมตีปกติสร้างดาเมจเพิ่ม = HP ปัจจุบัน × ${pctOf(a.buffFactor)} (ไม่ผ่าน DEF)` : `Normal attacks deal extra damage = current HP × ${pctOf(a.buffFactor)} (ignores DEF)`
+  if (a.buffFactorType === 'CHANGE_SPLASH_ATK') return tr(`เปลี่ยนการโจมตีปกติเป็นโจมตีพื้นที่ (รัศมี ${num(a.buffFactor)})`, `Normal attacks become area attacks (radius ${num(a.buffFactor)})`)
+  if (a.buffFactorType === 'HP_PER_DMG_NORMAL') return tr(`โจมตีปกติสร้างดาเมจเพิ่ม = HP ปัจจุบัน × ${pctOf(a.buffFactor)} (ไม่ผ่าน DEF)`, `Normal attacks deal extra damage = current HP × ${pctOf(a.buffFactor)} (ignores DEF)`)
   if (a.actionType === 'R_MINERAL_ADD' || a.actionType === 'R_FREEZE_COOLTIME') {
-    const name = ACTION[a.actionType][l]
-    const v = a.actionType === 'R_MINERAL_ADD' ? `+${num(a.buffFactor)}` : (l === 'th' ? `${num(a.buffFactor)} วินาที` : `${num(a.buffFactor)}s`)
-    return l === 'th' ? `${name} ${v} · ทุก ${num(a.subBuffFactor)} วินาที` : `${name} ${v} · every ${num(a.subBuffFactor)}s`
+    const name = lx(ACTION[a.actionType])!
+    const v = a.actionType === 'R_MINERAL_ADD' ? `+${num(a.buffFactor)}` : (tr(`${num(a.buffFactor)} วินาที`, `${num(a.buffFactor)}s`))
+    return tr(`${name} ${v} · ทุก ${num(a.subBuffFactor)} วินาที`, `${name} ${v} · every ${num(a.subBuffFactor)}s`)
   }
   if (a.buffFactorType && a.buffFactorType !== 'NONE' && STAT[a.buffFactorType]) {
-    const stat = STAT[a.buffFactorType][l]
+    const stat = lx(STAT[a.buffFactorType])!
     const v = FLAT_STATS.has(a.buffFactorType) ? num(a.buffFactor) : pctOf(a.buffFactor)
-    return l === 'th' ? `เพิ่ม${stat} +${v}` : `${stat} +${v}`
+    return tr(`เพิ่ม${stat} +${v}`, `${stat} +${v}`)
   }
   // REVIVE: factor HP MUL — คืนชีพด้วย HP × buffFactor
   if (a.factorType === 'HP' && a.factorApplyType === 'MUL') {
-    const base = ACTION[a.actionType]?.[l] ?? 'HP'
-    return l === 'th' ? `${base} (ด้วย HP ${pctOf(a.buffFactor)})` : `${base} (HP ${pctOf(a.buffFactor)})`
+    const base = lx(ACTION[a.actionType]) ?? 'HP'
+    return tr(`${base} (ด้วย HP ${pctOf(a.buffFactor)})`, `${base} (HP ${pctOf(a.buffFactor)})`)
   }
-  if (a.actionType === 'GUTS' && a.buffFactor) return l === 'th' ? `${ACTION.GUTS.th} ${num(a.buffFactor)} วินาที` : `${ACTION.GUTS.en} ${num(a.buffFactor)}s`
-  const name = (a.actionType && a.actionType !== 'NONE' ? ACTION[a.actionType]?.[l] : undefined)
-    ?? (a.aptitudeType && a.aptitudeType !== 'NONE' ? APTITUDE[a.aptitudeType]?.[l] : undefined)
+  if (a.actionType === 'GUTS' && a.buffFactor) return `${lx(ACTION.GUTS)} ${num(a.buffFactor)}${tr(' วินาที', 's')}`
+  const name = (a.actionType && a.actionType !== 'NONE' ? lx(ACTION[a.actionType]) : undefined)
+    ?? (a.aptitudeType && a.aptitudeType !== 'NONE' ? lx(APTITUDE[a.aptitudeType]) : undefined)
   const parts: string[] = []
   if (name) parts.push(name)
-  if (a.aptitudeType === 'BARRIER' && a.buffFactor) parts.push(l === 'th' ? `ลดดาเมจ ${pctOf(a.buffFactor)} · คูลดาวน์ ${num(a.subBuffFactor)} วินาที` : `${pctOf(a.buffFactor)} less damage · ${num(a.subBuffFactor)}s cooldown`)
-  else if (a.aptitudeType === 'MINERAL_BACK' && a.buffFactor) parts.push(l === 'th' ? `คืน ${pctOf(a.buffFactor)}` : `${pctOf(a.buffFactor)} back`)
+  if (a.aptitudeType === 'BARRIER' && a.buffFactor) parts.push(tr(`ลดดาเมจ ${pctOf(a.buffFactor)} · คูลดาวน์ ${num(a.subBuffFactor)} วินาที`, `${pctOf(a.buffFactor)} less damage · ${num(a.subBuffFactor)}s cooldown`))
+  else if (a.aptitudeType === 'MINERAL_BACK' && a.buffFactor) parts.push(tr(`คืน ${pctOf(a.buffFactor)}`, `${pctOf(a.buffFactor)} back`))
   // ชนิดอื่น: ความหมายของ buffFactor ต่างกันไป (จำนวน/วินาที/สัดส่วน) — ไม่เดาหน่วย แสดงเฉพาะชื่อผล
   return parts.join(' · ') || '—'
 }
 
 /** แถวของความสามารถ: ตัวหลัก + ความสามารถย่อยที่มีผลของตัวเอง */
 export function abilityRows(a: AbilityGame, lang: string): AbilityRow[] {
-  const l = pick(lang)
   const make = (x: AbilityGame): AbilityRow => {
     const conds = [conditionLabel(x.cond1Type, x.cond1Value, lang), conditionLabel(x.cond2Type, x.cond2Value, lang)].filter(Boolean)
     return {
       chance: pctOf(x.probability),
-      when: WHEN[x.activeWhenType]?.[l] ?? x.activeWhenType,
-      mode: ON[x.activeOnType]?.[l] ?? x.activeOnType,
-      condition: conds.length ? conds.join(' · ') : (l === 'th' ? 'ไม่มีเงื่อนไขเฉพาะ' : 'None'),
+      when: lx(WHEN[x.activeWhenType]) ?? x.activeWhenType,
+      mode: lx(ON[x.activeOnType]) ?? x.activeOnType,
+      condition: conds.length ? conds.join(' · ') : (tr('ไม่มีเงื่อนไขเฉพาะ', 'None')),
       effect: abilityEffect(x, lang),
       colossus: x.affectColossus !== 0,
     }

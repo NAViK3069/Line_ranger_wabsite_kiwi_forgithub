@@ -16,7 +16,7 @@
 // ====================================================
 
 import { gameTable } from './gameData'
-import { clean, ctx, makeItem, texts, type TItem, type TText } from './infinityTower'
+import { ctx, makeItem, pick, texts, type TItem, type TText } from './infinityTower'
 import { itemStars } from './specialStage'
 import { towerSkins, type TowerSkin } from './calendar'
 
@@ -90,14 +90,14 @@ export function rangersPassData(): RangersPassData {
     if (type === 'EXP_BOOST') {
       // exp-03_nm = "3days" → ใช้ชื่อเต็ม p-exp-03 (EXP Booster(3days))
       const full = itemTx.en[`p-${cd}_nm`]
-      if (full) it.name = { en: clean(full), th: clean(itemTx.th[`p-${cd}_nm`] || full) }
+      if (full) it.name = pick(itemTx, `p-${cd}_nm`)
     } else if (type === 'T_SKIN') {
       it.icon = { url: `https://rangers.lerico.net/res/${cd}/${cd}-thum.png` }
       const n = itemTx.en[`${cd}_nm`]
-      if (n) it.name = { en: clean(n), th: clean(itemTx.th[`${cd}_nm`] || n) }
+      if (n) it.name = pick(itemTx, `${cd}_nm`)
     } else if (it.name.en === type || it.name.en === cd) {
       const n = itemTx.en[`${cd}_nm`]
-      if (n) it.name = { en: clean(n), th: clean(itemTx.th[`${cd}_nm`] || n) }
+      if (n) it.name = pick(itemTx, `${cd}_nm`)
     }
     items[k] = it
     return k
@@ -160,8 +160,8 @@ export function rangersPassData(): RangersPassData {
   const prop = texts('PROPERTIES')
   const ui: Record<string, TText> = {}
   for (const k of UI_KEYS) {
-    const en = clean(prop.en[k] ?? ''), th = clean(prop.th[k] || prop.en[k] || '')
-    if (en || th) ui[k] = { en, th }
+    const t = pick(prop, k)
+    if (t.en || t.th) ui[k] = t
   }
 
   cache = { points, bonus, seasons, towers: [...towers].sort((a, b) => a.ym.localeCompare(b.ym) || a.id.localeCompare(b.id)), items, boxes, ui }

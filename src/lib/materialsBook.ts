@@ -28,6 +28,7 @@ import { adventStageIndex } from './adventStage'
 import { eventSeasonNos, eventSeasonRewards } from './eventStage'
 import { spaceTrainIndex } from './spaceTrain'
 import { isHiddenRanger } from './hiddenRangers'
+import { tcat, tmapAll, uiText } from '@/i18n/server'
 
 type Row = Record<string, unknown>
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
@@ -109,10 +110,8 @@ function catOf(code: string): MatCat {
 }
 
 /** ชื่อบรรทัดเดียว (ไทยต่อกัน · อังกฤษเว้นวรรค) */
-const oneLine = (t: TText): TText => ({
-  en: t.en.replace(/\s+/g, ' ').trim(),
-  th: t.th.replace(/\\n|\r?\n/g, '').replace(/\s+/g, ' ').trim(),
-})
+const oneLine = (t: TText): TText => tmapAll(t, (s, l) => (l === 'th' || l === 'ja' || l === 'zh'
+  ? s.replace(/\\n|\r?\n/g, '') : s.replace(/\\n/g, ' ')).replace(/\s+/g, ' ').trim())
 
 /** รหัสเรนเจอร์ที่มีหน้ารายละเอียด (Ranger Book — .data/db/ranger-book.json ของ sync-rangers) · ไม่มีไฟล์ = null */
 function rangerBookIds(): Set<string> | null {
@@ -167,13 +166,12 @@ export function materialsBook(): Built {
     const type = key.slice(0, i), code = key.slice(i + 1)
     if (type === 'MINI_GACHA') { for (const x of boxHas(code)) add(x.c, m, k, x.a, spot, code) } else add(code, m, k, amount, spot)
   }
-  const T = (en: string, th: string): TText => ({ en, th })
 
   // Main Stage — ปกติ / Hard / Extreme (ป้าย "พื้นที่-ด่าน" แบบหน้า /main-stage)
   try {
     const ms = mainStageIndex()
     for (const mode of STAGE_MODES) for (const a of ms.modes[mode]) for (const s of a.stages) {
-      const spot = { c: s.code, l: T(`${a.no}-${s.idx}`, `${a.no}-${s.idx}`) }
+      const spot = { c: s.code, l: tcat(`${a.no}-${s.idx}`) }
       const m = `main-${mode}` as SrcMode
       for (const r of s.drops) reward(r.item, r.amount, m, 'drop', spot)
       for (const r of s.first) reward(r.item, r.amount, m, 'first', spot)
@@ -188,7 +186,7 @@ export function materialsBook(): Built {
     for (const a of areas) nameCount.set(a.name.en, (nameCount.get(a.name.en) ?? 0) + 1)
     for (const a of areas) for (const s of a.stages) {
       const ev = (nameCount.get(a.name.en) ?? 0) > 1 && a.open === 'PERIOD'
-      const l = { en: `${a.name.en}${ev ? ' (Event)' : ''} ${s.idx}`, th: `${a.name.th}${ev ? ' (อีเว้นท์)' : ''} ${s.idx}` }
+      const l = tcat(a.name, ev && ' ', ev && uiText('(อีเว้นท์)', '(Event)'), ` ${s.idx}`)
       const spot: MatSpot = { c: s.code, l, ...(a.useable ? {} : { off: 1 as const }) }
       for (const r of s.drops) reward(r.item, r.amount, 'special', 'drop', spot)
       for (const r of s.first) reward(r.item, r.amount, 'special', 'first', spot)
@@ -198,12 +196,12 @@ export function materialsBook(): Built {
   // Advent Stage — พื้นที่ + ระดับ
   try {
     const DIFF: Record<string, TText> = {
-      very_easy: T('Very Easy', 'ง่ายมาก'), easy: T('Easy', 'ง่าย'), normal: T('Normal', 'ปกติ'), hard: T('Hard', 'ยาก'), very_hard: T('Very Hard', 'ยากมาก'),
+      very_easy: uiText('ง่ายมาก', 'Very Easy'), easy: uiText('ง่าย', 'Easy'), normal: uiText('ปกติ', 'Normal'), hard: uiText('ยาก', 'Hard'), very_hard: uiText('ยากมาก', 'Very Hard'),
     }
     for (const a of adventStageIndex().areas) for (const s of a.stages) {
-      const d = DIFF[s.diff] ?? T(s.diff, s.diff)
+      const d = DIFF[s.diff] ?? tcat(s.diff)
       // หลายระดับของพื้นที่เดียวกัน → รวมเป็นชิปเดียวตอนประกอบ (collapseAdvent)
-      const spot = { c: s.code, l: { en: `${a.name.en} · ${d.en}`, th: `${a.name.th} · ${d.th}` }, g: a.code, gl: a.name }
+      const spot = { c: s.code, l: tcat(a.name, ' · ', d), g: a.code, gl: a.name }
       for (const r of s.drops) reward(r.item, r.amount, 'advent', 'drop', spot)
       for (const r of s.first) reward(r.item, r.amount, 'advent', 'first', spot)
     }
@@ -212,7 +210,7 @@ export function materialsBook(): Built {
   // Infinity Tower — รางวัลผ่านชั้น + ภารกิจ (c = เลขชั้น → /infinity-tower?f=<no>)
   try {
     for (const f of towerIndex().floors) {
-      const spot = { c: String(f.no), l: T(`${f.no}F`, `ชั้น ${f.no}`) }
+      const spot = { c: String(f.no), l: uiText(`ชั้น ${f.no}`, `${f.no}F`) }
       if (f.reward.item) reward(f.reward.item.item, f.reward.item.amount, 'tower', 'clear', spot)
       for (const ms of f.missions) reward(ms.reward.item, ms.reward.amount, 'tower', 'mission', spot)
     }
@@ -223,7 +221,7 @@ export function materialsBook(): Built {
     for (const no of eventSeasonNos().sort((a, b) => a - b)) {
       const r = eventSeasonRewards(no)
       if (!r) continue
-      const spot = { c: String(no), l: T(`#${no}`, `ครั้งที่ ${no}`) }
+      const spot = { c: String(no), l: uiText(`ครั้งที่ ${no}`, `#${no}`) }
       for (const t of r.point) for (const x of t.rewards) reward(x.item, x.amount, 'event', 'point', spot)
       for (const t of [...r.personal, ...r.guild]) for (const x of t.rewards) reward(x.item, x.amount, 'event', 'rank', spot)
     }
@@ -231,11 +229,11 @@ export function materialsBook(): Built {
 
   // Space Train — กล่องดาว (ระดับ + ชนิดกล่อง)
   try {
-    const DIFF: Record<string, TText> = { EASY: T('Easy', 'ง่าย'), NORMAL: T('Normal', 'ปกติ'), HARD: T('Hard', 'ยาก') }
+    const DIFF: Record<string, TText> = { EASY: uiText('ง่าย', 'Easy'), NORMAL: uiText('ปกติ', 'Normal'), HARD: uiText('ยาก', 'Hard') }
     for (const b of spaceTrainIndex().boxes) {
-      const d = DIFF[b.diff] ?? T(b.diff, b.diff)
-      const kind = b.type === 'RARE' ? T('Rare box', 'กล่องหายาก') : T('Normal box', 'กล่องธรรมดา')
-      const spot = { c: `${b.diff}-${b.type}`, l: { en: `${d.en} · ${kind.en}`, th: `${d.th} · ${kind.th}` } }
+      const d = DIFF[b.diff] ?? tcat(b.diff)
+      const kind = b.type === 'RARE' ? uiText('กล่องหายาก', 'Rare box') : uiText('กล่องธรรมดา', 'Normal box')
+      const spot = { c: `${b.diff}-${b.type}`, l: tcat(d, ' · ', kind) }
       for (const x of b.rewards) reward(x.item, x.amount, 'train', 'box', spot)
     }
   } catch (e) { console.warn('  ! materials-book: space train —', e instanceof Error ? e.message : e) }
@@ -287,7 +285,7 @@ export function materialsBook(): Built {
     for (const list of byArea.values()) {
       const [f] = list
       out.push(list.length > 1 && f.gl
-        ? { c: f.c, l: { en: `${f.gl.en} · ${list.length} levels`, th: `${f.gl.th} · ${list.length} ระดับ` } }
+        ? { c: f.c, l: tcat(f.gl, ' · ', uiText(`${list.length} ระดับ`, `${list.length} levels`)) }
         : { c: f.c, l: f.l })
     }
     return { ...s, at: out }
@@ -322,7 +320,7 @@ export function materialsBook(): Built {
     const desc = pick(itemTx, `${code}_desc`, '')
     detail.set(code, {
       c: code,
-      desc: { en: desc.en, th: desc.th },
+      desc,
       ex: [num(r.extractionCrystal1Gain), num(r.extractionCrystal2Gain), num(r.extractionCrystal3Gain)],
       prod: lab ? {
         t: num(r.productionExecuteTime),

@@ -19,7 +19,7 @@
 import fs from 'fs'
 import path from 'path'
 import { gameEvolveChain, gameTable } from './gameData'
-import { pick, texts, type TText } from './infinityTower'
+import { mapT, pick, texts, type TText } from './infinityTower'
 import { eventStageIndex } from './eventStage'
 import { guildRaidIndex } from './guildRaid'
 import { spaceTrainIndex } from './spaceTrain'
@@ -210,7 +210,7 @@ function buildUnits(): Record<string, CalUnit[]> {
     const fx = Number(u.faceCenterX), fy = Number(u.faceCenterY)
     ;(out[c.ym] ??= []).push({
       id: c.root,
-      n: { en: cleanUnitName(name.en), th: cleanUnitName(name.th) },
+      n: mapT(name, cleanUnitName),
       g: Number(u.grade ?? gm) || gm,
       gm,
       ...(fx > 0 && fy > 0 ? { fc: [fx, fy] as [number, number] } : {}),
@@ -288,7 +288,7 @@ export function towerSkins(): TowerSkin[] {
       season = t.season + (idx(t.kr) - idx(k!)); k = t.kr
     }
     if (!k || Number(k.slice(0, 4)) < FIRST_YEAR) continue
-    out.push({ id: t.id, n: { en: clean(t.name.en), th: clean(t.name.th || t.name.en) }, ...(season ? { s: season } : {}), ym: k })
+    out.push({ id: t.id, n: mapT(t.name, clean), ...(season ? { s: season } : {}), ym: k })
   }
   return out
 }

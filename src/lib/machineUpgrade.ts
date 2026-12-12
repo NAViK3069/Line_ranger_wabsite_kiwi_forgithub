@@ -15,7 +15,9 @@
 // ====================================================
 
 import { gameTable } from './gameData'
-import { clean, texts, type TText } from './infinityTower'
+import { clean, texts, tmap, type TText } from './infinityTower'
+import type { GameLang } from '@/i18n/langs'
+import { uiText } from '@/i18n/server'
 
 type Row = Record<string, unknown>
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0)
@@ -96,21 +98,22 @@ export function machineUpgradeData(): MachineUpgradeData {
   const prop = texts('PROPERTIES'), lab = texts('LABORATORY')
   /** หัวข้อ: ตัดบรรทัด (ภาษาไทยต่อกันไม่เว้นวรรค) · คำอธิบาย (keepLines): เก็บการขึ้นบรรทัดแบบในเกมไว้เป็น \n */
   const pick = (key: string, keepLines = false): TText => {
-    const en = prop.en[key] ?? lab.en[key] ?? ''
-    const th = prop.th[key] ?? lab.th[key] ?? ''
     const lines = (s: string) => s.split(/\\n|\r?\n/).map(x => clean(x)).filter(Boolean)
-    return keepLines
-      ? { en: lines(en).join('\n'), th: lines(th || en).join('\n') }
-      : { en: lines(en).join(' '), th: th ? lines(th).join('') : lines(en).join(' ') }
+    return tmap(l => {
+      const v = prop[l][key] ?? lab[l][key] ?? ''
+      if (!v) return l === 'en' || l === 'th' ? lines(prop.en[key] ?? lab.en[key] ?? '').join(keepLines ? '\n' : ' ') : ''
+      return lines(v).join(keepLines ? '\n' : l === 'th' || l === 'zh' || l === 'ja' ? '' : ' ')
+    })
   }
   /** "Master\nUser Level" → Master · "ผู้เล่นระดับ\nมาสเตอร์" → มาสเตอร์ */
-  const tierName = (key: string, line: 0 | 1, lang: 'en' | 'th') => {
+  const tierName = (key: string, lang: GameLang) => {
     const s = (prop[lang][key] ?? lab[lang][key] ?? '').split(/\\n|\r?\n/)
+    const line = lang === 'th' ? 1 : 0   // ไทยกลับลำดับ: "ผู้เล่นระดับ\nมาสเตอร์"
     return clean(s[line] ?? s[0] ?? '')
   }
   const tiers: MuTier[] = TIER_KEYS.map(([k, key]) => key
-    ? { k, n: { en: tierName(`UPGRADE_MAIN_LEVEL_LIMIT_${key}_NONUM`, 0, 'en'), th: tierName(`UPGRADE_MAIN_LEVEL_LIMIT_${key}_NONUM`, 1, 'th') } }
-    : { k, n: { en: 'Normal', th: 'ปกติ' } })
+    ? { k, n: tmap(l => tierName(`UPGRADE_MAIN_LEVEL_LIMIT_${key}_NONUM`, l)) }
+    : { k, n: uiText('ปกติ', 'Normal') })
 
   const cats: MuCat[] = []
   for (const c of CATS) {

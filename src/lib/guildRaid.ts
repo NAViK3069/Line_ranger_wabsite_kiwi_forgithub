@@ -28,7 +28,7 @@
 import { skillGame } from '@/lib/buildRangerStats'
 import type { SkillGame } from '@/lib/rangerGameCalc'
 import { gameTable } from './gameData'
-import { clean, ctx, makeItem, pick, texts, unitDisplayName, type TItem, type TReward, type TText } from './infinityTower'
+import { ctx, makeItem, pick, texts, unitDisplayName, type TItem, type TReward, type TText } from './infinityTower'
 import { itemStars } from './specialStage'
 import { stageWaves, type MainStageDetail } from './mainStage'
 
@@ -296,8 +296,8 @@ export function guildRaidIndex(): GuildRaidIndex {
   // ข้อความเกม
   const ui: Record<string, TText> = {}
   const put = (t: ReturnType<typeof texts>, k: string) => {
-    const en = clean(t.en[k] ?? ''), th = clean(t.th[k] || t.en[k] || '')
-    if (en || th) ui[k] = { en, th }
+    const v = pick(t, k)
+    if (v.en || v.th) ui[k] = v
   }
   const prop = texts('PROPERTIES'), guild = texts('GUILD'), mission = texts('MISSION')
   for (const k of Object.keys(prop.en)) {

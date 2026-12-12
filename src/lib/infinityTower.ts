@@ -21,24 +21,25 @@
 // ====================================================
 
 import { gameTable, gameText } from './gameData'
+import { GAME_LANGS, type GameLang, type TText } from '@/i18n/langs'
 
 type Row = Record<string, unknown>
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const str = (v: unknown): string => (v == null ? '' : String(v))
 
-export interface TText { en: string; th: string }
+export type { TText }
 /** รูปจาก atlas ของเกม (plist + png) หรือไฟล์รูปเดี่ยว */
 export type TIcon = { atlas: AtlasKey; frame: string } | { url: string }
 /** atlas ที่หน้าใช้ — client แปลงเป็น URL เอง (lerico ผ่าน Worker / ของเราใน /gameres) */
 export type AtlasKey = 'main' | 'main16' | 'mission' | 'ui' | 'popup' | 'minigacha' | 'endlesspopup'
   | 'area' | 'area2' | 'area3' | 'areahard' | 'entry' | 'entryico' | 'battleicon' | 'commonui' | 'treasure' | 'treasure16'
   | 'specialui' | 'specialui16' | 'specialentry' | 'starlayer'
-  | 'advent' | 'adventui' | 'advml_th' | 'advml_en'
+  | 'advent' | 'adventui' | 'advml_th' | 'advml_en' | 'advml_ja' | 'advml_tw' | 'advml_ko'
   | 'evmain' | 'evlevel' | 'evinfo' | 'evreward' | 'evbattle' | 'evticket' | 'evit_heal' | 'evit_shield' | 'evit_speedup' | 'evit_shelling'
   | 'laby' | 'laby16' | 'labyicon' | 'labyicon16' | 'labybattle'
-  | 'stui' | 'stml_th' | 'stml_en' | 'stbattle' | 'stpylon'
+  | 'stui' | 'stml_th' | 'stml_en' | 'stml_ja' | 'stml_tw' | 'stbattle' | 'stpylon'
   | 'rpass' | 'rpass16'
-  | 'upg' | 'upg16' | 'upgml_th' | 'upgml_en' | 'upgmax_th' | 'upgmax_en' | 'mucom'
+  | 'upg' | 'upg16' | 'upgml_th' | 'upgml_en' | 'upgml_ja' | 'upgml_tw' | 'upgmax_th' | 'upgmax_en' | 'upgmax_ja' | 'upgmax_tw' | 'mucom'
   | 'grmain' | 'grenter' | 'grbg' | 'grcollabo' | 'gbuff' | 'gbpvp' | 'gra01' | 'gra02' | 'gra03' | 'gra04' | 'gra05' | 'gra06' | 'gra07' | 'gra08'
 
 /** ไอเทมรางวัล (เก็บครั้งเดียวใน TowerIndex.items — key = "<rewardType>:<code>") */
@@ -104,11 +105,47 @@ export interface TowerIndex {
 
 // ── ข้อความ ──
 export const clean = (s: string) => s.replace(/\\n|\r?\n/g, ' ').replace(/[ \t]+/g, ' ').trim()
-export type Tx = { en: Record<string, string>; th: Record<string, string> }
-export const texts = (msgType: string): Tx => ({ en: gameText('en', msgType), th: gameText('th', msgType) })
+/** ข้อความเกมทุกภาษา (en th ko zh ja) ของ msgType */
+export type Tx = Record<GameLang, Record<string, string>>
+export const texts = (msgType: string): Tx =>
+  Object.fromEntries(GAME_LANGS.map(l => [l, gameText(l, msgType)])) as Tx
+/**
+ * สร้าง TText จากฟังก์ชันต่อภาษา — en/th มีเสมอ · ko/zh/ja ใส่เฉพาะที่มีและต่างจาก en (ไม่มี = หน้าเว็บใช้ en)
+ * ใช้แทน { en: f(x.en), th: f(x.th) } ทุกที่ที่สร้างข้อความเกม
+ */
+export function tmap(f: (l: GameLang) => string | undefined | null): TText {
+  const en = f('en') ?? ''
+  const out: TText = { en, th: f('th') || en }
+  for (const l of ['ko', 'zh', 'ja'] as const) {
+    const v = f(l)
+    if (v && v !== en) out[l] = v
+  }
+  return out
+}
+/** ข้อความเกมแปลงทุกภาษา (เช่น ตัดวงเล็บ / ต่อท้าย) */
+export const mapT = (t: TText, f: (s: string, l: GameLang) => string): TText =>
+  tmap(l => (l === 'en' || l === 'th' || t[l] ? f(l === 'en' ? t.en : l === 'th' ? t.th : t[l]!, l) : undefined))
+/**
+ * ข้อความเกมที่ตัดบรรทัดไว้สำหรับป้าย (\n จริง หรือ "\\n" ตัวอักษร) — ไทย/จีน/ญี่ปุ่นไม่เว้นวรรคระหว่างคำ:
+ * ขึ้นบรรทัดระหว่างอักษรพวกนี้ต้องต่อกันเลย ("ดาวเคราะห์\nอินุยาฉะ" → "ดาวเคราะห์อินุยาฉะ") · อื่นๆ เป็นช่องว่างตอน clean()
+ */
+const TIGHT = /([\p{Script=Thai}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー])[ \t]*(?:\r?\n|\\n)[ \t]*(?=[\p{Script=Thai}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー])/gu
+export const joinTight = (v: string) => v.replace(TIGHT, '$1')
+const unwrapCache = new WeakMap<Tx, Tx>()
+/** ต่อบรรทัดของข้อความทั้งชุด (ทุกภาษา) — cache ต่อชุด */
+export function unwrapTx(t: Tx): Tx {
+  let u = unwrapCache.get(t)
+  if (!u) {
+    u = Object.fromEntries(GAME_LANGS.map(l => [l, Object.fromEntries(Object.entries(t[l]).map(([k, v]) => [k, joinTight(v)]))])) as Tx
+    unwrapCache.set(t, u)
+  }
+  return u
+}
+/** ข้อความภาษาเดียวกันทุกภาษา (ชื่อในฐานข้อมูล / รหัส) */
+export const same = (s: string): TText => ({ en: s, th: s })
 export function pick(t: Tx, key: string, fallback = ''): TText {
-  const en = t.en[key] ?? '', th = t.th[key] ?? ''
-  return { en: clean(en || fallback), th: clean(th || en || fallback) }
+  const en = t.en[key] ?? ''
+  return tmap(l => (l === 'en' ? clean(en || fallback) : l === 'th' ? clean(t.th[key] || en || fallback) : t[l][key] ? clean(t[l][key]) : undefined))
 }
 
 // ── ไอคอน ──
@@ -166,17 +203,17 @@ export function unitDisplayName(code: string, c: Ctx): TText {
   const nameCode = str(u?.unitNameCode) || `${code}_nm`
   if (c.unitTx.en[nameCode]) return pick(c.unitTx, nameCode)
   const suffix = code.replace(/^[a-z]\d+[a-z]?-/, '')
-  const same = (c.bySuffix.get(suffix) ?? []).filter(k => k !== nameCode)
+  const alike = (c.bySuffix.get(suffix) ?? []).filter(k => k !== nameCode)
   const names = (keys: string[]) => new Set(keys.map(k => clean(c.unitTx.en[k])))
-  let keys = same
-  if (names(keys).size > 1) keys = same.filter(k => /^u[89]\d/.test(k))
+  let keys = alike
+  if (names(keys).size > 1) keys = alike.filter(k => /^u[89]\d/.test(k))
   if (keys.length && names(keys).size === 1) return pick(c.unitTx, keys[0])
   const db = str(u?.unitName) || code
-  return { en: db, th: db }
+  return same(db)
 }
 
 export function makeItem(type: string, code: string, c: Ctx): TItem {
-  let name: TText = { en: code, th: code }, icon: TIcon | null = null
+  let name: TText = same(code), icon: TIcon | null = null
   if (type === 'MINI_GACHA') {
     name = pick(c.mini, `${code}_nm`, code)
     const box = c.boxOf.get(code)

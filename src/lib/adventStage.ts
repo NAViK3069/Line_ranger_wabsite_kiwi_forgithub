@@ -21,7 +21,7 @@
 // ====================================================
 
 import { gameTable } from './gameData'
-import { ctx, makeItem, pick, texts, unitDisplayName, type TItem, type TReward, type TText, type Tx } from './infinityTower'
+import { ctx, makeItem, pick, texts, unitDisplayName, unwrapTx, type TItem, type TReward, type TText } from './infinityTower'
 import { stageWaves, type MainStageDetail, type MSEnemy } from './mainStage'
 import { itemStars } from './specialStage'
 
@@ -164,12 +164,8 @@ export function adventStageIndex(): AdventStageIndex {
     hyperUse.get(k)!.add(str(m.unitCode))
   }
 
-  /** ชื่อพื้นที่: ข้อความเกมตัดบรรทัดไว้สำหรับป้าย — ไทยต่อไทย = ต่อกันเลย · อื่นๆ = เว้นวรรค */
-  const unwrap = (t: Tx): Tx => {
-    const one = (r: Record<string, string>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k,
-      v.replace(/(\p{Script=Thai})[ \t]*(?:\r?\n|\\n)[ \t]*(?=\p{Script=Thai})/gu, '$1')]))
-    return { en: one(t.en), th: one(t.th) }
-  }
+  /** ชื่อพื้นที่: ข้อความเกมตัดบรรทัดไว้สำหรับป้าย — ไทย/จีน/ญี่ปุ่น = ต่อกันเลย · อื่นๆ = เว้นวรรค */
+  const unwrap = unwrapTx
   // ข้อความ PROPERTIES / ABILITY ของเกมก็ตัดบรรทัดกลางคำไว้ (เช่น "เพิ่ม" แยกเป็นสองบรรทัด) — ต่อแบบเดียวกัน
   const areaText = unwrap(texts('ADVENT_AREA')), prop = unwrap(texts('PROPERTIES')), abTx = unwrap(texts('ABILITY'))
 

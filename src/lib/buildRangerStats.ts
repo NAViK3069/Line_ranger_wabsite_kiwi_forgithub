@@ -18,6 +18,19 @@ import {
 import { ensureTriggerBasisLoaded, getTriggerBasis, type TriggerBasis } from '@/lib/rangerTriggerBasis'
 import type { RangerGrowthInput } from '@/lib/rangerLevelCalc'
 import { gameTable, gameText, gameUnit } from '@/lib/gameData'
+import { GAME_LANGS, type GameLang, type TText } from '@/i18n/langs'
+
+/** ข้อความเกมทุกภาษา (ko/zh/ja ใส่เฉพาะที่มีและต่างจาก en) */
+function gameTx(msgType: string): Record<GameLang, Record<string, string>> {
+  return Object.fromEntries(GAME_LANGS.map(l => [l, gameText(l, msgType)])) as Record<GameLang, Record<string, string>>
+}
+function txOf(f: (l: GameLang) => string): TText {
+  const out: TText = { en: f('en'), th: f('th') }
+  for (const l of ['ko', 'zh', 'ja'] as const) { const v = f(l); if (v && v !== out.en) out[l] = v }
+  return out
+}
+/** ภาษาที่ไม่เว้นวรรคระหว่างคำ — ต่อบรรทัดเลย */
+const tightLang = (l: GameLang) => l === 'th' || l === 'zh' || l === 'ja'
 import type { AbilityGame, AbilityStageRate, LevelRules, PotentialSlot, SkillGame } from '@/lib/rangerGameCalc'
 
 // ── Response types ──────────────────────────────────
@@ -178,7 +191,7 @@ function potentialOf(groupId: string): PotentialSlot[] | null {
   const g = gameTable('potential_stat_group').find(r => r.group_id === groupId)
   if (!g) return null
   const info = new Map(gameTable('potential_stat_info').map(r => [String(r.stat_id), r]))
-  const en = gameText('en', 'PROPERTIES'), th = gameText('th', 'PROPERTIES')
+  const tx = gameTx('PROPERTIES')
   const clean = (v: string | undefined) => (v ?? '').replace(/\\n|\n/g, ' ').replace(/\s+/g, ' ').trim()
   const slots: PotentialSlot[] = []
   for (let i = 1; i <= 5; i++) {
@@ -190,11 +203,11 @@ function potentialOf(groupId: string): PotentialSlot[] | null {
       .filter(t => t.type)
       .map(t => ({
         ...t,
-        label: { en: clean(en[`POTENTIAL_STAT_${t.type}_nm`]), th: clean(th[`POTENTIAL_STAT_${t.type}_nm`]) },
+        label: txOf(l => clean(tx[l][`POTENTIAL_STAT_${t.type}_nm`])),
       }))
     slots.push({
       order: i, id, max: n(r.max_lv, 500), types,
-      name: { en: clean(en[`POTENTIAL_TYPE_NAME_${id}_nm`]) || id, th: clean(th[`POTENTIAL_TYPE_NAME_${id}_nm`]) },
+      name: txOf(l => clean(tx[l][`POTENTIAL_TYPE_NAME_${id}_nm`]) || (l === 'en' ? id : '')),
     })
   }
   return slots.length ? slots : null
@@ -205,14 +218,14 @@ export interface LabMaterial {
   count: number
   /** true = วัสดุเป็นเรนเจอร์ (รูป = ไอคอนเรนเจอร์) · false = ไอเทม (evolve_icon) */
   unit: boolean
-  name: { en: string; th: string }
+  name: TText
 }
 export interface LabEvolution {
   /** unit_evln_mtrl.evolveMaterialType: EVOLUTION / TRANSCEND / HYPER / ELEMENT / SWITCH_TRANSCEND / SWITCH_HYPER */
   kind: string
   /** ร่างที่ได้ (unitCodeAfterEvolution / …Transcendence / …Hyper) — null = ไม่เปลี่ยนร่าง */
   target: string | null
-  targetName: { en: string; th: string } | null
+  targetName: TText | null
   /** เหรียญที่ใช้ — game_factor EVOLUTION_NEED_COIN_GRADE<เกรด>[_TRANSCENDENT|_HYPER] · null = ไม่มีในตาราง */
   coin: number | null
   materials: LabMaterial[]
@@ -235,9 +248,10 @@ function labOf(u: Record<string, unknown> | null): RangerLab {
   if (!u) return { extraction, evolution: [] }
   const code = str(u.unitCode)
   const grade = n(u.grade)
-  const unitEn = gameText('en', 'UNIT'), unitTh = gameText('th', 'UNIT')
-  const itemEn = gameText('en', 'ITEM'), itemTh = gameText('th', 'ITEM')
-  const unitName = (c: string) => ({ en: oneLineName(unitEn[`${c}_nm`]) || c, th: oneLineName(unitTh[`${c}_nm`], '') })
+  const unitTx = gameTx('UNIT'), itemTx = gameTx('ITEM')
+  const nameIn = (tx: Record<GameLang, Record<string, string>>, c: string) =>
+    txOf(l => oneLineName(tx[l][`${c}_nm`], tightLang(l) ? '' : ' ') || (l === 'en' ? c : ''))
+  const unitName = (c: string) => nameIn(unitTx, c)
   const rows = gameTable('unit_evln_mtrl').filter(r => r.unitCode === code)
   const kinds = ['EVOLUTION', 'TRANSCEND', 'HYPER', 'ELEMENT', 'SWITCH_TRANSCEND', 'SWITCH_HYPER']
   const targetOf: Record<string, string> = {
@@ -261,7 +275,7 @@ function labOf(u: Record<string, unknown> | null): RangerLab {
         const isUnit = /^[ug]\d/.test(c)
         return {
           code: c, count: n(r.count), unit: isUnit,
-          name: isUnit ? unitName(c) : { en: oneLineName(itemEn[`${c}_nm`]) || c, th: oneLineName(itemTh[`${c}_nm`], '') },
+          name: isUnit ? unitName(c) : nameIn(itemTx, c),
         }
       }),
     })

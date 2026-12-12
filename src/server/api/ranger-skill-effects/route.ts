@@ -15,7 +15,7 @@ import { ensureRangerBundle, getAllRawRangers, getRawSkill, skillIconUrlFromRaw 
 import { gameText } from '@/lib/gameData'
 import type { RangerAbilitiesPayload } from '@/server/api/ranger-abilities/route'
 
-const LANGS = ['en', 'th'] as const
+const LANGS = ['en', 'th', 'ko', 'zh', 'ja'] as const
 type Lang = typeof LANGS[number]
 
 /** atk = สกิลโจมตี (เล็งศัตรู), buff = สกิลบัฟ/ช่วยเหลือ (targetType = SELF) */
@@ -40,7 +40,7 @@ function effectKey(line: string): string {
     // ตัวคูณหน้าเลข: "ATK ×200%" / "พลังโจมตี x 450%"
     .replace(/(^|\s)[×x]\s*(?=\d)/gi, ' ')
     // ตัวเลข + หน่วยที่ติดมา
-    .replace(/[+-]?\d[\d.,]*\s*(%|วินาที|วิ|sec(?:onds?)?\b|หน่วย|ครั้ง|ตัว|times?\b|units?\b)?/gi, ' ')
+    .replace(/[+-]?\d[\d.,]*\s*(%|วินาที|วิ|sec(?:onds?)?\b|หน่วย|ครั้ง|ตัว|times?\b|units?\b|秒|초|回|次|회|명|개|体|體|名)?/gi, ' ')
     // เศษที่ค้างหลังตัดเลข: % ลอย ๆ / วงเล็บปิดเกิน
     .replace(/(^|\s)%(?=\s|$)/g, ' ')
     .replace(/^([^(（]*)[)）]/, '$1 ')

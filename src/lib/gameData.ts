@@ -7,7 +7,7 @@
 //   • เครื่องผู้ดูแล: สคริปต์ส่วนตัวดึงไฟล์ล่าสุดจาก rangers.lerico.net/res/_raw/ มาถอด แล้วเขียนไว้ที่นี่
 //   • GitHub Actions: ดึงจาก branch `gamedata` (มีแต่ JSON ที่ถอดแล้ว)
 //   db/<ตาราง>.json   = แถวทั้งหมดของตาราง DB ของเกม (ชื่อคอลัมน์ตามเกม · ทศนิยม float32 เขียนแบบสั้นสุดที่ได้ค่าเดิม)
-//   lang/<ไฟล์>.json  = { msgType: { ภาษา: { dataCode: ข้อความ } } } ภาษา en / th / zh-Hant
+//   lang/<ไฟล์>.json  = { msgType: { ภาษา: { dataCode: ข้อความ } } } ภาษา en / th / zh-Hant / ja / ko
 //   manifest.json     = ไฟล์ต้นทางแต่ละตัว (ชื่อ · เวลาอัปเดต · sha256) + จำนวนแถว
 //
 // ฟังก์ชัน gameRangersBasics / gameSkills / gameAbilities สร้างข้อมูลรูปแบบเดียวกับที่เว็บเคยใช้ (ฟิลด์ชื่อเดิม)
@@ -74,7 +74,7 @@ function langFiles(): Map<string, LangFile> {
 }
 
 /** รหัสภาษาที่เว็บใช้ → รหัสในไฟล์เกม (zh = จีนตัวเต็ม) */
-const LANG_CODE: Record<string, string> = { en: 'en', th: 'th', zh: 'zh-Hant', 'zh-hant': 'zh-Hant', 'zh-Hant': 'zh-Hant' }
+const LANG_CODE: Record<string, string> = { en: 'en', th: 'th', ko: 'ko', ja: 'ja', zh: 'zh-Hant', 'zh-hant': 'zh-Hant', 'zh-Hant': 'zh-Hant', 'zh-tw': 'zh-Hant' }
 
 /** ข้อความทั้งหมดของ msgType ในภาษานั้น เช่น gameText('th', 'UNIT')['u1317e-brown_nm'] */
 export function gameText(lang: string, msgType: string): Record<string, string> {
@@ -308,17 +308,26 @@ export function gameProjectileUnit(unitCode: string): Row | null {
 }
 
 // ── ข้อความทางการ (ช่วยจัดรูป) ─────────────────────────────────────────
-export type GameLocalized = { en?: string; th?: string }
-type Tri = { zh: string; th: string; en: string }
+/** ข้อความทางการหลายภาษา (zh = จีนตัวเต็ม · ไม่มีภาษาไหน = ใช้ en) */
+export type GameLocalized = { en?: string; th?: string; ko?: string; ja?: string; zh?: string }
+type Tri = { zh: string; th: string; en: string; ko: string; ja: string }
 /** "\n" แบบตัวอักษร → ขึ้นบรรทัดจริง · ยุบบรรทัดว่างซ้ำ */
 const normText = (s: string | undefined) => (s ?? '').replace(/\\n/g, '\n').replace(/\r/g, '').replace(/\n{2,}/g, '\n').trim()
 /** ชื่อสั้นในบรรทัดเดียว (ชื่อในไฟล์ภาษาบางตัวมี \n ฝังไว้จัดหน้าในเกม) — ไทย/จีนต่อกันเลย อังกฤษเว้นวรรค */
 const oneLine = (s: string | undefined, sep = ' ') => (s ?? '').replace(/\s*(?:\\n|[\r\n]+)\s*/g, sep).replace(/\s+/g, ' ').trim()
 function textTri(msgType: string, key: string): Tri {
-  return { zh: gameText('zh', msgType)[key] ?? '', th: gameText('th', msgType)[key] ?? '', en: gameText('en', msgType)[key] ?? '' }
+  const t = (l: string) => gameText(l, msgType)[key] ?? ''
+  return { zh: t('zh'), th: t('th'), en: t('en'), ko: t('ko'), ja: t('ja') }
 }
-const loc = (th: string, en: string): GameLocalized | undefined =>
-  th || en ? { ...(en ? { en } : {}), ...(th ? { th } : {}) } : undefined
+/** เก็บเฉพาะภาษาที่มีข้อความ (ko/ja/zh ที่ซ้ำกับ en ไม่ต้องเก็บ) */
+const loc = (o: Partial<Record<keyof GameLocalized, string>>): GameLocalized | undefined => {
+  const out: GameLocalized = {}
+  for (const k of ['en', 'th', 'ko', 'ja', 'zh'] as const) {
+    const v = o[k]
+    if (v && (k === 'en' || k === 'th' || v !== o.en)) out[k] = v
+  }
+  return Object.keys(out).length ? out : undefined
+}
 /**
  * คำอธิบายรูปแบบเกม: บรรทัดนำ (เงื่อนไข) ตามด้วยรายการ "* ผล" ทีละบรรทัด
  * บรรทัดที่ไม่มี * ต่อจากรายการ = ข้อความต่อของรายการก่อนหน้า (เกมตัดบรรทัดเพื่อจัดหน้า)
@@ -360,6 +369,8 @@ export interface GameTalent {
     description: string
     descriptionTh?: string
     descriptionEn?: string
+    descriptionKo?: string
+    descriptionJa?: string
     triggerRate: string
     condition: string
     conditionTemplate: string
@@ -391,19 +402,21 @@ export function gameTalent(unitCode: string): GameTalent {
   // ไม่มีข้อความทางการสักภาษา = ยูนิตฝั่งศัตรู/ทดสอบ ไม่ใช่ทาเลนต์ที่ผู้เล่นเห็น
   if (!desc.zh && !desc.th && !desc.en) return { hasTalent: false }
   const zh = splitDesc(desc.zh, ''), th = splitDesc(desc.th, ''), en = splitDesc(desc.en, ' ')
+  const ko = splitDesc(desc.ko, ' '), ja = splitDesc(desc.ja, '')
   const subs = splitCodes(ab.subAbilities).sort().map(c => gameAbility(c)).filter((x): x is Row => !!x)
   const n = Math.max(zh.bullets.length, th.bullets.length, en.bullets.length)
   const rootProb = num(ab.activeProbability, 1)
   // คำอธิบายแบบประโยคเดียว (ไม่มีรายการ *) = ผลเดียว ข้อความคือทั้งประโยค
   const items = n
-    ? Array.from({ length: n }, (_, i) => ({ zh: zh.bullets[i] ?? '', th: th.bullets[i] ?? '', en: en.bullets[i] ?? '' }))
-    : [{ zh: zh.lead, th: th.lead, en: en.lead }]
+    ? Array.from({ length: n }, (_, i) => ({ zh: zh.bullets[i] ?? '', th: th.bullets[i] ?? '', en: en.bullets[i] ?? '', ko: ko.bullets[i] ?? '', ja: ja.bullets[i] ?? '' }))
+    : [{ zh: zh.lead, th: th.lead, en: en.lead, ko: ko.lead, ja: ja.lead }]
   const buffs = items.map((t, i) => ({
     triggerRate: pct(num(subs[i]?.activeProbability, rootProb)),
     effect: t.zh, template: t.zh,
-    ...(loc(t.th, t.en) ? { effectL: loc(t.th, t.en) } : {}),
+    ...(loc({ th: t.th, en: t.en, ko: t.ko, ja: t.ja }) ? { effectL: loc({ th: t.th, en: t.en, ko: t.ko, ja: t.ja }) } : {}),
   }))
   const equipZh = gameText('zh', 'EQUIP'), equipTh = gameText('th', 'EQUIP'), equipEn = gameText('en', 'EQUIP')
+  const equipKo = gameText('ko', 'EQUIP'), equipJa = gameText('ja', 'EQUIP')
   const enh = [2, 3, 4].map(s => tl.get(code(g[`talentCodeStep${s}`]))).filter((t): t is Row => !!t && !!t.enhanceType)
   const enhanced: string[] = [], enhancedL: (GameLocalized | null)[] = [], enhancedStats: { type: string; value: number }[] = []
   for (const t of enh) {
@@ -413,8 +426,9 @@ export function gameTalent(unitCode: string): GameTalent {
     const valZh = mul ? `${(v * 100).toFixed(1)}%` : String(v)
     const val = mul ? `${+(v * 100).toFixed(2)}%` : String(v)
     enhanced.push(`${oneLine(equipZh[key], '') || type}+${valZh}`)
-    const nTh = oneLine(equipTh[key], ''), nEn = oneLine(equipEn[key])
-    enhancedL.push(loc(nTh ? `${nTh} +${val}` : '', nEn ? `${nEn} +${val}` : '') ?? null)
+    const nTh = oneLine(equipTh[key], ''), nEn = oneLine(equipEn[key]), nKo = oneLine(equipKo[key]), nJa = oneLine(equipJa[key], ''), nZh = oneLine(equipZh[key], '')
+    const withVal = (n: string) => (n ? `${n} +${val}` : '')
+    enhancedL.push(loc({ th: withVal(nTh), en: withVal(nEn), ko: withVal(nKo), ja: withVal(nJa), zh: withVal(nZh) }) ?? null)
     enhancedStats.push({ type, value: v })
   }
   return {
@@ -423,11 +437,13 @@ export function gameTalent(unitCode: string): GameTalent {
       description: normText(desc.zh),
       ...(desc.th ? { descriptionTh: normText(desc.th) } : {}),
       ...(desc.en ? { descriptionEn: normText(desc.en) } : {}),
+      ...(desc.ko && desc.ko !== desc.en ? { descriptionKo: normText(desc.ko) } : {}),
+      ...(desc.ja && desc.ja !== desc.en ? { descriptionJa: normText(desc.ja) } : {}),
       triggerRate: pct(rootProb),
       // บรรทัดนำของคำอธิบาย = เงื่อนไขที่ผลเกิด (มีเฉพาะคำอธิบายแบบมีรายการ * — แบบประโยคเดียวไม่แยกเงื่อนไข)
       condition: n ? zh.lead : '',
       conditionTemplate: n ? zh.lead : '',
-      ...(n && loc(th.lead, en.lead) ? { conditionL: loc(th.lead, en.lead) } : {}),
+      ...(n && loc({ th: th.lead, en: en.lead, ko: ko.lead, ja: ja.lead }) ? { conditionL: loc({ th: th.lead, en: en.lead, ko: ko.lead, ja: ja.lead }) } : {}),
       buffs,
     },
     enhanced, enhancedL, enhancedStats,
@@ -467,8 +483,13 @@ export interface GameGearSpec {
   name?: string
   nameTh?: string
   nameEn?: string
+  nameKo?: string
+  nameJa?: string
   descTemplatesTh?: string[]
   descTemplatesEn?: string[]
+  descTemplatesKo?: string[]
+  descTemplatesJa?: string[]
+  descTemplatesZh?: string[]
   basic?: { stat: string; value: string; perLevel?: string; statL?: GameLocalized }[]
   special?: {
     description: string
@@ -502,7 +523,7 @@ export function gameGearSpec(itemCode: string): GameGearSpec {
       stat: oneLine(st.zh, '') || type,
       value: mul ? pctRange(mn, mx) : mn === mx ? mx.toFixed(1) : `${mn.toFixed(1)} ~ ${mx.toFixed(1)}`,
       perLevel: mul ? pct(inc) : inc.toFixed(1),
-      ...(loc(oneLine(st.th, ''), oneLine(st.en)) ? { statL: loc(oneLine(st.th, ''), oneLine(st.en)) } : {}),
+      ...(loc({ th: oneLine(st.th, ''), en: oneLine(st.en), ko: oneLine(st.ko), ja: oneLine(st.ja, '') }) ? { statL: loc({ th: oneLine(st.th, ''), en: oneLine(st.en), ko: oneLine(st.ko), ja: oneLine(st.ja, '') }) } : {}),
     })
   }
   // special
@@ -540,6 +561,7 @@ export function gameGearSpec(itemCode: string): GameGearSpec {
     }
   }
   const th = [d1.th, d2.th].filter(Boolean), en = [d1.en, d2.en].filter(Boolean)
+  const ko = [d1.ko, d2.ko].filter(Boolean), ja = [d1.ja, d2.ja].filter(Boolean), zh = [d1.zh, d2.zh].filter(Boolean)
   return {
     hasSpec: basic.length > 0 || !!special,
     name: oneLine(name.zh, '') || undefined,
@@ -547,6 +569,11 @@ export function gameGearSpec(itemCode: string): GameGearSpec {
     ...(name.en ? { nameEn: oneLine(name.en) } : {}),
     ...(th.length ? { descTemplatesTh: th } : {}),
     ...(en.length ? { descTemplatesEn: en } : {}),
+    ...(name.ko && name.ko !== name.en ? { nameKo: oneLine(name.ko) } : {}),
+    ...(name.ja && name.ja !== name.en ? { nameJa: oneLine(name.ja, '') } : {}),
+    ...(ko.length ? { descTemplatesKo: ko } : {}),
+    ...(ja.length ? { descTemplatesJa: ja } : {}),
+    ...(zh.length ? { descTemplatesZh: zh } : {}),
     basic,
     special,
   }

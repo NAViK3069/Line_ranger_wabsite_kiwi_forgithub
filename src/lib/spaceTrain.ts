@@ -24,7 +24,7 @@
 // ====================================================
 
 import { gameTable } from './gameData'
-import { clean, ctx, makeItem, texts, type TItem, type TReward, type TText } from './infinityTower'
+import { ctx, makeItem, pick, texts, type TItem, type TReward, type TText } from './infinityTower'
 import { itemStars } from './specialStage'
 
 type Row = Record<string, unknown>
@@ -227,7 +227,7 @@ export function spaceTrainIndex(): SpaceTrainIndex {
       const own = mapIds.has(ym)
       const prev = String(Number(ym.slice(0, 2)) - 1).padStart(2, '0') + ym.slice(2)
       const map = own ? ym : mapIds.has(prev) ? prev : null
-      return { ym, no: i + 1, name: { en: clean(prop.en[`SPACE_TRAIN_${ym}`] ?? ''), th: clean(prop.th[`SPACE_TRAIN_${ym}`] || prop.en[`SPACE_TRAIN_${ym}`] || '') }, map, inferred: !own && !!map }
+      return { ym, no: i + 1, name: pick(prop, `SPACE_TRAIN_${ym}`), map, inferred: !own && !!map }
     })
     // ซีซั่นในอนาคต (มีชื่อไว้ล่วงหน้าแล้ว) ไม่แสดง
     .filter(s => !current || s.ym <= current)
@@ -298,11 +298,11 @@ export function spaceTrainIndex(): SpaceTrainIndex {
   const keep = /^(SPACE_TRAIN_(?!\d{4}$)|TUTORIAL_SPACE_TRAIN_|UNIT_CHANGE_SPACE_TRAIN_|NEW_STAGE_SPACE_TRAIN_|EVENT_TITLE_SPACE_TRAIN$|BALANCE_ABOUT_SPACE_COIN$|TEAM_TYPE_SPACE_TRAIN$)/
   for (const k of Object.keys(prop.en)) {
     if (!keep.test(k)) continue
-    const en = clean(prop.en[k] ?? ''), th = clean(prop.th[k] || prop.en[k] || '')
-    if (en || th) ui[k] = { en, th }
+    const t = pick(prop, k)
+    if (t.en || t.th) ui[k] = t
   }
   const item = texts('ITEM')
-  ui.TICKET = { en: clean(item.en['ni-28_nm'] ?? 'Train Ticket'), th: clean(item.th['ni-28_nm'] || item.en['ni-28_nm'] || 'Train Ticket') }
+  ui.TICKET = pick(item, 'ni-28_nm', 'Train Ticket')
 
   return { current, seasons, maps, stageRewards, ranking, boxes, pools, enemies, rentals, items, rules, ui }
 }

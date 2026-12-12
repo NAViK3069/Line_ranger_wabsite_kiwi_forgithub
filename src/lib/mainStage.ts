@@ -17,7 +17,7 @@
 
 import { gameTable } from './gameData'
 import {
-  ctx, makeItem, pick, texts, unitDisplayName,
+  ctx, makeItem, pick, texts, unitDisplayName, unwrapTx,
   type TEnemy, type TIcon, type TItem, type TReward, type TText,
 } from './infinityTower'
 
@@ -173,10 +173,7 @@ function atLevel(u: Row | undefined, rate: Row | undefined, initial: string, per
  * ("เพิ่มอัตรา\nการผลิตแร่ธาตุ" → "เพิ่มอัตราการผลิตแร่ธาตุ") · อื่นๆ ใช้ pick ตามปกติ (เป็นช่องว่าง)
  */
 function pickJoin(t: ReturnType<typeof texts>, key: string, fallback = ''): TText {
-  const p = pick(t, key, fallback)
-  const raw = t.th[key]
-  if (raw) p.th = pick({ en: {}, th: { k: raw.replace(/(\p{Script=Thai})[ \t]*(?:\\n|\r?\n)[ \t]*(?=\p{Script=Thai})/gu, '$1') } }, 'k').th
-  return p
+  return pick(unwrapTx(t), key, fallback)
 }
 
 // ── สมบัติของพื้นที่ ──

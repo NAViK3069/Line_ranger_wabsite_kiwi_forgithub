@@ -62,11 +62,11 @@ export interface SkillGame {
 export interface PotentialSlot {
   order: number
   id: string
-  name: { en: string; th: string }
+  name: { en: string; th: string; ko?: string; zh?: string; ja?: string }
   /** เลเวลสูงสุดของช่อง (max_lv) */
   max: number
   /** ชนิดค่าพลัง (ชนิดเดียวกับเกียร์) + ค่าต่อ 1 เลเวล */
-  types: { type: string; per: number; label: { en: string; th: string } }[]
+  types: { type: string; per: number; label: { en: string; th: string; ko?: string; zh?: string; ja?: string } }[]
 }
 
 /**

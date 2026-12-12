@@ -13,7 +13,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { gameText } from '@/lib/gameData'
 
-const SUPPORTED_LANGS = ['en', 'th'] as const
+// zh = จีนตัวเต็มของเกม (zh-Hant) · id ไม่มีในเกม → หน้าเว็บใช้ en
+const SUPPORTED_LANGS = ['en', 'th', 'ko', 'zh', 'ja'] as const
 type Lang = typeof SUPPORTED_LANGS[number]
 
 // CUSTOM = ข้อความที่ lerico เขียนเอง (ไม่ได้มาจากเกม) — คืนว่างเสมอ (ไม่มีหน้าไหนใช้ แต่คงคีย์ไว้ให้หน้าตา JSON เดิม)
@@ -34,7 +35,7 @@ function fetchOneType(lang: Lang, type: string): Record<string, string> {
   // ทำความสะอาด: ลบ \n, collapse spaces
   //   ชื่อ (_nm) ภาษาไทย/จีน: เกมตัดบรรทัดกลางคำเพื่อจัดหน้า → ต่อกันเลย ไม่เว้นวรรค
   //   (เช่น SKILL+ "เพิ่มความเร็ว\nการเคลื่อนที่ N%" → "เพิ่มความเร็วการเคลื่อนที่ N%") · คำอธิบาย/อังกฤษ เว้นวรรคตามเดิม
-  const joinTight = lang !== 'en'
+  const joinTight = lang === 'th' || lang === 'zh' || lang === 'ja'
   const out: Record<string, string> = {}
   for (const [k, v] of Object.entries(gameText(lang, type))) {
     if (typeof v === 'string') {

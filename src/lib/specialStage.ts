@@ -16,7 +16,7 @@
 // ====================================================
 
 import { gameTable } from './gameData'
-import { ctx, makeItem, pick, texts, type TItem, type TReward, type TText, type Tx } from './infinityTower'
+import { ctx, makeItem, mapT, pick, texts, tmap, unwrapTx, type TItem, type TReward, type TText } from './infinityTower'
 import { stageWaves, type MainStageDetail } from './mainStage'
 
 type Row = Record<string, unknown>
@@ -151,17 +151,13 @@ export function specialStageIndex(): SpecialStageIndex {
    * ข้อความชื่อของเกมตัดบรรทัดไว้สำหรับป้ายบนดาว (\n จริง หรือ "\\n" ตัวอักษร) — ต้องต่อก่อน pick()/clean()
    * ซึ่งแปลงตัดบรรทัดเป็นช่องว่าง: ไทยต่อไทย = ต่อกันเลย ("ดาวเคราะห์\nอินุยาฉะ" → "ดาวเคราะห์อินุยาฉะ") · อื่นๆ = ช่องว่าง
    */
-  const unwrap = (t: Tx): Tx => {
-    const one = (r: Record<string, string>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k,
-      v.replace(/(\p{Script=Thai})[ \t]*(?:\r?\n|\\n)[ \t]*(?=\p{Script=Thai})/gu, '$1')]))
-    return { en: one(t.en), th: one(t.th) }
-  }
+  const unwrap = unwrapTx
   const areaTxt = unwrap(areaTx), stageTxt = unwrap(stageTx)
   /** ชื่อด่าน "<ชื่อดาว> N" · บางข้อความเลขติดชื่อ ("Planet Inuyasha1") → เว้นวรรคก่อนเลขท้าย */
   const stageName = (sc: string): TText => {
     const t = pick(stageTxt, `${sc}_nm_nl`, sc)
     const num = (v: string) => v.replace(/(\D)(\d+)$/, (_, a: string, n: string) => `${a.trimEnd()} ${n}`)
-    return { en: num(t.en), th: num(t.th) }
+    return mapT(t, num)
   }
   /**
    * ชื่อดาว: ข้อความเกม <sa>_nm — บางดาวยังเป็นภาษาเกาหลี → ใช้ชื่อด่านแรกตัดเลขท้ายออก
@@ -176,7 +172,12 @@ export function specialStageIndex(): SpecialStageIndex {
       if ((!v || HANGUL.test(v)) && s) return s
       return s.length > v.length && s.startsWith(v) && !/\s/.test(s[v.length]) ? s : v
     }
-    return { en: fix(t.en, fromStage?.en), th: fix(t.th, fromStage?.th) }
+    return tmap(l => {
+      if (l === 'en') return fix(t.en, fromStage?.en)
+      if (l === 'th') return fix(t.th, fromStage?.th)
+      const v = t[l], alt = fromStage?.[l]
+      return v || alt ? fix(v ?? '', alt) : undefined
+    })
   }
 
   const areas: SpArea[] = gameTable('special_area')

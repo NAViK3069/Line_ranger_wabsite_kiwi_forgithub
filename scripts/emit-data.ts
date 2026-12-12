@@ -209,14 +209,19 @@ async function emitGameData() {
   await emit(await route('lerico/ranger-names'), '/api/lerico/ranger-names')
   await emit(await route('lerico/equip-names'), '/api/lerico/equip-names')
   const tr = await route('translations/[lang]')
-  for (const lang of ['en', 'th']) {
-    await emit(tr, `/api/translations/${lang}`, { lang })
+  const GAME_LANGS = ['en', 'th', 'ko', 'zh', 'ja']
+  for (const lang of GAME_LANGS) {
+    // bundle เต็ม (~3MB) เก็บแค่ en/th ไว้เป็นทางสำรองแบบเดิม · ko/zh/ja ใช้ไฟล์แยกหมวดอย่างเดียว
+    if (lang === 'en' || lang === 'th') await emit(tr, `/api/translations/${lang}`, { lang })
     await emit(tr, `/api/translations/${lang}?only=names`, { lang })
   }
   // แยกหมวด (th เท่านั้น — โหมด en ไม่โหลดคำแปล) · LanguageContext โหลดทีละหมวดตามที่หน้าใช้ · th.json เต็มเก็บไว้เป็นทางสำรอง
-  for (const ns of TRANSLATION_NAMESPACES) await emit(tr, `/api/translations/th?ns=${ns}`, { lang: 'th' })
+  for (const lang of GAME_LANGS.filter(l => l !== 'en')) for (const ns of TRANSLATION_NAMESPACES) await emit(tr, `/api/translations/${lang}?ns=${ns}`, { lang })
+  // ดัชนีค้นหาหลายภาษา (ชื่อเรนเจอร์/เกียร์/ไอเทม ทุกภาษาของเกม) — ช่องค้นหาโหลดตอนเริ่มพิมพ์
+  const searchRoute = await route('search/[kind]')
+  for (const kind of ['rangers', 'gears', 'items']) await emit(searchRoute, `/api/search/${kind}`, { kind })
   const sfx = await route('ranger-skill-effects')
-  for (const lang of ['en', 'th']) await emit(sfx, `/api/ranger-skill-effects?lang=${lang}`)
+  for (const lang of GAME_LANGS) await emit(sfx, `/api/ranger-skill-effects?lang=${lang}`)
 
   }
 

@@ -24,7 +24,7 @@
 // ====================================================
 
 import { gameTable } from './gameData'
-import { ctx, makeItem, pick, texts, unitDisplayName, type TItem, type TReward, type TText } from './infinityTower'
+import { ctx, makeItem, pick, texts, tmap, unitDisplayName, type TItem, type TReward, type TText } from './infinityTower'
 import { makeEnemy, stageWaves, type MainStageDetail, type MSEnemy } from './mainStage'
 import { itemStars } from './specialStage'
 
@@ -188,7 +188,7 @@ export function labyrinthIndex(): LabyrinthIndex {
       icon: str(a.artifactIconResourcePath),
       name: pick(tx, str(a.artifactNameCode), id),
       // คำอธิบาย: บรรทัดแรก = เรื่องเล่า · บรรทัดถัดไป = ผล (เก็บขึ้นบรรทัดไว้ให้หน้าแยกแสดง)
-      desc: { en: (tx.en[str(a.artifactDescriptionCode)] ?? '').replace(/\\n/g, '\n').trim(), th: (tx.th[str(a.artifactDescriptionCode)] || tx.en[str(a.artifactDescriptionCode)] || '').replace(/\\n/g, '\n').trim() },
+      desc: tmap(l => (tx[l][str(a.artifactDescriptionCode)] || (l === 'th' ? tx.en[str(a.artifactDescriptionCode)] : '') || '').replace(/\\n/g, '\n').trim()),
     }
   }
   const groups: Record<string, LbGroupItem[]> = {}

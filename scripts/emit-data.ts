@@ -204,6 +204,8 @@ async function emitGameData() {
   for (const code of matCodes) await emit(matDetail, `/api/materials-book/${code}`, { code })
   // Rangers Pass (เรนเจอร์พาส): รางวัลรายเลเวล FREE/PAID ทุกซีซั่น + ของในกล่อง + ป้อมพาส (ข้อมูลเกม rangers_pass_*) — ยังไม่มีตาราง = ข้าม
   await emit(await route('rangers-pass'), '/api/rangers-pass')
+  // อัพเกรดปราสาท: ค่าสถานะ + ค่าใช้จ่ายรายเลเวล 17 หมวด (machine_upgrade + player_unit_reinforce_detail) — ยังไม่มีตาราง = ข้าม
+  await emit(await route('machine-upgrade'), '/api/machine-upgrade')
   await emit(await route('lerico/ranger-names'), '/api/lerico/ranger-names')
   await emit(await route('lerico/equip-names'), '/api/lerico/equip-names')
   const tr = await route('translations/[lang]')

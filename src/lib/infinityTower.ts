@@ -38,6 +38,7 @@ export type AtlasKey = 'main' | 'main16' | 'mission' | 'ui' | 'popup' | 'minigac
   | 'laby' | 'laby16' | 'labyicon' | 'labyicon16' | 'labybattle'
   | 'stui' | 'stml_th' | 'stml_en' | 'stbattle' | 'stpylon'
   | 'rpass' | 'rpass16'
+  | 'upg' | 'upg16' | 'upgml_th' | 'upgml_en' | 'upgmax_th' | 'upgmax_en'
   | 'grmain' | 'grenter' | 'grbg' | 'grcollabo' | 'gbuff' | 'gbpvp' | 'gra01' | 'gra02' | 'gra03' | 'gra04' | 'gra05' | 'gra06' | 'gra07' | 'gra08'
 
 /** ไอเทมรางวัล (เก็บครั้งเดียวใน TowerIndex.items — key = "<rewardType>:<code>") */

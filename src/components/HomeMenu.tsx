@@ -116,6 +116,11 @@ const ITEMS: Item[] = [
     iconBg: 'from-cyan-400 to-sky-600', hover: 'hover:border-cyan-400/60 hover:shadow-[0_10px_30px_-12px_rgba(34,211,238,0.55)]', glow: 'bg-cyan-400',
   },
   {
+    href: '/machine-upgrade-book', img: '/home-icons/mission-machine-upgrade.webp', icon: 'upgrade', title: 'Upgrade Book',
+    th: 'สมุดอัปเกรดปราสาท · คำนวณค่าอัพเกรด', en: 'Castle upgrades & cost calculator',
+    iconBg: 'from-amber-500 to-orange-800', hover: 'hover:border-amber-500/60 hover:shadow-[0_10px_30px_-12px_rgba(245,158,11,0.55)]', glow: 'bg-amber-500',
+  },
+  {
     href: '/exp-calculator', img: '/home-icons/mission-exp-calculator.webp', icon: 'calculate', title: 'EXP Calculator',
     th: 'คำนวณ EXP และเลเวลผู้เล่น', en: 'Player EXP & level planner',
     iconBg: 'from-sky-300 to-blue-600', hover: 'hover:border-sky-300/60 hover:shadow-[0_10px_30px_-12px_rgba(125,211,252,0.55)]', glow: 'bg-sky-300',

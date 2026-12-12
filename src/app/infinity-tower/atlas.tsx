@@ -94,6 +94,17 @@ const ATLAS: Record<AtlasKey, string> = {
   //   .16 = โลโก้ ml_rangerspass_title_<ภาษา> · เครื่องหมายถูก/กุญแจ
   rpass: lericoProxy(`${LERICO_ORIGIN}/res/rangerspass/rangerspass`),
   rpass16: lericoProxy(`${LERICO_ORIGIN}/res/rangerspass/rangerspass.16`),
+  // อัพเกรดปราสาท (hd/laboratory — ไฟล์ของเราเอง): ไอคอนหมวด upgrade_item_01–13 · ป้ายระดับ upgrade_level_<ระดับ>_bg · แสง upgrade_light_<ระดับ>
+  //   · ห้องแล็บ upgrade_main_bg · แผ่นไม้ upgrade_unit_pattern_<up|mid|bottom>
+  //   .16 = ขีปนาวุธ upgrade_missile_01–09 · ฐาน upgrade_tower_01–09 · แร่ upgrade_main_img_05/07 · เหรียญ upgrade_main_coin
+  //   ml_..._<ภาษา>.16 = ชื่อหมวด ml_upgrade_main_* · ปุ่มระดับ ml_upgrade_btn_<ระดับ>_<ภาษา>
+  upg: localResUrl('hd/laboratory/upgrade_main_ui'),
+  upg16: localResUrl('hd/laboratory/upgrade_main_ui.16'),
+  upgml_th: localResUrl('hd/laboratory/ml_upgrade_main_ui_th.16'),
+  upgml_en: localResUrl('hd/laboratory/ml_upgrade_main_ui_en.16'),
+  //   ml_upgrade_main_ui_<ภาษา> (ไม่ใช่ .16) = ป้ายริบบิ้น "ระดับสูงสุด เสร็จ" ml_upgrade_unit_maxlevel_<ภาษา> (302×142)
+  upgmax_th: localResUrl('hd/laboratory/ml_upgrade_main_ui_th'),
+  upgmax_en: localResUrl('hd/laboratory/ml_upgrade_main_ui_en'),
   // Guild Raid (res/guild_raid): พอร์ทัล guild_raid_main_portal_<normal|event> · แท่นบันได guild_raid_main_portal · หลอด HP · นาฬิกา
   //   · ป้ายล็อก guild_raid_map_randmark_lock · โลโก้ ml_guild_raid_main_title_<ภาษา> · ป้าย ml_guild_raid_main_event_<ภาษา>
   grmain: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid/guild_raid`),

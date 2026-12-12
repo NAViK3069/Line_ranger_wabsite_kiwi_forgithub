@@ -43,6 +43,7 @@ export const NAV_SFX: Record<string, string> = {
   '/labyrinth': 'click_labyrinth.ogg',
   '/spacetrain': 'click_SpaceTrain.ogg',
   '/rangers-pass': 'click_mission.ogg',
+  '/machine-upgrade-book': 'click_ui_wood.ogg',
   '/guild-raid': 'click_guildraid.ogg',
   '/infinity-tower': 'click_endless.ogg',
 }

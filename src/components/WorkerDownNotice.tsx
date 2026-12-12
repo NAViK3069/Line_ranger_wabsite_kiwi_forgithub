@@ -9,6 +9,8 @@
 
 import { useEffect, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { tr } from '@/i18n/ui'
+import { LOCALE } from '@/i18n/langs'
 
 declare global {
   interface Window { __kiwiWorkerDown?: boolean }
@@ -35,7 +37,7 @@ export default function WorkerDownNotice() {
   if (!down || hidden) return null
 
   // เวลาในเครื่องคนดู + ชื่อโซนเวลา (เช่น 07:00 GMT+7 / 7:00 AM PST)
-  const local = new Intl.DateTimeFormat(lang === 'th' ? 'th-TH' : undefined, { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }).format(reset)
+  const local = new Intl.DateTimeFormat(lang === 'en' ? undefined : LOCALE[lang], { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }).format(reset)
   const hours = Math.max(1, Math.ceil((reset.getTime() - Date.now()) / 3_600_000))
   const dismiss = () => { setHidden(true); try { sessionStorage.setItem(key, '1') } catch { /* ไม่เป็นไร */ } }
 
@@ -44,12 +46,12 @@ export default function WorkerDownNotice() {
       <p className="flex items-start gap-2">
         <span className="material-icons-round shrink-0 text-[20px] text-amber-300">schedule</span>
         <span>
-          {lang === 'th'
-            ? <>เซิร์ฟเวอร์รูปเกมใช้โควตาฟรีของวันนี้ครบแล้ว รูปและอนิเมชั่นบางส่วนอาจไม่ขึ้นชั่วคราว — จะกลับมาเองตอน <b className="text-amber-200">{local}</b> (00:00 UTC · อีกประมาณ {hours} ชม.) ไม่ต้องทำอะไร</>
-            : <>Our game-image server has used up today&apos;s free quota, so some images and animations may not load for now. It resets automatically at <b className="text-amber-200">{local}</b> (00:00 UTC, in about {hours} h). Nothing for you to do.</>}
+          {tr('เซิร์ฟเวอร์รูปเกมใช้โควตาฟรีของวันนี้ครบแล้ว รูปและอนิเมชั่นบางส่วนอาจไม่ขึ้นชั่วคราว — จะกลับมาเองตอน', 'Our game-image server has used up today\'s free quota, so some images and animations may not load for now. It resets automatically at')}{' '}
+          <b className="text-amber-200">{local}</b>{' '}
+          {tr(`(00:00 UTC · อีกประมาณ ${hours} ชม.) ไม่ต้องทำอะไร`, `(00:00 UTC, in about ${hours} h). Nothing for you to do.`)}
         </span>
       </p>
-      <button onClick={dismiss} aria-label={lang === 'th' ? 'ปิด' : 'Close'} className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-amber-200/70 hover:bg-white/10 hover:text-white">
+      <button onClick={dismiss} aria-label={tr('ปิด', 'Close')} className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-amber-200/70 hover:bg-white/10 hover:text-white">
         <span className="material-icons-round text-[18px]">close</span>
       </button>
     </div>

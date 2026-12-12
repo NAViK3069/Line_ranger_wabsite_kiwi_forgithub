@@ -10,6 +10,7 @@ import type { GrGrade, GrGuardian, GuildRaidIndex } from '@/lib/guildRaid'
 import { LERICO_ORIGIN } from '@/lib/staticApi'
 import { GameIcon } from '../infinity-tower/atlas'
 import type { L, Tfn } from '../main-stage/StageParts'
+import { IMG_LANG } from '@/i18n/langs'
 
 // ── ไอคอนของเกม ──
 export const IC = {
@@ -36,10 +37,10 @@ export const MISSION_IMG = {
   maxDamage: '/guild-raid/max-damage.webp',
   event: '/guild-raid/event-raid.webp',
 }
-export const titleIcon = (lang: L): TIcon => ({ atlas: 'grmain', frame: `ml_guild_raid_main_title_${lang}.png` })
-export const eventTitleIcon = (lang: L): TIcon => ({ atlas: 'grmain', frame: `ml_guild_raid_main_event_${lang}.png` })
+export const titleIcon = (lang: L): TIcon => ({ atlas: 'grmain', frame: `ml_guild_raid_main_title_${IMG_LANG[lang]}.png` })
+export const eventTitleIcon = (lang: L): TIcon => ({ atlas: 'grmain', frame: `ml_guild_raid_main_event_${IMG_LANG[lang]}.png` })
 /** ชื่อพื้นที่แบบตัวหนังสือของเกม (ml_gr0N-text_<ภาษา>) */
-export const areaTextIcon = (area: string, lang: L): TIcon => ({ atlas: `gra${area.slice(2)}` as AtlasKey, frame: `ml_gr${area.slice(2)}-text_${lang}.png` })
+export const areaTextIcon = (area: string, lang: L): TIcon => ({ atlas: `gra${area.slice(2)}` as AtlasKey, frame: `ml_gr${area.slice(2)}-text_${IMG_LANG[lang]}.png` })
 /** รูปบอสอีเวนต์เรด (g1NN → battle_img_guardian1NN) */
 export const eventBossIcon = (guardian: string): TIcon | null => {
   const m = guardian.match(/^g(1\d\d)-/)

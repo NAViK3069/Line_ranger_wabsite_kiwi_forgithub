@@ -16,6 +16,9 @@ import type { MatCat, MatListItem, MaterialsBookList } from '@/lib/materialsBook
 import { Stars } from '@/app/special-stage/DropCards'
 import MaterialDetail from './MaterialDetail'
 import { CAT_LABEL, GRADE_FRAME, MAT_CATS, MatImg, MatStars, LabIcon, type L, type Tfn } from './parts'
+import { tr, trT } from '@/i18n/ui'
+import { makeTextMatcher, useSearchIndex } from '@/lib/searchIndex'
+import { pickText } from '@/i18n/langs'
 
 type Flag = 'lab' | 'used' | 'src'
 const GRADES = [1, 2, 3, 4, 5]
@@ -24,13 +27,15 @@ function toggle<T>(arr: T[], v: T): T[] { return arr.includes(v) ? arr.filter(x 
 
 export default function MaterialsBookPage() {
   const { lang: rawLang } = useLanguage()
-  const lang: L = rawLang === 'th' ? 'th' : 'en'
-  const T: Tfn = (th, en) => (lang === 'th' ? th : en)
+  const lang: L = rawLang
+  const T: Tfn = (th, en) => tr(th, en)
   const { play } = useSound()
   const [items, setItems] = useState<MatListItem[] | null>(null)
   const [failed, setFailed] = useState(false)
   usePageLoading(!items && !failed)
   const [q, setQ] = useState('')
+  // ชื่อไอเทมทุกภาษาของเกม — โหลดตอนเริ่มพิมพ์
+  const searchIdx = useSearchIndex('items', !!q.trim())
   const [cats, setCats] = useState<MatCat[]>([])
   const [grades, setGrades] = useState<number[]>([])
   const [flags, setFlags] = useState<Flag[]>([])
@@ -57,15 +62,15 @@ export default function MaterialsBookPage() {
 
   const filtered = useMemo(() => {
     if (!items) return []
-    const s = q.trim().toLowerCase()
+    const match = makeTextMatcher(q, searchIdx)
     return items.filter(i =>
       (!cats.length || cats.includes(i.cat)) &&
       (!grades.length || grades.includes(i.g)) &&
       (!flags.includes('lab') || i.lab) &&
       (!flags.includes('used') || i.use > 0) &&
       (!flags.includes('src') || i.src > 0) &&
-      (!s || i.c.includes(s) || i.name.en.toLowerCase().includes(s) || i.name.th.toLowerCase().includes(s)))
-  }, [items, q, cats, grades, flags])
+      (!match || match(i.c, i.c, ...Object.values(i.name))))
+  }, [items, q, cats, grades, flags, searchIdx])
 
   const catCount = useMemo(() => {
     const m = new Map<MatCat, number>()
@@ -94,7 +99,7 @@ export default function MaterialsBookPage() {
           )}
         </span>
         <span className="mt-1"><MatStars cat={it.cat} n={it.g} /></span>
-        <span className="mt-0.5 min-h-[2.4em] text-[11.5px] sm:text-[12px] font-semibold leading-tight text-white line-clamp-2 break-words">{lang === 'th' ? it.name.th || it.name.en : it.name.en}</span>
+        <span className="mt-0.5 min-h-[2.4em] text-[11.5px] sm:text-[12px] font-semibold leading-tight text-white line-clamp-2 break-words">{pickText(it.name, lang)}</span>
         <span className="mt-1 flex items-center justify-center gap-1 text-[10px] text-gray-400">
           {it.use > 0
             ? <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-1.5 text-emerald-200"><span className="material-icons-round text-[11px]">upgrade</span>{it.use}</span>
@@ -234,7 +239,7 @@ export default function MaterialsBookPage() {
                 {g.cat && (
                   <h2 className="mb-2 flex items-center gap-2 text-[13px] font-bold uppercase tracking-wider text-gray-300">
                     <MatImg code={CAT_LABEL[g.cat].img} size={22} />
-                    {T(CAT_LABEL[g.cat].th, CAT_LABEL[g.cat].en)}
+                    {trT(CAT_LABEL[g.cat])}
                     <span className="text-gray-500 font-normal normal-case">· {g.list.length}</span>
                     <span className="flex-1 h-px bg-white/10" />
                   </h2>

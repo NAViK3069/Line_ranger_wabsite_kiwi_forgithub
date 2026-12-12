@@ -69,7 +69,7 @@ function TowerCard({ t, lang, T }: { t: SpTower; lang: L; T: Tfn }) {
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 font-[family-name:var(--font-line)] text-[17px] text-white">
             <GameIcon icon={{ atlas: 'specialentry', frame: `specialstage_minimap_icon_0${MINIMAP[t.type] ?? t.type}.png` }} size={16} />
-            {lang === 'th' ? th : en}
+            {T(th, en)}
           </p>
           <p className="text-[12px] text-gray-300">{atk}</p>
           {first && t.atkType > 0 && (

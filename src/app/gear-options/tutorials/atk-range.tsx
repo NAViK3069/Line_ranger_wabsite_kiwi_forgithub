@@ -21,6 +21,7 @@ import {
   BANNER_COLOR, Banner, Fit1, FitCard, GEAR_LEVEL, GearCard, GearSlots, LoadBox, Opening, RangerCard, StatRow, SummaryShell,
   equipSlots, gearIconUrl, loadGear, loadStats, step, useTutorialData, type GearKind, type SlotGear,
 } from './kit'
+import { tr as trUi } from '@/i18n/ui'
 
 type Tr = (th: string, en: string) => string
 const WALKER = 'u2018e-crush', TARGET = 'u1260e-brown'
@@ -50,7 +51,7 @@ const pc = (v: number) => { const x = v * 100; return `${Math.abs(x - Math.round
 
 export default function AtkRangeTutorial({ autoPlay }: { autoPlay: boolean }) {
   const { lang, t: tr, tGear, tRanger } = useLanguage()
-  const T: Tr = (th, en) => (lang === 'th' ? th : en)
+  const T: Tr = (th, en) => trUi(th, en)
   const { d, err } = useTutorialData(loadData)
   if (!d) return <LoadBox err={err} T={T} />
 

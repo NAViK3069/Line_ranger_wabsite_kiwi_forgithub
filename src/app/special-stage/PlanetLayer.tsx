@@ -26,6 +26,8 @@ import { renderSAMFrame } from '@/lib/animation/samRenderer'
 import { loadSam } from '../gear-options/tutorials/sam'
 import { GameIcon } from '../infinity-tower/atlas'
 import { SFX } from '@/contexts/SoundContext'
+import { IMG_LANG } from '@/i18n/langs'
+import type { Lang } from '@/i18n/langs'
 
 /** pt ต่อพิกเซลของไฟล์ภาพ */
 const PX = 0.5
@@ -46,7 +48,7 @@ const ui16 = (frame: string): TIcon => ({ atlas: 'specialui16', frame })
 const at = (x: number, y: number, s: number) => ({ left: x * s, top: (TOP - y) * s })
 
 export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit, mark }: {
-  a: SpArea; lang: 'th' | 'en'; open: string | null; onToggle: (code: string) => void; scale?: number
+  a: SpArea; lang: Lang; open: string | null; onToggle: (code: string) => void; scale?: number
   /** ด่านที่มีของที่เลือก (AreaRewards) → ปุ่มนี้ใหญ่ขึ้น ปุ่มอื่นมืดลง · null = ไม่ไฮไลท์ */
   mark?: string[] | null
   /** ดาวที่เปิดอยู่ตอนนี้ = ปุ่มม่วง · ไม่เปิด = ปุ่มเทา (แบบในเกม) */
@@ -57,7 +59,11 @@ export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit, m
   const [nameOk, setNameOk] = useState(true)
   const [badgeOk, setBadgeOk] = useState(true)
   const [badgeTxtOk, setBadgeTxtOk] = useState(true)
-  const L = lang === 'th' ? 'th' : 'en'
+  const L = lang === 'th' ? 'th' : 'en'   // ป้ายอีเวนต์ (ขนาดรู้เฉพาะ th/en)
+  // ภาพชื่อดาว/ป้าย: ภาษานั้นก่อน (ja/tw มี · ko ไม่มี) → โหลดไม่ได้ค่อยใช้ _en
+  const [nameLang, setNameLang] = useState<string>(IMG_LANG[lang])
+  const [badgeLang, setBadgeLang] = useState<string>(IMG_LANG[lang])
+  useEffect(() => { setNameLang(IMG_LANG[lang]); setBadgeLang(IMG_LANG[lang]); setNameOk(true); setBadgeTxtOk(true) }, [lang])
   const showFlag = a.eventBadge && a.open === 'PERIOD'
 
   return (
@@ -68,8 +74,8 @@ export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit, m
       <span className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={at(NAME_AT[0], NAME_AT[1], s)}>
         {nameOk && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`${LERICO_ORIGIN}/res/${a.code}/ml_specialstage_star_${a.code}_txt_${L}.png`} alt="" draggable={false}
-            onError={() => setNameOk(false)}
+          <img src={`${LERICO_ORIGIN}/res/${a.code}/ml_specialstage_star_${a.code}_txt_${nameLang}.png`} alt="" draggable={false}
+            onError={() => (nameLang !== 'en' ? setNameLang('en') : setNameOk(false))}
             onLoad={e => { const im = e.currentTarget; im.style.width = `${im.naturalWidth * PX * s}px` }}
             className="max-w-none" />
         )}
@@ -87,8 +93,8 @@ export default function PlanetLayer({ a, lang, open, onToggle, scale = 1, lit, m
               → ต่ำกว่าขอบบนป้าย 10 pt — libgame 0x17720d8 · มีเฉพาะบางดาว (sa09–sa12) ไม่มีไฟล์ = ไม่แสดง */}
           {badgeTxtOk && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={`${LERICO_ORIGIN}/res/${a.code}/ml_specialstage_badge_${a.code}_txt_${L}.png`} alt="" draggable={false}
-              onError={() => setBadgeTxtOk(false)}
+            <img src={`${LERICO_ORIGIN}/res/${a.code}/ml_specialstage_badge_${a.code}_txt_${badgeLang}.png`} alt="" draggable={false}
+              onError={() => (badgeLang !== 'en' ? setBadgeLang('en') : setBadgeTxtOk(false))}
               onLoad={e => { const im = e.currentTarget; im.style.width = `${im.naturalWidth * PX * s}px` }}
               className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 max-w-none" style={{ top: 10 * s }} />
           )}

@@ -86,7 +86,7 @@ const TONE: Record<StageMode, { ring: string; open: string; tab: string; glow: s
 export default function MainStagePage() {
   const { lang: siteLang } = useLanguage()
   const lang = siteLang as L
-  const T: Tfn = useCallback((th, en) => (lang === 'th' ? th : en), [lang])
+  const T: Tfn = useLanguage().T
 
   const [data, setData] = useState<MainStageIndex | null>(null)
   const [failed, setFailed] = useState(false)
@@ -369,7 +369,7 @@ function ItemPicker({ items, data, lang, T, value, onPick, tall = false }: {
   const [q, setQ] = useState('')
   const needle = q.trim().toLowerCase()
   const shown = needle
-    ? items.filter(x => { const n = data.items[x.key]?.name; return `${n?.en ?? ''} ${n?.th ?? ''} ${x.key}`.toLowerCase().includes(needle) })
+    ? items.filter(x => { const n = data.items[x.key]?.name; return `${Object.values(n ?? {}).join(' ')} ${x.key}`.toLowerCase().includes(needle) })
     : items
   const groups = [...new Set(shown.map(x => x.rank))]
   return (

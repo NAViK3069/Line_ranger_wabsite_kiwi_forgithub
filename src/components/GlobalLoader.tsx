@@ -21,6 +21,7 @@ import {
   beginNavigation, endNavigation, getNavKind, getPageLoading, isPathReady, markPathReady, notePath, getServerPageLoading, isNavigating, subscribePageLoading,
 } from '@/lib/pageLoading'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { tr } from '@/i18n/ui'
 
 const SHOW_DELAY = 150    // ms — โหลดในหน้าเดิมเร็วกว่านี้ไม่ต้องเห็น
 const REVISIT_DELAY = 500 // ms — หน้าที่เคยโหลดเสร็จแล้ว: ข้อมูล/รูปอยู่ในเครื่อง ปกติพร้อมก่อนนี้ → ไม่เห็นตัวโหลด
@@ -103,7 +104,7 @@ function navTarget(e: MouseEvent): URL | null {
 }
 
 export default function GlobalLoader() {
-  const { lang } = useLanguage()
+  useLanguage()   // เปลี่ยนภาษา → render ใหม่ (ข้อความ tr())
   const router = useRouter()
   const pathname = usePathname()
   const pending = useSyncExternalStore(subscribePageLoading, getPageLoading, getServerPageLoading)
@@ -217,7 +218,6 @@ export default function GlobalLoader() {
   const starting = phase === 'hidden' && busy
   if (phase === 'hidden' && !starting) return null
   const shownMode = starting ? entryMode() : mode
-  const th = lang === 'th'
   const inCls = shownMode === 'instant' ? '' : ` gl-in-${shownMode}`
   return (
     // ชั้นนอก = จางออก (transition) · ชั้นใน = ค่อยๆ โผล่ (animation) — แยกกัน ไม่งั้น animation ทับ opacity ตอนจาง
@@ -238,7 +238,7 @@ export default function GlobalLoader() {
               style={{ animation: 'gl-shadow 3.2s ease-in-out infinite' }} />
           </div>
           <p className="mt-5 font-[family-name:var(--font-line)] text-[15px] tracking-wide text-purple-100/90">
-            {th ? 'กำลังโหลด' : 'Loading'}
+            {tr('กำลังโหลด', 'Loading')}
             <span className="inline-flex w-5">
               {[0, 1, 2].map(i => (
                 <span key={i} className="gl-anim" style={{ animation: `gl-dot 1.4s ease-in-out ${i * 0.2}s infinite` }}>.</span>

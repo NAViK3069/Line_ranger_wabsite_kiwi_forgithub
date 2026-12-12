@@ -14,6 +14,7 @@ import { apiFetch } from '@/lib/staticApi'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { iconSetOfSkill, loadSkillIconSheet, loadUnitIconHeight, drawSkillIcon, SKILL_ICON_SECONDS, ICON_FADE_SECONDS, type IconSheet, type SkillIconSet, type SkillIconSpec } from '@/lib/animation/skillEffectIcon'
+import { tr, trT } from '@/i18n/ui'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useSound } from '@/contexts/SoundContext'
 import { SAMParser, applyAttackCombos, type SamFrame } from '@/lib/animation/samParser'
@@ -135,11 +136,11 @@ function HoldStepButton({ onStep, children, className }: { onStep: () => void; c
 const PROXY_FILE = proxyFile
 
 const BG_PRESETS = [
-  { label: 'เขียว', value: '#00b140' },
-  { label: 'ฟ้า',   value: '#1e90ff' },
-  { label: 'ขาว',   value: '#ffffff' },
-  { label: 'ดำ',    value: '#000000' },
-  { label: 'แดง',   value: '#ee2222' },
+  { label: { th: 'เขียว', en: 'Green' }, value: '#00b140' },
+  { label: { th: 'ฟ้า', en: 'Blue' },   value: '#1e90ff' },
+  { label: { th: 'ขาว', en: 'White' },   value: '#ffffff' },
+  { label: { th: 'ดำ', en: 'Black' },    value: '#000000' },
+  { label: { th: 'แดง', en: 'Red' },   value: '#ee2222' },
 ]
 
 // ── ฉากพื้นหลังจากด่านในเกม (res/<stage>/bg.png + object1..6.png) ──
@@ -3468,7 +3469,7 @@ export default function RangerAnimationPopup({ rangerId, rangerName, attackRange
                         {/* Preset swatches */}
                         {BG_PRESETS.map(({ label, value }) => (
                           <button key={value} type="button" onClick={() => setVBg(value)}
-                            aria-label={label}
+                            aria-label={trT(label)}
                             className={`w-8 h-8 rounded-md border-2 transition-transform ${vBg === value ? 'border-cyan-400 scale-110' : 'border-slate-600 hover:border-slate-400'}`}
                             style={{ backgroundColor: value }}
                           />

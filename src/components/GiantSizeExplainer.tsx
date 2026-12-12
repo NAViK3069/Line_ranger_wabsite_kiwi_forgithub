@@ -10,6 +10,7 @@
 //   ด่านหลัก (S) เลือกแถวตามความยาก (ตรงกันก่อน → แถวไม่ระบุความยาก → ×1)
 // ====================================================
 
+import { tr, trT } from '@/i18n/ui'
 import { useMemo, useState } from 'react'
 import type { AbilityGame } from '@/lib/rangerGameCalc'
 
@@ -40,7 +41,7 @@ export function isGiantAbility(a: AbilityGame | undefined): boolean {
 }
 
 export default function GiantSizeExplainer({ ability, th }: { ability: AbilityGame; th: boolean }) {
-  const T: T2 = (a, b) => (th ? a : b)
+  const T: T2 = (a, b) => (th ? a : tr(a, b))
   const stacks = useMemo(
     () => [ability, ...(ability.subs ?? [])].filter(s => s.actionType === 'TIME_STACK')
       .sort((a, b) => ORDER.indexOf(a.buffFactorType) - ORDER.indexOf(b.buffFactorType)),
@@ -51,11 +52,11 @@ export default function GiantSizeExplainer({ ability, th }: { ability: AbilityGa
     const out: Mode[] = [{ key: '', label: T('ด่านทั่วไป', 'Other stages'), buffRate: 1, subRate: 1 }]
     for (const r of stacks[0]?.stageRates ?? []) {
       const st = STAGE[r.stageType]
-      const base = st ? (th ? st.th : st.en) : r.stageType
+      const base = st ? trT(st) : r.stageType
       const d = r.difficulty ? DIFF[r.difficulty] : null
       out.push({
         key: `${r.stageType}:${r.difficulty}`,
-        label: d ? `${base} ${th ? d.th : d.en}` : base,
+        label: d ? `${base} ${trT(d)}` : base,
         buffRate: r.buffRate, subRate: r.subRate,
       })
     }
@@ -95,7 +96,7 @@ export default function GiantSizeExplainer({ ability, th }: { ability: AbilityGa
               <th className="text-left font-semibold px-2.5 py-1.5">{T('อัตรา', 'Rate')}</th>
               {(sameStat ? [stacks[0]] : stacks).map(s => (
                 <th key={s.code} className="text-right font-semibold px-2.5 py-1.5 whitespace-nowrap">
-                  {sameStat ? T(`โบนัส ณ ${t} วิ`, `Bonus @ ${t}s`) : `${(th ? STAT[s.buffFactorType]?.th : STAT[s.buffFactorType]?.en) ?? s.buffFactorType} @ ${t}s`}
+                  {sameStat ? T(`โบนัส ณ ${t} วิ`, `Bonus @ ${t}s`) : `${(STAT[s.buffFactorType] ? trT(STAT[s.buffFactorType]) : undefined) ?? s.buffFactorType} @ ${t}s`}
                 </th>
               ))}
             </tr>
@@ -125,7 +126,7 @@ export default function GiantSizeExplainer({ ability, th }: { ability: AbilityGa
       </div>
       {sameStat && (
         <p className="text-[11px] text-gray-500 mt-1">
-          {T('ใช้ค่าเดียวกันกับ', 'Same value for')} {stacks.map(s => (th ? STAT[s.buffFactorType]?.th : STAT[s.buffFactorType]?.en) ?? s.buffFactorType).join(' · ')}
+          {T('ใช้ค่าเดียวกันกับ', 'Same value for')} {stacks.map(s => (STAT[s.buffFactorType] ? trT(STAT[s.buffFactorType]) : undefined) ?? s.buffFactorType).join(' · ')}
         </p>
       )}
 

@@ -24,6 +24,7 @@ import {
 } from './kit'
 import { gearMaxLevel, splitSliderLevel } from '@/lib/gearLevelCalc'
 import { HitFx, hitKindOf } from './battleui'
+import { tr as trUi } from '@/i18n/ui'
 
 const SCENE = '/gear-options/scenes/element.anme.json'
 const ALLY = { actor: 'ak1zzx9ceu', ranger: 'u1260e-brown' }
@@ -95,7 +96,7 @@ async function loadData() {
 
 export default function ElementTutorial({ autoPlay }: { autoPlay: boolean }) {
   const { lang, t: tr, tGear, tRanger, tSkill } = useLanguage()
-  const T = (th: string, en: string) => (lang === 'th' ? th : en)
+  const T = (th: string, en: string) => trUi(th, en)
   const { d, err } = useTutorialData(loadData)
   if (!d) return <LoadBox err={err} T={T} />
 

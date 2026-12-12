@@ -13,6 +13,7 @@ import { GameIcon } from '../infinity-tower/atlas'
 import { fmt, short, type L, type Tfn } from '../main-stage/StageParts'
 import { Section } from '../spacetrain/StSections'
 import { catIcon, catName, costBetween, fmtVal, LvChip, lvLabel, PER, split, stepCost, TIER_ABBR, TIER_ACCENT, TIER_ORDER, UI, valAt } from './MuParts'
+import { tr } from '@/i18n/ui'
 
 const anchor = 'scroll-mt-[124px]'
 
@@ -125,7 +126,7 @@ export function Growth({ d, lang, T }: { d: MachineUpgradeData; lang: L; T: Tfn 
                 <g key={t.k}>
                   <rect x={sx(t.a)} y={P.t} width={Math.max(0, sx(t.b) - sx(t.a))} height={H - P.t - P.b} fill={TIER_ACCENT[t.k]} opacity={0.07} />
                   <line x1={sx(t.a)} x2={sx(t.a)} y1={P.t} y2={H - P.b} stroke="rgba(255,255,255,0.08)" />
-                  <text x={(sx(t.a) + sx(t.b)) / 2} y={H - 7} textAnchor="middle" fontSize="11" fontWeight={600} fill={TIER_ACCENT[t.k]}>{TIER_ABBR[t.k] || (lang === 'th' ? 'ปกติ' : 'Normal')}</text>
+                  <text x={(sx(t.a) + sx(t.b)) / 2} y={H - 7} textAnchor="middle" fontSize="11" fontWeight={600} fill={TIER_ACCENT[t.k]}>{TIER_ABBR[t.k] || (tr('ปกติ', 'Normal'))}</text>
                 </g>
               ))}
               {/* เส้นตาราง + ค่ากำกับ (ชิดซ้ายเหนือเส้น) */}

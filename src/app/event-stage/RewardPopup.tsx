@@ -11,6 +11,7 @@
 //     ระหว่างเปิดรายละเอียด Esc ปิดแค่ชั้นบน (popup รางวัลไม่ปิดตาม)
 // ====================================================
 
+import { trT } from '@/i18n/ui'
 import { useEffect, useMemo, useState } from 'react'
 import type { EventSeasonRewards, EvTier } from '@/lib/eventStage'
 import type { TItem } from '@/lib/infinityTower'
@@ -20,6 +21,7 @@ import { GameIcon } from '../infinity-tower/atlas'
 import { fmt, ItemIcon, short, tx, type L, type Tfn } from '../main-stage/StageParts'
 import { Stars } from '../special-stage/DropCards'
 import { SFX } from '@/contexts/SoundContext'
+import { IMG_LANG } from '@/i18n/langs'
 
 type Tab = 'point' | 'rank'
 type Rank = 'personal' | 'guild'
@@ -66,10 +68,10 @@ export function RewardEntry({ data, lang, T, err }: { data: EventSeasonRewards |
   const top = data?.point.at(-1)
   const first = data?.personal[0]
   const btns: { k: Tab; frame: string; tier: EvTier | undefined; cap: string; tone: string }[] = [
-    { k: 'point', frame: `ml_eventstage_btn_pointreward_${lang}.png`, tier: top,
+    { k: 'point', frame: `ml_eventstage_btn_pointreward_${IMG_LANG[lang]}.png`, tier: top,
       cap: top ? T(`สูงสุด ${short(top.from)} คะแนน · ${data!.point.length} ขั้น`, `Up to ${short(top.from)} pts · ${data!.point.length} tiers`) : '',
       tone: 'from-amber-400/30 via-orange-500/15 ring-amber-300/40 hover:ring-amber-200/80' },
-    { k: 'rank', frame: `ml_eventstage_btn_rankreward_${lang}.png`, tier: first,
+    { k: 'rank', frame: `ml_eventstage_btn_rankreward_${IMG_LANG[lang]}.png`, tier: first,
       cap: first ? T('อันดับ 1 · ส่วนบุคคล / กิลด์', 'Rank 1 · personal / guild') : '',
       tone: 'from-fuchsia-400/25 via-violet-500/15 ring-fuchsia-300/35 hover:ring-fuchsia-200/80' },
   ]
@@ -135,7 +137,7 @@ function RewardPopup({ data, lang, T, tab, onTab, onClose }: {
         {/* หัว: ป้าย REWARD ของเกมบนริบบิ้น */}
         <div className="relative flex shrink-0 items-center justify-center pt-3 pb-2">
           <span className="relative flex h-11 items-center rounded-full bg-gradient-to-b from-[#e2483a] to-[#a8231c] px-6 shadow-[inset_0_2px_0_rgba(255,255,255,0.3),0_3px_0_#6e140f]">
-            <GameIcon icon={{ atlas: 'evreward', frame: `ml_eventstage_reward_title_${lang}.png` }} alt={T('รางวัล', 'Reward')} className="h-8 w-auto" />
+            <GameIcon icon={{ atlas: 'evreward', frame: `ml_eventstage_reward_title_${IMG_LANG[lang]}.png` }} alt={T('รางวัล', 'Reward')} className="h-8 w-auto" />
           </span>
           <button data-sound={SFX.close} onClick={onClose} aria-label={T('ปิด', 'Close')}
             className="absolute right-0.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-[#3a230d] text-amber-100 ring-2 ring-[#c68a43] hover:bg-[#4d2f12]">
@@ -150,9 +152,9 @@ function RewardPopup({ data, lang, T, tab, onTab, onClose }: {
             return (
               <button key={x.k} role="tab" aria-selected={on} onClick={() => onTab(x.k)}
                 className={`flex h-12 items-center justify-center rounded-t-xl px-2 transition-colors ${on ? 'bg-[#2b1a0c] shadow-[inset_0_2px_0_rgba(255,200,90,0.25)]' : 'bg-[#4a2d12]/80 hover:bg-[#553415]'}`}>
-                <GameIcon icon={{ atlas: 'evreward', frame: `ml_popup_eventstage_${x.k}_${on ? 'on' : 'off'}_${lang}.png` }} alt={T(x.th, x.en)}
+                <GameIcon icon={{ atlas: 'evreward', frame: `ml_popup_eventstage_${x.k}_${on ? 'on' : 'off'}_${IMG_LANG[lang]}.png` }} alt={trT(x)}
                   // ป้าย "TOTAL POINT REWARD" ภาษาอังกฤษเป็น 2 บรรทัด (138×48) — ป้ายอื่นบรรทัดเดียว (~180×30)
-                  className={`${x.k === 'point' && lang === 'en' ? 'h-10' : 'h-[24px]'} w-auto max-w-full ${on ? '' : 'opacity-75'}`} />
+                  className={`${x.k === 'point' && IMG_LANG[lang] === 'en' ? 'h-10' : 'h-[24px]'} w-auto max-w-full ${on ? '' : 'opacity-75'}`} />
               </button>
             )
           })}

@@ -28,6 +28,7 @@ import {
   gearIconUrl, loadGear, loadStats, step, switchableFor, useTutorialData,
   type GearKind, type RangerStats, type SlotGear, equipSlots,
 } from './kit'
+import { tr as trUi } from '@/i18n/ui'
 
 export type RateMode = 'skill-use' | 'skill-evade' | 'skill-hit'
 type Tr = (th: string, en: string) => string
@@ -148,7 +149,7 @@ const STROKE: React.CSSProperties = { WebkitTextStroke: '8px #0b0d18', paintOrde
 
 export default function SkillRateTutorial({ autoPlay, mode }: { autoPlay: boolean; mode: RateMode }) {
   const { lang, t: tr, tGear, tRanger } = useLanguage()
-  const T: Tr = (th, en) => (lang === 'th' ? th : en)
+  const T: Tr = (th, en) => trUi(th, en)
   const { d, err } = useTutorialData(() => loadData(mode))
   if (!d) return <LoadBox err={err} T={T} />
 

@@ -30,6 +30,7 @@ import {
 } from './kit'
 import { spaceTrainLayers } from './spaceTrain'
 import { SummonButton, type SummonUnit } from './summonButton'
+import { tr as trUi } from '@/i18n/ui'
 
 export type SummonMode = 'mineral-cost' | 'regen-time'
 type Tr = (th: string, en: string) => string
@@ -107,7 +108,7 @@ const COUNT_STROKE: React.CSSProperties = { WebkitTextStroke: '8px #0b0d18', pai
 
 export default function SummonTutorial({ autoPlay, mode }: { autoPlay: boolean; mode: SummonMode }) {
   const { lang, t: tr, tGear, tRanger } = useLanguage()
-  const T: Tr = (th, en) => (lang === 'th' ? th : en)
+  const T: Tr = (th, en) => trUi(th, en)
   const { d, err } = useTutorialData(() => loadData(mode))
   if (!d) return <LoadBox err={err} T={T} />
 

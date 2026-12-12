@@ -8,21 +8,25 @@
 
 import type { TIcon } from '@/lib/infinityTower'
 import type { AdvDiff } from '@/lib/adventStage'
-import { GameIcon } from '../infinity-tower/atlas'
+import { GameIcon, langAtlas } from '../infinity-tower/atlas'
 import type { L } from '../main-stage/StageParts'
 import { SFX } from '@/contexts/SoundContext'
+import { IMG_LANG } from '@/i18n/langs'
 
-export const mlIcon = (name: string, lang: L): TIcon => ({ atlas: lang === 'th' ? 'advml_th' : 'advml_en', frame: `ml_advent_${name}_${lang}.png` })
+export const mlIcon = (name: string, lang: L): TIcon => ({ atlas: langAtlas('advml', lang), frame: `ml_advent_${name}_${IMG_LANG[lang]}.png` })
 
 /** ขนาดภาพตัวหนังสือ ml_advent_popup_level_<ระดับ>_<ภาษา> (px ในไฟล์ ml_advent_<ภาษา>.plist · ปุ่มกว้าง 132) — แต่ละภาษาขนาดไม่เท่ากัน */
-export const LABEL: Record<L, Record<AdvDiff, [number, number]>> = {
+export const LABEL: Record<'th' | 'en' | 'ja' | 'tw' | 'ko', Record<AdvDiff, [number, number]>> = {
   th: { very_easy: [104, 36], easy: [54, 36], normal: [62, 30], hard: [54, 22], very_hard: [104, 22] },
   en: { very_easy: [64, 46], easy: [66, 24], normal: [108, 24], hard: [70, 24], very_hard: [68, 46] },
+  ja: { very_easy: [108, 26], easy: [50, 26], normal: [50, 26], hard: [72, 26], very_hard: [66, 50] },
+  tw: { very_easy: [100, 28], easy: [52, 28], normal: [52, 28], hard: [52, 26], very_hard: [100, 28] },
+  ko: { very_easy: [64, 46], easy: [66, 24], normal: [108, 24], hard: [70, 24], very_hard: [68, 46] },
 }
 
 /** ตัวหนังสือระดับเดี่ยวๆ ขนาดตามไฟล์ × scale (ทุกระดับสเกลเดียวกัน = สัดส่วนเหมือนต้นฉบับ) */
 export function LevelLabel({ diff, name, lang, scale = 0.5 }: { diff: AdvDiff; name: string; lang: L; scale?: number }) {
-  const [w, h] = LABEL[lang][diff]
+  const [w, h] = LABEL[IMG_LANG[lang]][diff]
   return (
     <span className="inline-flex shrink-0" style={{ width: w * scale, height: h * scale }}>
       <GameIcon icon={mlIcon(`popup_level_${diff}`, lang)} alt={name} className="w-full h-full" />
@@ -36,7 +40,7 @@ export function LevelArt({ diff, name, lang, className = '' }: { diff: AdvDiff; 
     <span className={`block aspect-[132/142] ${className}`}>
       <GameIcon icon={{ atlas: 'advent', frame: `advent_popup_level_${diff}.png` }} className="absolute inset-0 w-full h-full" />
       {/* ตัวหนังสือวางกึ่งกลางแถบล่างของปุ่ม (y ≈ 69% ของปุ่ม 142) */}
-      <span className="absolute left-1/2 top-[69%] -translate-x-1/2 -translate-y-1/2 flex" style={{ width: `${(LABEL[lang][diff][0] / 132) * 100}%`, aspectRatio: `${LABEL[lang][diff][0]} / ${LABEL[lang][diff][1]}` }}>
+      <span className="absolute left-1/2 top-[69%] -translate-x-1/2 -translate-y-1/2 flex" style={{ width: `${(LABEL[IMG_LANG[lang]][diff][0] / 132) * 100}%`, aspectRatio: `${LABEL[IMG_LANG[lang]][diff][0]} / ${LABEL[IMG_LANG[lang]][diff][1]}` }}>
         <GameIcon icon={mlIcon(`popup_level_${diff}`, lang)} alt={name} className="w-full h-full" />
       </span>
     </span>

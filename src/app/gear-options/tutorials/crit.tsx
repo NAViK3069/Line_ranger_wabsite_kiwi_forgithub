@@ -30,6 +30,7 @@ import {
 } from './kit'
 import { CritPop, HitFx } from './battleui'
 import { RollStack } from './rollstack'
+import { tr as trUi } from '@/i18n/ui'
 
 export type CritMode = 'crit-rate' | 'crit-damage' | 'crit-resist'
 type Tr = (th: string, en: string) => string
@@ -98,7 +99,7 @@ const xTxt = (v: number) => `×${Number.isInteger(Math.round(v * 100) / 100) ? M
 
 function CritTutorial({ autoPlay, mode }: { autoPlay: boolean; mode: CritMode }) {
   const { lang, t: tr, tGear, tRanger } = useLanguage()
-  const T: Tr = (th, en) => (lang === 'th' ? th : en)
+  const T: Tr = (th, en) => trUi(th, en)
   const { d, err } = useTutorialData(() => loadData(mode))
   if (!d) return <LoadBox err={err} T={T} />
 

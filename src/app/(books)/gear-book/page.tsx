@@ -4,10 +4,12 @@
 // Public Gear Book — ดูข้อมูลเกียร์ทั้งหมด (ไม่ต้อง login)
 // ====================================================
 
+import { tr } from '@/i18n/ui'
 import { apiFetch } from '@/lib/staticApi'
 import { useState, useEffect, useMemo } from 'react'
 import GearDetailPopup from '@/components/GearDetailPopup'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { makeTextMatcher, useSearchIndex } from '@/lib/searchIndex'
 import Pagination from '@/components/Pagination'
 
 import { usePageLoading } from '@/lib/pageLoading'
@@ -85,7 +87,8 @@ const FX_GROUPS: { key: FxGroup; label: string }[] = [
 function toggleItem<T>(arr: T[], item: T): T[] {
   return arr.includes(item) ? arr.filter(x => x !== item) : [...arr, item]
 }
-
+
+
 
 // ── Sub-components ─────────────────────────────────────
 function SlotImage({ slot, className = 'h-4 object-contain' }: { slot: string; className?: string }) {
@@ -128,6 +131,8 @@ export default function PublicGearBookPage() {
   usePageLoading(loading)
   const [error, setError]           = useState('')
   const [search, setSearch]         = useState('')
+  // ชื่อเกียร์ทุกภาษาของเกม — โหลดตอนเริ่มพิมพ์ (พิมพ์ภาษาไหนก็เจอ)
+  const searchIdx = useSearchIndex('gears', !!search.trim())
   const [filters, setFilters]       = useState<GearFilters>(EMPTY_FILTERS)
   const [filterOpen, setFilterOpen] = useState(false)
   const [selectedGear, setSelectedGear] = useState<SelectedGear | null>(null)
@@ -218,17 +223,11 @@ export default function PublicGearBookPage() {
         return filters.fxMode === 'and' ? filters.fx.every(f => set.has(f)) : filters.fx.some(f => set.has(f))
       })
     }
-    if (search.trim()) {
-      const q = search.toLowerCase().trim()
-      list = list.filter(i => {
-        // ค้นหาได้ทั้งชื่อ EN เดิม, ชื่อแปล (ตามภาษาที่เลือก), และ id
-        const enName = i.name.toLowerCase()
-        const trName = tGear(i.id, i.name).toLowerCase()
-        return enName.includes(q) || trName.includes(q) || i.id.toLowerCase().includes(q)
-      })
-    }
+    // ค้นหาได้ทั้งชื่อทุกภาษา (ดัชนี), ชื่อบนหน้า, และ id
+    const match = makeTextMatcher(search, searchIdx)
+    if (match) list = list.filter(i => match(i.id, i.name, tGear(i.id, i.name), i.id))
     return list
-  }, [items, filters, search, itemFx, tGear])
+  }, [items, filters, search, itemFx, tGear, searchIdx])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const safePage   = Math.min(page, totalPages - 1)
@@ -465,7 +464,7 @@ export default function PublicGearBookPage() {
         <>
           <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
             <div className="flex items-center gap-2 text-xs text-gray-400">
-              <span>Rows:</span>
+              <span>{tr('แถว:', 'Rows:')}</span>
               {PAGE_SIZE_OPTIONS.map(n => (
                 <button key={n} onClick={() => setPageSize(n)}
                   className={`px-2.5 py-1 rounded-lg border font-semibold transition-colors ${

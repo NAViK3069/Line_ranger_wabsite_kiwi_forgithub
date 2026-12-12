@@ -28,6 +28,7 @@ import type { AwakenAbility } from '@/server/api/ranger/awakening/[id]/route'
 import type { TriggerBasis } from '@/lib/rangerTriggerBasis'
 import type { RangerGrowthInput } from '@/lib/rangerLevelCalc'
 import { iconSetOfSkill } from '@/lib/animation/skillEffectIcon'
+import { tr } from '@/i18n/ui'
 
 // ── Types from /api/meta/ranger-stats ────────────────
 interface SkillSlot {
@@ -954,9 +955,7 @@ export default function RangerStatPanel({
   if (!stats.game?.levelRules) {
     return (
       <section className="bg-yellow-500/10 rounded-xl p-3 text-xs text-yellow-200">
-        {lang === 'th'
-          ? '⏳ ข้อมูลเรนเจอร์กำลังอัปเดต — ลองเปิดใหม่อีกครั้งภายหลัง'
-          : '⏳ Ranger data is being updated — please try again later.'}
+        {tr('⏳ ข้อมูลเรนเจอร์กำลังอัปเดต — ลองเปิดใหม่อีกครั้งภายหลัง', '⏳ Ranger data is being updated — please try again later.')}
       </section>
     )
   }
@@ -1210,11 +1209,11 @@ export default function RangerStatPanel({
                 // สไลเดอร์ปรับเลเวล (แบบเดิม) — ค่าพลังคำนวณสดตามเลเวลที่ลาก
                 <div
                   role="dialog"
-                  aria-label={lang === 'th' ? 'ปรับเลเวล' : 'Adjust level'}
+                  aria-label={tr('ปรับเลเวล', 'Adjust level')}
                   className="absolute left-1/2 -translate-x-1/2 mt-1.5 w-64 rounded-xl bg-gray-900/95 backdrop-blur border border-white/10 shadow-xl z-50 p-3.5"
                 >
                   <div className="flex items-center justify-between mb-2.5">
-                    <span className="text-xs font-semibold text-gray-300">{lang === 'th' ? 'เลเวล' : 'Level'}</span>
+                    <span className="text-xs font-semibold text-gray-300">{tr('เลเวล', 'Level')}</span>
                     <span className={`text-xs font-bold tabular-nums ${levelPopupTheme(stats.tier).text}`}>{displayLevel}/{playerMaxLevel}</span>
                   </div>
                   <input
@@ -1498,8 +1497,8 @@ export default function RangerStatPanel({
           abilities={detail.kind === 'awaken'
             ? (awakenAbilities ?? []).map(ab => ({
                 code: ab.code,
-                name: lang === 'en' ? (ab.nameEn || ab.nameZh) : ab.nameZh,
-                description: lang === 'en' ? (ab.descEn || ab.descZh) : ab.descZh,
+                name: ab.nameEn || ab.nameZh,   // ภาษาอื่นแปลจากรหัสในแผ่นรายละเอียด (tAbility) · ไม่มี = อังกฤษ
+                description: ab.descEn || ab.descZh,
                 iconUrl: ab.iconUrl, game: ab.game,
               }))
             : stats.abilities.map(ab => ({ code: ab.code, name: ab.name, description: ab.description, iconUrl: ab.iconUrl, game: ab.game }))}
@@ -1654,7 +1653,7 @@ function AwakenAbilityButton({ abilities, topCode, selectable = false, isPinned,
           {/* Header + ปุ่มรายละเอียด */}
           <div className="flex items-start justify-between gap-2 mb-2">
             <div className="font-bold leading-tight text-[14px] sm:text-[18px] text-yellow-300">
-              {lang === 'en' ? 'Awakening Ability' : 'ความสามารถปลุกพลัง'}
+              {tr('ความสามารถปลุกพลัง', 'Awakening Ability')}
             </div>
             {onOpenDetail && (
               <button type="button" onClick={(e) => { e.stopPropagation(); onOpenDetail() }}
@@ -1684,10 +1683,10 @@ function AwakenAbilityButton({ abilities, topCode, selectable = false, isPinned,
               />
               <div className="min-w-0">
                 <div className="font-bold text-[13px] text-cyan-300 leading-tight mb-0.5">
-                  {lang === 'en' ? (ab.nameEn || ab.nameZh) : tAbility(ab.code, ab.nameZh)}
+                  {lang === 'en' || lang === 'id' ? (ab.nameEn || ab.nameZh) : tAbility(ab.code, ab.nameEn || ab.nameZh)}
                 </div>
                 <div className="lr-tt-desc text-gray-200 leading-snug space-y-0.5">
-                  {splitDescription(lang === 'en' ? (ab.descEn || ab.descZh) : tAbilityDesc(ab.code, ab.descZh))
+                  {splitDescription(lang === 'en' || lang === 'id' ? (ab.descEn || ab.descZh) : tAbilityDesc(ab.code, ab.descEn || ab.descZh))
                     .map((line, i) => <div key={i}>{line}</div>)}
                 </div>
               </div>

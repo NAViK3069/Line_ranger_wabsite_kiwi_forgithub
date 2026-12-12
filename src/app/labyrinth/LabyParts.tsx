@@ -150,7 +150,7 @@ export function ArtifactBook({ data, lang, T, all, bar = '', grid = 'md:grid-col
   const [open, setOpen] = useState(false)
   const list = useMemo(() => Object.entries(data.artifacts)
     .filter(([, a]) => (eff === 'ALL' || a.effect === eff) && (!grade || a.grade === grade))
-    .filter(([id, a]) => !q || `${id} ${a.name.en} ${a.name.th} ${a.desc.en} ${a.desc.th}`.toLowerCase().includes(q.toLowerCase()))
+    .filter(([id, a]) => !q || `${id} ${Object.values(a.name).join(' ')} ${Object.values(a.desc).join(' ')}`.toLowerCase().includes(q.toLowerCase()))
     .sort(([, a], [, b]) => b.grade - a.grade || (a.effect === b.effect ? 0 : a.effect === 'BUFF' ? -1 : 1) || b.point - a.point),
   [data, eff, grade, q])
   const shown = all || open || q ? list : list.slice(0, 12)

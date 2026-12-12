@@ -8,6 +8,7 @@
 //   ?y=2025 = ปีนั้น · ?m=8 = เปิดเดือนนั้น (แชร์ลิงก์ได้)
 // ====================================================
 
+import { trT } from '@/i18n/ui'
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import SiteHeader from '@/components/SiteHeader'
@@ -18,7 +19,7 @@ import { usePageLoading } from '@/lib/pageLoading'
 import { GameIcon } from '../infinity-tower/atlas'
 import { eventBossIcon, thumb as grThumb } from '../guild-raid/GrParts'
 import type { CalendarData, CalMonth } from '@/lib/calendar'
-import { CONF, ConfBadge, EL_LABEL, EL_STRIP, GearTile, monthName, TagChip, TowerTile, UnitTile, yearLabel, ymKey, type L, type Tfn } from './CalParts'
+import { CONF, ConfBadge, EL_LABEL, EL_STRIP, GearTile, monthName, monthShort, TagChip, TowerTile, UnitTile, yearLabel, ymKey, type L, type Tfn } from './CalParts'
 
 const MonthDetail = dynamic(() => import('./MonthDetail'), { ssr: false })
 
@@ -32,8 +33,8 @@ function thaiNowYm() {
 
 export default function CalendarPage() {
   const { lang: rawLang } = useLanguage()
-  const lang: L = rawLang === 'th' ? 'th' : 'en'
-  const T: Tfn = useCallback((th, en) => (lang === 'th' ? th : en), [lang])
+  const lang: L = rawLang
+  const T: Tfn = useLanguage().T
   const { play } = useSound()
 
   const [data, setData] = useState<CalendarData | null>(null)
@@ -85,7 +86,7 @@ export default function CalendarPage() {
       gears += data.gears[k]?.length ?? 0
       g9 += (data.gears[k] ?? []).filter(g => g.g >= 9).length
       const gr = data.months[k]?.gr
-      if (gr) collabs.push({ k, name: gr.name ? T(gr.name.th, gr.name.en) : T('คอลแลบใหม่', 'New collab'), c: gr })
+      if (gr) collabs.push({ k, name: gr.name ? trT(gr.name) : T('คอลแลบใหม่', 'New collab'), c: gr })
     }
     return { units, gears, g9, collabs }
   }, [data, year, T])
@@ -169,7 +170,7 @@ export default function CalendarPage() {
                           : <span className="material-icons-round text-[20px] leading-none">{s.icon}</span>}
                       </span>
                       <div className="text-xl font-black tabular-nums text-white leading-tight">{s.v}</div>
-                      <div className="text-[10px] text-white/55 whitespace-nowrap">{T(s.th, s.en)}</div>
+                      <div className="text-[10px] text-white/55 whitespace-nowrap">{trT(s)}</div>
                     </div>
                   ))}
                 </div>
@@ -180,7 +181,7 @@ export default function CalendarPage() {
                     <button key={c.k} type="button" onClick={() => openMonth(c.k)}
                       className={`inline-flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-0.5 text-xs font-semibold ring-1 transition-colors hover:bg-white/15
                         ${c.c?.c === 'p' ? 'border border-dashed border-amber-400/60 ring-0 bg-amber-500/5 text-amber-100/80' : 'bg-white/[0.07] ring-white/15 text-white/90'}`}>
-                      <span className="rounded-full bg-white/10 px-1.5 text-[10px] font-bold text-white/70">{monthName(Number(c.k.slice(4)), lang).slice(0, lang === 'th' ? 4 : 3)}</span>
+                      <span className="rounded-full bg-white/10 px-1.5 text-[10px] font-bold text-white/70">{monthShort(Number(c.k.slice(4)), lang)}</span>
                       {c.name}
                     </button>
                   ))}
@@ -316,11 +317,11 @@ function MonthCard({ data, k, m, lang, T, show, isNow, onOpen }: {
           <div className="grid grid-cols-2 gap-1.5">
             {/* สกินป้อมของเดือน (ช่องแรก ก่อนอีเว้นท์) — ไม่มีกรอบ ขนาดเท่ากันทุกป้อม สูงเท่าช่องอีเว้นท์ (ไม่ดันแถว) แบบป้อมในฉาก /main-stage */}
             {towers.map((t, i) => (
-              <div key={t.id} title={`${T(t.n.th, t.n.en)} · ${t.s ? `Rangers Pass S${t.s}` : T('ป้อมลิมิเต็ด', 'Limited tower')}`}
+              <div key={t.id} title={`${trT(t.n)} · ${t.s ? `Rangers Pass S${t.s}` : T('ป้อมลิมิเต็ด', 'Limited tower')}`}
                 className={`flex h-12 min-w-0 items-center gap-1.5 pr-1 ${cells % 2 === 1 && i === cells - 1 ? 'col-span-2' : ''}`}>
                 <TowerTile id={t.id} h={48} />
                 <span className="min-w-0 flex-1 leading-tight">
-                  <span className="block truncate text-[12px] font-bold text-white">{T(t.n.th, t.n.en)}</span>
+                  <span className="block truncate text-[12px] font-bold text-white">{trT(t.n)}</span>
                   <span className="block truncate py-px text-[10.5px] text-white/60">{t.s ? T(`ป้อมพาส S${t.s}`, `Pass tower S${t.s}`) : T('ป้อมลิมิเต็ด', 'Limited tower')}</span>
                 </span>
               </div>
@@ -343,7 +344,7 @@ function monthEvents(mo: CalendarData['months'][string], el: string, T: Tfn): Ca
   const home = (src: string) => /* eslint-disable-next-line @next/next/no-img-element */ <img src={src} alt="" className="h-full w-full rounded-lg object-cover" />
   const out: CalEvent[] = []
   if (mo.gr) {
-    const name = mo.gr.name ? T(mo.gr.name.th, mo.gr.name.en) : T('คอลแลบใหม่ (ยังไม่ประกาศ)', 'New collab (TBA)')
+    const name = mo.gr.name ? trT(mo.gr.name) : T('คอลแลบใหม่ (ยังไม่ประกาศ)', 'New collab (TBA)')
     out.push({
       key: 'gr', c: mo.gr.c, label: T('อีเว้นท์เหรด', 'Event Raid'), sub: name, title: `${T('อีเว้นท์กิลด์เหรด', 'Event Guild Raid')} · ${name}`,
       tone: 'from-orange-500/20 to-red-600/5 ring-orange-300/30',
@@ -375,8 +376,8 @@ function monthEvents(mo: CalendarData['months'][string], el: string, T: Tfn): Ca
     tone: 'from-indigo-500/20 to-violet-700/5 ring-indigo-300/30', icon: home('/home-icons/mission-labyrinth.webp'),
   })
   if (mo.sp?.length) out.push({
-    key: 'sp', c: 'd', label: T('ดาวพิเศษ', 'Special Planet'), title: mo.sp.map(s => T(s.name.th, s.name.en)).join(' · '),
-    sub: `${T(mo.sp[0].name.th, mo.sp[0].name.en)}${mo.sp.length > 1 ? ` +${mo.sp.length - 1}` : ''}`,
+    key: 'sp', c: 'd', label: T('ดาวพิเศษ', 'Special Planet'), title: mo.sp.map(s => trT(s.name)).join(' · '),
+    sub: `${trT(mo.sp[0].name)}${mo.sp.length > 1 ? ` +${mo.sp.length - 1}` : ''}`,
     tone: 'from-sky-500/20 to-indigo-600/5 ring-sky-300/30', icon: home('/home-icons/mission-special-stage.webp'),
   })
   if (mo.notes?.length) out.push({
@@ -392,7 +393,7 @@ function monthEvents(mo: CalendarData['months'][string], el: string, T: Tfn): Ca
 function EventTile({ e, T, wide }: { e: CalEvent; T: Tfn; wide: boolean }) {
   const p = e.c === 'p'
   return (
-    <div title={`${e.title}${p ? ` · ${T(CONF.p.th, CONF.p.en)}` : ''}`}
+    <div title={`${e.title}${p ? ` · ${trT(CONF.p)}` : ''}`}
       className={`flex h-12 min-w-0 items-center gap-2 rounded-xl py-1 pl-1 pr-2 ${wide ? 'col-span-2' : ''}
         ${p ? 'border border-dashed border-amber-300/50 bg-amber-500/[0.06]' : `bg-gradient-to-br ring-1 ${e.tone}`}`}>
       <span className={`h-10 w-10 shrink-0 ${p ? 'opacity-70' : ''}`}>{e.icon}</span>

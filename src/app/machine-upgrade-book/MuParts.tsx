@@ -10,6 +10,8 @@ import type { TIcon, TText } from '@/lib/infinityTower'
 import type { MachineUpgradeData, MuCat, MuTierKey } from '@/lib/machineUpgrade'
 import { GameIcon, useIconUrl } from '../infinity-tower/atlas'
 import { fmt, short, type L } from '../main-stage/StageParts'
+import { tr, trT } from '@/i18n/ui'
+import { pickText } from '@/i18n/langs'
 
 export const PER = 99
 export const TIER_ABBR: Record<MuTierKey, string> = { N: '', M: 'M', S: 'S', U: 'U', L: 'L', SL: 'SL' }
@@ -77,7 +79,7 @@ export const META: Record<string, CatMeta> = {
 /** ชนิดเรนเจอร์ของ 3 หมวดชนิด (ไอคอน STR/AGI/INT ของเว็บ) */
 export const TYPE_OF: Record<string, string> = { DD_STR: '/gacha/images/Str.png', IC_AGI: '/gacha/images/Agi.png', IMD_INT: '/gacha/images/Int.png' }
 
-export const catName = (c: MuCat, lang: L) => META[c.t]?.n[lang] ?? c.t
+export const catName = (c: MuCat, _lang: L) => (META[c.t] ? trT(META[c.t].n) : c.t)
 export const catIcon = (c: MuCat, lv = c.max) => META[c.t]?.icon(lv, c.max) ?? item(1)
 export const fmtVal = (c: MuCat, v: number) => META[c.t]?.f(v) ?? String(v)
 /** ค่าสถานะที่เลเวลรวม lv (ก่อนปลดล็อก = null · เกินสูงสุด = ค่าที่สูงสุด) */
@@ -111,7 +113,7 @@ export function Coins({ n, className = '', big, compact }: { n: number; classNam
 /** ป้ายระดับแบบเกม (แผ่นป้ายสีของระดับ + ตัวอักษร) */
 export function TierBadge({ k, d, lang, className = '' }: { k: MuTierKey; d: MachineUpgradeData; lang: L; className?: string }) {
   const st = TIER_STYLE[k]
-  const name = d.tiers.find(t => t.k === k)?.n[lang] ?? k
+  const name = pickText(d.tiers.find(t => t.k === k)?.n, lang) || k
   return (
     <span className={`relative inline-flex h-6 items-center justify-center overflow-hidden rounded-full px-2.5 text-[11px] font-bold ring-1 ${st.ring} ${st.text} ${st.chip}`}>
       <span className={`relative drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)] ${className}`}>{TIER_ABBR[k] ? `${TIER_ABBR[k]} · ` : ''}{name}</span>
@@ -139,13 +141,13 @@ export function LevelPicker({ value, min, max, onChange, d, lang, label }: {
   const hi = t === tMax ? split(max)[1] : PER
   return (
     <span className="inline-flex min-w-0 items-center gap-1" role="group" aria-label={label}>
-      <select value={t} aria-label={`${label} — ${lang === 'th' ? 'ระดับ' : 'tier'}`} onChange={e => onChange(clamp(join(Number(e.target.value), w)))}
+      <select value={t} aria-label={`${label} — ${tr('ระดับ', 'tier')}`} onChange={e => onChange(clamp(join(Number(e.target.value), w)))}
         className={`h-9 w-[58px] shrink-0 appearance-none rounded-lg px-1 text-center text-[13px] font-bold text-white ring-1 outline-none focus:ring-amber-300/70 ${TIER_STYLE[TIER_ORDER[t]].chip} ${TIER_STYLE[TIER_ORDER[t]].ring}`}>
         {TIER_ORDER.map((k, i) => i >= tMin && i <= tMax && (
-          <option key={k} value={i} className="bg-[#2a1a0e] text-white" title={d.tiers[i]?.n[lang]}>{TIER_ABBR[k] || (lang === 'th' ? 'ปกติ' : 'Norm')}</option>
+          <option key={k} value={i} className="bg-[#2a1a0e] text-white" title={pickText(d.tiers[i]?.n, lang)}>{TIER_ABBR[k] || (tr('ปกติ', 'Norm'))}</option>
         ))}
       </select>
-      <input type="number" inputMode="numeric" min={lo} max={hi} value={w} aria-label={`${label} — ${lang === 'th' ? 'เลเวล' : 'level'}`}
+      <input type="number" inputMode="numeric" min={lo} max={hi} value={w} aria-label={`${label} — ${tr('เลเวล', 'level')}`}
         onChange={e => { const n = Number(e.target.value); if (Number.isFinite(n) && e.target.value !== '') onChange(clamp(join(t, Math.max(1, Math.min(PER, Math.round(n)))))) }}
         className="h-9 w-[52px] shrink-0 rounded-lg bg-black/40 px-1.5 text-center text-[14px] font-bold tabular-nums text-white ring-1 ring-white/15 outline-none focus:ring-amber-300/70" />
       <span className="shrink-0 text-[11px] text-amber-100/60 tabular-nums">/{hi}</span>

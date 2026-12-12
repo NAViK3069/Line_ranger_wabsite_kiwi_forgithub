@@ -20,6 +20,7 @@ import { apiFetch, proxyFile } from '@/lib/staticApi'
 import { adminFetch } from '@/lib/adminApi'
 import GachaRangerDetailPopup from '@/components/GachaRangerDetailPopup'
 import { usePageLoading } from '@/lib/pageLoading'
+import { LOCALE } from '@/i18n/langs'
 
 // ── ข้อมูล ──────────────────────────────────────────────
 
@@ -408,7 +409,7 @@ export default function TierListStudio({ mode = 'public' }: { mode?: 'public' | 
   /** admin = หน้าจัดเทียร์ลิสต์เริ่มต้นในหลังบ้าน (ไม่เก็บลงเครื่อง · มีปุ่มเผยแพร่) */
   const isAdmin = mode === 'admin'
   const { lang, tRanger } = useLanguage()
-  const T = useCallback((th: string, en: string) => (lang === 'th' ? th : en), [lang])
+  const T = useLanguage().T
   const [board, setBoard] = useState<Board | null>(null)
   const [book, setBook] = useState<Record<string, RangerInfo>>({})
   /** ตำแหน่งหน้าของเรนเจอร์ (ข้อมูลเกม) — ยังไม่มี/โหลดไม่ได้ = การ์ดแสดงเต็มตัว */
@@ -864,7 +865,7 @@ export default function TierListStudio({ mode = 'public' }: { mode?: 'public' | 
             <b>{board.edited ? T('มีการแก้ไขที่ยังไม่เผยแพร่', 'Unpublished changes') : T('ตรงกับฉบับที่เผยแพร่อยู่', 'Matches the published version')}</b>
             <span>
               {published?.updatedAt
-                ? T('เผยแพร่ล่าสุด ', 'Last published ') + new Date(published.updatedAt).toLocaleString(lang === 'th' ? 'th-TH' : 'en-GB')
+                ? T('เผยแพร่ล่าสุด ', 'Last published ') + new Date(published.updatedAt).toLocaleString(lang === 'en' ? 'en-GB' : LOCALE[lang])
                 : T('ยังไม่เคยเผยแพร่ — ผู้ใช้จะเห็นแถว S A B C D ว่าง', 'Never published — visitors see empty S A B C D rows')}
             </span>
           </div>

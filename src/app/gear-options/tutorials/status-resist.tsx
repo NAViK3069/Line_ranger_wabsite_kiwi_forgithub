@@ -29,6 +29,7 @@ import {
   equipSlots, gearIconUrl, loadGear, loadStats, step, useTutorialData, type GearKind, type SlotGear,
 } from './kit'
 import { Wheel } from './skill-rates'
+import { tr as trUi } from '@/i18n/ui'
 
 export type StatusMode = 'knockback' | 'stun'
 type Tr = (th: string, en: string) => string
@@ -74,7 +75,7 @@ const pc = (v: number) => { const x = v * 100; return `${Math.abs(x - Math.round
 
 export default function StatusResistTutorial({ autoPlay, mode }: { autoPlay: boolean; mode: StatusMode }) {
   const { lang, t: tr, tGear, tRanger, tSkill } = useLanguage()
-  const T: Tr = (th, en) => (lang === 'th' ? th : en)
+  const T: Tr = (th, en) => trUi(th, en)
   const { d, err } = useTutorialData(() => loadData(mode))
   if (!d) return <LoadBox err={err} T={T} />
 

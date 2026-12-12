@@ -15,6 +15,7 @@
 // หน่วยทุกอย่าง = พิกเซลเวที 1280×720 (ชั้นซ้อนถูกย่อ/ขยายตามกล่องวิดีโอ) — ตัวหนังสือใหญ่ไว้ ดูบนมือถือก็ยังอ่านได้
 // ====================================================
 
+import { trT } from '@/i18n/ui'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CanvasFxCtx, CanvasLayers, OverlayCtx } from '@/components/ScenePlayer'
 import { apiFetch, DATA_BASE, gearEffectsFile, lericoProxy } from '@/lib/staticApi'
@@ -448,7 +449,7 @@ export function RangerCard({ r, name, rows, s, x, y, tag, tagColor, slots, T }: 
               <span className="flex items-center gap-1.5 rounded-full bg-white/[0.07] pl-0.5 pr-2.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={el.icon} alt="" className="w-7 h-7 object-contain" />
-                <span className="text-white">{T(el.th, el.en)}</span>
+                <span className="text-white">{trT(el)}</span>
               </span>
             )}
             <span className="text-cyan-300">Lv.{r.playerMaxLevel ?? 'MAX'} · MAX</span>
@@ -493,7 +494,7 @@ export function Opening({ t, lang, T, title }: { t: number; lang: string; T: (th
       {dim.on && <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(6,8,20,0.6),rgba(0,0,0,0.88))]" style={{ opacity: dim.alpha }} />}
       {s.on && (
         <div className="absolute inset-0 flex flex-col items-center justify-center" style={popStyle(s, 40)}>
-          <div className={`text-[30px] font-black text-amber-300/90 ${lang === 'th' ? 'tracking-normal' : 'tracking-[0.3em]'}`}>{T('ออพชั่นของอุปกรณ์', 'GEAR OPTION')}</div>
+          <div className={`text-[30px] font-black text-amber-300/90 ${lang === 'en' || lang === 'id' ? 'tracking-[0.3em]' : 'tracking-normal'}`}>{T('ออพชั่นของอุปกรณ์', 'GEAR OPTION')}</div>
           {/* ชื่อยาว (เช่น อัตราความแม่นยำของทักษะ) ย่อให้อยู่บรรทัดเดียวในกรอบ 1160 px */}
           <Fit1 className="w-[1160px] text-center mt-3" min={0.45}>
             <span className="text-[112px] font-black text-white leading-tight whitespace-nowrap drop-shadow-[0_8px_30px_rgba(251,191,36,0.5)]">{title}</span>
@@ -535,7 +536,7 @@ export function GearCard({ t, T, gear, icon, name, effName, switchable: switchab
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={GEAR_KIND[kind].icon} alt="" className="h-9" />
-            <span className="text-[24px] text-gray-300 font-bold">{T(GEAR_KIND[kind].th, GEAR_KIND[kind].en)}</span>
+            <span className="text-[24px] text-gray-300 font-bold">{trT(GEAR_KIND[kind])}</span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/gacha/images/${grade}star.png`} alt="" className="h-8" />
           </div>

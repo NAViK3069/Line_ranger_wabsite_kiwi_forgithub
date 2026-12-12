@@ -4,21 +4,27 @@
 // ชิ้นส่วนของหน้า /calendar — ป้ายความมั่นใจ · ไอคอน · การ์ดเรนเจอร์/เกียร์ · ชื่อเดือน
 // ====================================================
 
+import { trT } from '@/i18n/ui'
 import { useState } from 'react'
 import type { CalConf, CalGear, CalTag, CalUnit } from '@/lib/calendar'
 import { LERICO_ORIGIN } from '@/lib/staticApi'
+import type { Lang } from '@/i18n/langs'
+import { LOCALE } from '@/i18n/langs'
 
-export type L = 'th' | 'en'
+export type L = Lang
 export type Tfn = (th: string, en: string) => string
 
 export const MONTH_TH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม']
 export const MONTH_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-export const monthName = (m: number, lang: L) => (lang === 'th' ? MONTH_TH : MONTH_EN)[m - 1]
+/** ชื่อเดือนตามภาษา (ไทย/อังกฤษใช้ตารางเดิม · ภาษาอื่นใช้ Intl) */
+export const monthName = (m: number, lang: L) => lang === 'th' ? MONTH_TH[m - 1] : lang === 'en' ? MONTH_EN[m - 1]
+  : new Intl.DateTimeFormat(LOCALE[lang], { month: 'long' }).format(new Date(2000, m - 1, 1))
 export const ymKey = (y: number, m: number) => `${y}${String(m).padStart(2, '0')}`
 /** ปีที่แสดง — ไทยใช้ พ.ศ. ทั้งหน้า (แถบปี · หัวปี · การ์ดเดือน · หน้าต่างรายละเอียด) */
 export const yearLabel = (y: number, lang: L) => (lang === 'th' ? y + 543 : y)
 export const MONTH_SHORT_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
-export const monthShort = (m: number, lang: L) => (lang === 'th' ? MONTH_SHORT_TH[m - 1] : MONTH_EN[m - 1].slice(0, 3))
+export const monthShort = (m: number, lang: L) => lang === 'th' ? MONTH_SHORT_TH[m - 1] : lang === 'en' ? MONTH_EN[m - 1].slice(0, 3)
+  : new Intl.DateTimeFormat(LOCALE[lang], { month: 'short' }).format(new Date(2000, m - 1, 1))
 
 export const unitThumb = (id: string) => `${LERICO_ORIGIN}/res/${id}/${id}-thum.png`
 export const gearIcon = (id: string) => `${LERICO_ORIGIN}/res/gear_icon/${id}_icon.png`
@@ -33,9 +39,9 @@ export const CONF: Record<CalConf, { th: string; en: string; icon: string; cls: 
 export function ConfBadge({ c, T }: { c: CalConf; T: Tfn }) {
   const x = CONF[c]
   return (
-    <span title={T(x.th, x.en)}
+    <span title={trT(x)}
       className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none ring-1 whitespace-nowrap ${x.cls} ${c === 'p' ? 'border border-dashed border-amber-400/60 ring-0' : ''}`}>
-      {T(x.th, x.en)}
+      {trT(x)}
     </span>
   )
 }
@@ -54,9 +60,9 @@ export const TAG: Record<CalTag, { th: string; en: string; cls: string; icon: st
 export function TagChip({ k, c, T }: { k: CalTag; c: CalConf; T: Tfn }) {
   const x = TAG[k]
   return (
-    <span title={`${T(x.th, x.en)} · ${T(CONF[c].th, CONF[c].en)}`}
+    <span title={`${trT(x)} · ${trT(CONF[c])}`}
       className={`inline-flex items-center rounded-md bg-gradient-to-br px-1.5 py-0.5 text-[10px] font-bold leading-none ring-1 ${x.cls} ${c === 'p' ? 'opacity-70 border border-dashed border-amber-300/60 ring-0' : ''}`}>
-{T(x.th, x.en)}{c === 'p' ? '?' : ''}
+{trT(x)}{c === 'p' ? '?' : ''}
     </span>
   )
 }
@@ -155,7 +161,7 @@ export function UnitTile({ u, size = 44, onClick, T }: { u: CalUnit; size?: numb
   const stars = u.g ? `/gacha/images/${u.g >= 9 ? 9 : u.g}star.png` : null
   return (
     <Tag type={onClick ? 'button' : undefined} onClick={onClick} title={`${u.n.en}${u.n.th && u.n.th !== u.n.en ? ` · ${u.n.th}` : ''} · ${u.g}★`}
-      aria-label={T(u.n.th, u.n.en)}
+      aria-label={trT(u.n)}
       className="relative block shrink-0 transition-transform hover:-translate-y-0.5 hover:z-10 active:scale-95"
       style={{ width: size, height: size, padding: f, borderRadius: r, background: FRAME[fk].frame, marginTop: size * 0.06,
         boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.45), 0 2px 5px rgba(0,0,0,0.45)' }}>
@@ -184,7 +190,7 @@ export function GearTile({ g, size = 36, onClick, T }: { g: CalGear; size?: numb
   const f = size * 0.07, r = size * 0.14
   const stars = g.g ? `/gacha/images/${Math.min(9, g.g)}star.png` : null
   return (
-    <Tag type={onClick ? 'button' : undefined} onClick={onClick} title={`${g.n.en} · ${g.g}★`} aria-label={T(g.n.th, g.n.en)}
+    <Tag type={onClick ? 'button' : undefined} onClick={onClick} title={`${g.n.en} · ${g.g}★`} aria-label={trT(g.n)}
       className="relative block shrink-0 transition-transform hover:-translate-y-0.5 hover:z-10 active:scale-95"
       style={{ width: size, height: size, padding: f, borderRadius: r, background: GEAR_GOLD, marginTop: size * 0.06, marginBottom: size * 0.1,
         boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.45), 0 2px 5px rgba(0,0,0,0.45)' }}>

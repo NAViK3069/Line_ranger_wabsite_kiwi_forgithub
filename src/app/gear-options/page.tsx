@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { GEAR_OPTIONS, SAMPLE_SCENE, sceneUrl } from './options'
 import SiteHeader from '@/components/SiteHeader'
+import { tr, trT } from '@/i18n/ui'
 
 // engine ของสตูดิโอใช้ canvas / Web Audio ตั้งแต่ตอนโหลดโมดูล → โหลดฝั่ง browser เท่านั้น
 // (วิดีโอสอนแต่ละออพชั่นเลือกใน GearOptionPlayer)
@@ -24,7 +25,7 @@ const GearOptionPlayer = dynamic(() => import('./GearOptionPlayer'), {
 
 export default function GearOptionsPage() {
   const { lang } = useLanguage()
-  const T = (th: string, en: string) => (lang === 'th' ? th : en)
+  const T = (th: string, en: string) => tr(th, en)
 
   const [selected, setSelected] = useState(GEAR_OPTIONS[0].id)
   // กดเลือกออพชั่นแล้ว = ผู้ใช้โต้ตอบกับหน้าแล้ว → เปิดเสียงได้ จึงเล่นวิดีโอต่อเองได้
@@ -63,7 +64,7 @@ export default function GearOptionsPage() {
 
         {/* ชื่อออพชั่นที่กำลังดู */}
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <h1 className="text-lg sm:text-xl font-bold text-white">{T(opt.th, opt.en)}</h1>
+          <h1 className="text-lg sm:text-xl font-bold text-white">{trT(opt)}</h1>
           <span className="text-sm text-gray-500">{T(opt.en, opt.th)}</span>
         </div>
 
@@ -89,7 +90,7 @@ export default function GearOptionsPage() {
                     : 'bg-white/[0.04] border-white/10 text-gray-300 hover:bg-white/[0.08] hover:border-white/20'
                 }`}
               >
-                <span className="block text-sm font-semibold leading-tight">{T(g.th, g.en)}</span>
+                <span className="block text-sm font-semibold leading-tight">{trT(g)}</span>
                 <span className="block text-[11px] text-gray-500 leading-tight mt-0.5 truncate">{T(g.en, g.th)}</span>
                 {locked && <span className="material-icons-round absolute top-1.5 right-1.5 text-[14px] text-gray-500" aria-label={T('ล็อก — ยังไม่มีวิดีโอ', 'Locked — no video yet')}>lock</span>}
               </button>

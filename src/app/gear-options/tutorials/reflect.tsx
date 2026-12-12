@@ -29,6 +29,7 @@ import {
   RangerCard, SkillFormulaCard, Souls, StatRow, SummaryShell, TL, equipSlots, gearIconUrl, gearStat, healRingLayers, loadGear, loadStats,
   makeRounds, normalHit, pct, skillMultiplier, step, useTutorialData, type GearKind, type RangerStats, type SlotGear,
 } from './kit'
+import { tr as trUi } from '@/i18n/ui'
 
 export type ReflectMode = 'phys-reflect' | 'mag-reflect'
 const ALLY = { actor: 'ak1zzx9ceu', ranger: 'u1242e-brown' }    // เรา — ใส่เกียร์ (ตรงกับ build-reflect-scene.cjs)
@@ -78,7 +79,7 @@ async function loadData(mode: ReflectMode) {
 
 export default function ReflectTutorial({ autoPlay, mode }: { autoPlay: boolean; mode: ReflectMode }) {
   const { lang, t: tr, tGear, tRanger, tSkill } = useLanguage()
-  const T = (th: string, en: string) => (lang === 'th' ? th : en)
+  const T = (th: string, en: string) => trUi(th, en)
   const { d, err } = useTutorialData(() => loadData(mode))
   if (!d) return <LoadBox err={err} T={T} />
 

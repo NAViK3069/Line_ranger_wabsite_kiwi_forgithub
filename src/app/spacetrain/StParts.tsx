@@ -4,11 +4,13 @@
 // ชิ้นส่วนที่ใช้ร่วมกันของหน้า /spacetrain — ชื่อ/สี/ไอคอนของธาตุ ระดับ ไอเทม และของบนราง
 // ====================================================
 
+import { trT } from '@/i18n/ui'
 import type { AtlasKey, TIcon } from '@/lib/infinityTower'
 import type { StDiff, StKind, StPoolEntry } from '@/lib/spaceTrain'
-import { GameIcon } from '../infinity-tower/atlas'
+import { GameIcon, langAtlas } from '../infinity-tower/atlas'
 import { LERICO_ORIGIN } from '@/lib/staticApi'
 import type { Tfn } from '../main-stage/StageParts'
+import { IMG_LANG, type Lang } from '@/i18n/langs'
 
 export const ELEMENTS = ['fire', 'water', 'tree', 'light', 'dark'] as const
 /** ธาตุที่ชนะทาง (ตาราง unit_elmt_cntrry ของเกม: โจมตีแรงขึ้น ×3) — ไฟ > ไม้ > น้ำ > ไฟ · แสง ↔ มืด */
@@ -87,7 +89,7 @@ export const IC = {
   level: (d: StDiff) => ({ atlas: 'stui', frame: `spacetrain_popup_level_${d.toLowerCase()}.png` }) as TIcon,
   floor: (el: string) => ({ atlas: 'stbattle', frame: `spacetrain_battle_element_floor_${el}.png` }) as TIcon,
 }
-export const titleIcon = (lang: 'th' | 'en'): TIcon => ({ atlas: `stml_${lang}` as AtlasKey, frame: `ml_spacetrain_main_title_${lang}.png` })
+export const titleIcon = (lang: Lang): TIcon => ({ atlas: langAtlas('stml', lang), frame: `ml_spacetrain_main_title_${IMG_LANG[lang]}.png` })
 export const enemyThumb = (code: string): TIcon => ({ url: `${LERICO_ORIGIN}/res/${code}/${code}-thum.png` })
 export const tutorialImg = (n: number) => `${LERICO_ORIGIN}/res/space_train_cutscene/spacetrain_tutorial_img_0${n}.png`
 export const storyImg = (n: number) => `${LERICO_ORIGIN}/res/spacetrain_storycut/spacetrain_storycut_illust_0${n}.png`
@@ -118,7 +120,7 @@ export function objName(kind: StKind, code: string, T: Tfn, enemyEl?: string, po
     case 'r': return T('กล่องดาว (หายาก)', 'Star Box (Rare)')
     case 'o': return T(`กรวยกีดขวาง ${code.slice(-1) === '1' ? 'เล็ก' : code.slice(-1) === '2' ? 'กลาง' : 'ใหญ่'}`, `Cone (${code.slice(-1) === '1' ? 'small' : code.slice(-1) === '2' ? 'medium' : 'large'})`)
     case 'u': return !enemyEl || enemyEl === 'none' ? T('ศัตรูไม่มีธาตุ', 'No-element enemy') : T(`ศัตรูธาตุ${elName(enemyEl, T)}`, `${elName(enemyEl, T)} enemy`)
-    case 'i': return BATTLE_ITEM[code] ? T(BATTLE_ITEM[code].th, BATTLE_ITEM[code].en) : code
+    case 'i': return BATTLE_ITEM[code] ? trT(BATTLE_ITEM[code]) : code
     case 'b': return T(`แผ่นบัฟธาตุ${elName(code.replace('buff_', ''), T)}`, `${elName(code.replace('buff_', ''), T)} buff pad`)
     default: return ({
       enemy: T('จุดสุ่มศัตรู', 'Random enemy'), item: T('จุดสุ่มไอเทม', 'Random item'), buff: T('จุดสุ่มแผ่นบัฟ', 'Random buff pad'),

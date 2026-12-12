@@ -13,6 +13,7 @@
 import Link from 'next/link'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { NAV_SFX, SFX } from '@/contexts/SoundContext'
+import { tr, trT } from '@/i18n/ui'
 
 interface Item {
   href: string
@@ -173,7 +174,7 @@ export default function HomeMenu() {
           )}
           <span className="relative min-w-0 flex-1">
             <span className="block font-bold text-white text-[15px] sm:text-base lg:text-[15px] xl:text-base leading-tight whitespace-nowrap truncate">{it.title}</span>
-            <span className="block text-xs text-gray-400 mt-1 leading-snug line-clamp-2 sm:line-clamp-1">{lang === 'th' ? it.th : it.en}</span>
+            <span className="block text-xs text-gray-400 mt-1 leading-snug line-clamp-2 sm:line-clamp-1">{trT(it)}</span>
           </span>
           {/* ลูกศร (จอ ≥1280px — จอแคบกว่านั้นที่ให้ชื่อแทน) — ขยับตอนชี้ */}
           <span aria-hidden className="hidden xl:flex shrink-0">{/* ซ่อน/แสดงที่กล่องนอก — ฟอนต์ Material ตั้ง display ทับคลาส hidden ของไอคอนเอง */}<span className="material-icons-round text-[20px] text-white/25 transition-all duration-200 group-hover:text-white/70 group-hover:translate-x-0.5">chevron_right</span></span>

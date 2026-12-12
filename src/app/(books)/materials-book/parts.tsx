@@ -6,8 +6,9 @@
 
 import type { EvoKind, MatCat, SrcMode } from '@/lib/materialsBook'
 import { Stars } from '@/app/special-stage/DropCards'
+import type { Lang } from '@/i18n/langs'
 
-export type L = 'en' | 'th'
+export type L = Lang
 export type Tfn = (th: string, en: string) => string
 
 const LERICO = 'https://rangers.lerico.net/res'

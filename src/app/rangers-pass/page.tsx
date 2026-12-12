@@ -10,6 +10,7 @@
 // ?s=64 → ชุดรางวัลของซีซั่นนั้น (มีเฉพาะซีซั่นที่ไฟล์รุ่นเก่ายังถอดได้)
 // ====================================================
 
+import { trT } from '@/i18n/ui'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
@@ -26,8 +27,8 @@ import { BoxModal, calendarHref, HexBadge, PassBar, TowerFull, monthOf, RewardRo
 
 export default function RangersPassPage() {
   const { lang: siteLang } = useLanguage()
-  const lang: L = siteLang === 'th' ? 'th' : 'en'
-  const T: Tfn = useCallback((th, en) => (lang === 'th' ? th : en), [lang])
+  const lang: L = siteLang
+  const T: Tfn = useLanguage().T
   const { play } = useSound()
 
   const [data, setData] = useState<RangersPassData | null>(null)
@@ -451,7 +452,7 @@ function Summary({ data, season, lang, T }: { data: RangersPassData; season: RpS
             </div>
             {groups.map(g => (
               <div key={g.k}>
-                <p className="mb-1.5 text-[11.5px] font-bold uppercase tracking-wider text-gray-400">{T(g.th, g.en)}</p>
+                <p className="mb-1.5 text-[11.5px] font-bold uppercase tracking-wider text-gray-400">{trT(g)}</p>
                 <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
                   {g.list.map(r => <SumItem key={r.i} r={r} data={data} lang={lang} T={T} />)}
                 </ul>

@@ -12,9 +12,13 @@ import { apiFetch } from '@/lib/staticApi'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useSound } from '@/contexts/SoundContext'
+import { gameLangOf, type GameLang } from '@/i18n/langs'
+
+/** 秒 → หน่วยวินาทีของแต่ละภาษา */
+const SEC_WORD: Record<GameLang, string> = { th: ' วินาที', en: 's', ko: '초', ja: '秒', zh: '秒' }
 
 /** ข้อความทางการสองภาษา — ภาษาที่เกมไม่มีจะไม่มีฟิลด์นั้น */
-interface Localized { en?: string; th?: string }
+interface Localized { en?: string; th?: string; ko?: string; ja?: string; zh?: string }
 
 interface SpecTriggerEffect {
   triggerRate: string; triggerRatePerLevel?: string
@@ -37,8 +41,13 @@ interface GearSpecData {
   name?: string
   nameTh?: string
   nameEn?: string
+  nameKo?: string
+  nameJa?: string
   descTemplatesTh?: string[]
   descTemplatesEn?: string[]
+  descTemplatesKo?: string[]
+  descTemplatesJa?: string[]
+  descTemplatesZh?: string[]
   basic?: { stat: string; value: string; perLevel?: string; statL?: Localized }[]
   special?: SpecSpecial | null
 }
@@ -124,7 +133,7 @@ function specLevelIcon(level: number): string {
 }
 
 export default function GearSpecSection({ itemCode, grade, interactive = true, lockedLevel = 5, specLevel: specLevelProp, onSpecLevelChange }: Props) {
-  const { lang } = useLanguage()
+  const { lang, T } = useLanguage()
   const { tick } = useSound()
   const [data, setData] = useState<GearSpecData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -162,10 +171,10 @@ export default function GearSpecSection({ itemCode, grade, interactive = true, l
     return () => { cancelled = true; clearTimeout(timeoutId); ctrl.abort() }
   }, [itemCode, is9star])
 
-  const targetLang: 'en' | 'th' = lang === 'th' ? 'th' : 'en'
-  // ข้อความทางการของภาษาที่เลือก — เกมไม่มีภาษานั้นค่อยใช้อีกภาษา แล้วค่อยจีน
+  // ข้อความทางการของภาษาที่เลือก — เกมไม่มีภาษานั้น (id) = อังกฤษ · zh = ข้อความจีนดิบของข้อมูล
+  const g = gameLangOf(lang)
   const localize = (zh: string, official?: Localized): string => {
-    const o = official?.[targetLang] || official?.[targetLang === 'th' ? 'en' : 'th'] || zh || ''
+    const o = (g === 'zh' ? official?.zh || zh : official?.[g]) || official?.en || official?.th || zh || ''
     return o.replace(/\\n|[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()
   }
   // ชื่อ stat ทางการของเกม (EQUIP:GEAR_ATTR_<ชนิด>_nm) — ชุดเดียวกับชื่อในคำอธิบาย Spec+
@@ -174,18 +183,19 @@ export default function GearSpecSection({ itemCode, grade, interactive = true, l
   // ใช้กับทั้งช่องเวลาและช่องสัมประสิทธิ์ (บางเกียร์สัมประสิทธิ์เป็นวินาที เช่นลดเวลาสถานะ "เสน่ห์")
   const localizeTime = (zh: string): string => {
     if (!zh || zh === '-') return zh || '-'
-    return zh.replace(/\s*秒/g, targetLang === 'th' ? ' วินาที' : 's')
+    return zh.replace(/\s*秒/g, SEC_WORD[g])
   }
 
   if (!is9star) return null
   if (loading) return null
   if (!data || !data.hasSpec) return null
 
-  const { name, nameTh, nameEn, descTemplatesTh, descTemplatesEn, basic, special } = data
-  // ชื่อ Spec: ใช้ของจริงจาก lerico th/en:EQUIP ก่อน (แม่นกว่า) — fallback เป็นการแปลแบบเดา ถ้าไม่มี
-  const nameFromLerico = lang === 'th' ? nameTh : nameEn
-  const nameLoc = nameFromLerico || (name ? localize(name) : '')
-  const showName = !!nameLoc && !/[一-鿿]/.test(nameLoc)
+  const { name, nameTh, nameEn, nameKo, nameJa, descTemplatesTh, descTemplatesEn, basic, special } = data
+  // ชื่อ Spec: ข้อความทางการของเกม (EQUIP) ตามภาษา — ไม่มี = อังกฤษ
+  const nameFromGame = g === 'th' ? nameTh : g === 'zh' ? name : (g === 'ko' ? nameKo : g === 'ja' ? nameJa : undefined) || nameEn
+  const nameLoc = nameFromGame || (name ? localize(name) : '')
+  // ชื่อที่ยังเป็นจีน (ไม่มีข้อความทางการ) ไม่แสดง — ยกเว้นตอนเลือกภาษาจีน/ญี่ปุ่นอยู่แล้ว
+  const showName = !!nameLoc && (g === 'zh' || g === 'ja' || !/[一-鿿]/.test(nameLoc))
 
   // มีข้อมูล per-level ไหม (basic หรือ trigger effect) → โชว์ slider; ถ้าไม่มี → ข้อความเดิม (ไม่ scale)
   const hasLevelData =
@@ -196,15 +206,13 @@ export default function GearSpecSection({ itemCode, grade, interactive = true, l
       special.triggerEffect.triggerRatePerLevel !== undefined
     ))
 
-  const L = lang === 'th'
-    ? { basic: 'ค่าพื้นฐาน', effect: 'เอฟเฟกต์', value: 'ค่า', special: 'เอฟเฟกต์พิเศษ',
-        rate: 'อัตราเกิด', cond: 'เงื่อนไข', trigEffect: 'เอฟเฟกต์ที่เกิด', coef: 'สัมประสิทธิ์', time: 'ระยะเวลา',
-        note: 'Spec+ ไม่ขึ้นกับระดับของเกียร์',
-        levelLabel: 'ค่า Spec+ ที่ระดับ', initial: 'เริ่มต้น', max: 'สูงสุด' }
-    : { basic: 'Basic Effect', effect: 'Effect', value: 'Value', special: 'Special Effect',
-        rate: 'Trigger Rate', cond: 'Trigger Condition', trigEffect: 'Trigger Effect', coef: 'Coefficient', time: 'Time',
-        note: "Spec+ doesn't scale with gear level",
-        levelLabel: 'Spec+ value at level', initial: 'Initial', max: 'Max' }
+  const L = {
+    basic: T('ค่าพื้นฐาน', 'Basic Effect'), effect: T('เอฟเฟกต์', 'Effect'), value: T('ค่า', 'Value'), special: T('เอฟเฟกต์พิเศษ', 'Special Effect'),
+    rate: T('อัตราเกิด', 'Trigger Rate'), cond: T('เงื่อนไข', 'Trigger Condition'), trigEffect: T('เอฟเฟกต์ที่เกิด', 'Trigger Effect'),
+    coef: T('สัมประสิทธิ์', 'Coefficient'), time: T('ระยะเวลา', 'Time'),
+    note: T('Spec+ ไม่ขึ้นกับระดับของเกียร์', "Spec+ doesn't scale with gear level"),
+    levelLabel: T('ค่า Spec+ ที่ระดับ', 'Spec+ value at level'), initial: T('เริ่มต้น', 'Initial'), max: T('สูงสุด', 'Max'),
+  }
 
   // ไม่มีข้อมูล per-level → แสดงเต็ม range เดิม (ล็อกที่ max)
   // interactive=false → ล็อกตาม lockedLevel (มาจาก effectLevel ของ "Gear value at level" หลัก
@@ -226,7 +234,9 @@ export default function GearSpecSection({ itemCode, grade, interactive = true, l
       ? (coefIsSeconds ? numAtLevel(te.coef, te.coefPerLevel, lvl) : numAtLevel(te.time, te.timePerLevel, lvl))
       : undefined,
   }
-  const descTemplates = lang === 'th' ? descTemplatesTh : descTemplatesEn
+  const descTemplates = g === 'th' ? descTemplatesTh
+    : g === 'zh' ? data.descTemplatesZh ?? descTemplatesEn
+    : (g === 'ko' ? data.descTemplatesKo : g === 'ja' ? data.descTemplatesJa : undefined) ?? descTemplatesEn
 
   return (
     <div className="mt-1">

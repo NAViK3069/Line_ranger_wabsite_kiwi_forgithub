@@ -12,6 +12,7 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import type { AbilityGame, SkillGame } from '@/lib/rangerGameCalc'
 import { abilityRows, skillEffectRows, targetLabel } from '@/lib/skillDetail'
 import GiantSizeExplainer, { isGiantAbility } from './GiantSizeExplainer'
+import { tr } from '@/i18n/ui'
 
 export interface DetailSkill {
   slot: string
@@ -82,7 +83,7 @@ export default function SkillDetailSheet({ kind, skills = [], abilities = [], fo
 }) {
   const { tSkill, tSkillDesc, tAbility, tAbilityDesc, lang } = useLanguage()
   const th = lang === 'th'
-  const T = (a: string, b: string) => (th ? a : b)
+  const T = (a: string, b: string) => tr(a, b)
   const bodyRef = useRef<HTMLDivElement>(null)
 
   // Esc ปิดแค่แผ่นนี้ (ไม่ให้ไปปิด popup เรนเจอร์ด้านหลัง)
@@ -101,7 +102,7 @@ export default function SkillDetailSheet({ kind, skills = [], abilities = [], fo
 
   if (typeof document === 'undefined') return null
 
-  const sec = (v: number) => (th ? `${+v.toFixed(2)} วินาที` : `${+v.toFixed(2)}s`)
+  const sec = (v: number) => (tr(`${+v.toFixed(2)} วินาที`, `${+v.toFixed(2)}s`))
   const pct = (v: number) => `${+(v * 100).toFixed(1)}%`
 
   return createPortal(

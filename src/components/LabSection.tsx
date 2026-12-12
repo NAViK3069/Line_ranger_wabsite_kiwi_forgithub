@@ -11,7 +11,9 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from '@/lib/staticApi'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { pickText, type TText } from '@/i18n/langs'
 import type { RangerLab } from '@/lib/buildRangerStats'
+import { tr, trT } from '@/i18n/ui'
 
 // ── ไอคอนจากชีต common_popup_ui ของเกม (ไม่หมุน) ──
 const SHEET = '/gameres/hd/common/popup/common_popup_ui.png'
@@ -65,7 +67,6 @@ function Divider({ title }: { title: string }) {
 
 export default function LabSection({ rangerId }: { rangerId: string }) {
   const { lang } = useLanguage()
-  const th = lang === 'th'
   const [lab, setLab] = useState<RangerLab | null>(null)
 
   useEffect(() => {
@@ -80,18 +81,18 @@ export default function LabSection({ rangerId }: { rangerId: string }) {
   if (!lab) return null
   const ex = lab.extraction
   const outputs = ([
-    ['crystal1', ex.crystal1, th ? 'คริสตัลระดับล่าง' : 'Low-level Crystal'],
-    ['crystal2', ex.crystal2, th ? 'คริสตัลระดับกลาง' : 'Mid-level Crystal'],
-    ['crystal3', ex.crystal3, th ? 'คริสตัลระดับสูง' : 'High-level Crystal'],
-    ['leonardSoul', ex.leonardSoul, th ? 'ลีโอนาร์ดโซล' : 'Leonard Soul'],
+    ['crystal1', ex.crystal1, tr('คริสตัลระดับล่าง', 'Low-level Crystal')],
+    ['crystal2', ex.crystal2, tr('คริสตัลระดับกลาง', 'Mid-level Crystal')],
+    ['crystal3', ex.crystal3, tr('คริสตัลระดับสูง', 'High-level Crystal')],
+    ['leonardSoul', ex.leonardSoul, tr('ลีโอนาร์ดโซล', 'Leonard Soul')],
   ] as const).filter(([, v]) => v > 0)
-  const nm = (n: { en: string; th: string }) => (th ? n.th || n.en : n.en)
+  const nm = (n: Partial<TText>) => pickText(n, lang)
 
   return (
     <div className="space-y-5 mt-3">
       {outputs.length > 0 && (
         <section className="lr-detail-zone px-1 sm:px-2">
-          <Divider title={th ? '[แล็บ] ของที่ได้จากการแปรรูป' : '[Lab] Extraction Output'} />
+          <Divider title={tr('[แล็บ] ของที่ได้จากการแปรรูป', '[Lab] Extraction Output')} />
           <div className={`grid gap-1.5 ${outputs.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
             {outputs.map(([id, v, label]) => (
               // มือถือ: ไอคอนบน · ชื่อ · จำนวน เรียงกลางการ์ด (ช่องแคบ ชื่อไม่ถูกบีบเป็นหลายบรรทัด) · จอใหญ่: ไอคอนซ้าย ข้อความขวา
@@ -109,12 +110,12 @@ export default function LabSection({ rangerId }: { rangerId: string }) {
 
       {lab.evolution.length > 0 && (
         <section className="lr-detail-zone px-1 sm:px-2">
-          <Divider title={th ? 'วัสดุในการอัพเกรด' : 'Evolution Materials'} />
+          <Divider title={tr('วัสดุในการอัพเกรด', 'Evolution Materials')} />
           <div className="space-y-2">
             {lab.evolution.map(step => (
               <div key={step.kind} className="bg-white/5 rounded-xl p-2.5">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2 min-w-0">
-                  <span className="text-[13px] font-bold text-yellow-200 shrink-0">{(KIND[step.kind] ?? { th: step.kind, en: step.kind })[th ? 'th' : 'en']}</span>
+                  <span className="text-[13px] font-bold text-yellow-200 shrink-0">{((k) => trT(k))(KIND[step.kind] ?? { th: step.kind, en: step.kind })}</span>
                   {step.target && step.targetName && (
                     <span className="flex items-center gap-1 min-w-0 text-[12px] text-gray-300">
                       <span className="text-gray-500">→</span>

@@ -22,7 +22,8 @@ export default function Studio() {
   // ปุ่ม TH/EN ในสตูดิโอ → เปลี่ยนภาษาของเว็บด้วย (สองทาง) — คำแปลสกิลบนการ์ดใช้ภาษาของเว็บ
   const { lang, setLang: setSiteLang } = useLanguage()
   useEffect(() => { setLang(lang === 'th' ? 'th' : 'en') }, [lang])
-  useEffect(() => { bindSiteLang(l => { if (l !== lang) setSiteLang(l) }); return () => bindSiteLang(null) }, [lang, setSiteLang])
+  // เว็บภาษาอื่น (id/ko/zh/ja) = สตูดิโอโหมด en — กด EN ในสตูดิโอไม่สลับเว็บกลับเป็นอังกฤษ
+  useEffect(() => { bindSiteLang(l => { if (l !== (lang === 'th' ? 'th' : 'en')) setSiteLang(l) }); return () => bindSiteLang(null) }, [lang, setSiteLang])
 
   return (
     <>

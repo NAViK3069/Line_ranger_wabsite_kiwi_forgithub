@@ -16,6 +16,7 @@ import {
   splitSliderLevel, recalcGearEffects, effectAmount,
   type BasicEffectGrowth, type SwitchableEffectGrowth, type SkillPlusEffectGrowth,
 } from '@/lib/gearLevelCalc'
+import { tr } from '@/i18n/ui'
 
 interface RangerUsage {
   rangerId: string
@@ -489,7 +490,7 @@ export default function GearDetailPopup({ gearName, gearIconUrl, gearGrade, gear
                       <span className="flex items-center gap-2 text-[11px] text-gray-500 shrink-0">
                         <button type="button" onClick={() => { play(SFX.max); setSliderLevel(sliderMax) }} className="hover:text-white font-semibold">MAX</button>
                         <span className="text-gray-700">·</span>
-                        <button type="button" onClick={() => { play(SFX.reset); setSliderLevel(0) }} className="hover:text-white font-semibold">{lang === 'th' ? 'รีเซ็ต' : 'Reset'}</button>
+                        <button type="button" onClick={() => { play(SFX.reset); setSliderLevel(0) }} className="hover:text-white font-semibold">{tr('รีเซ็ต', 'Reset')}</button>
                       </span>
                     </div>
                     <input

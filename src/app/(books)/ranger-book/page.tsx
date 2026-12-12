@@ -4,6 +4,8 @@
 // Public Ranger Book — ดูข้อมูลเรนเจอร์ทั้งหมด (ไม่ต้อง login)
 // ====================================================
 
+import { tr } from '@/i18n/ui'
+import { gameLangOf } from '@/i18n/langs'
 import { apiFetch } from '@/lib/staticApi'
 import { makeRangerMatcher, useRangerNames } from '@/lib/rangerSearch'
 import { useState, useEffect, useMemo } from 'react'
@@ -208,7 +210,9 @@ function toggleItem<T>(arr: T[], item: T): T[] {
 
 
 export default function PublicRangerBookPage() {
-  const { t, lang, tRanger, tStat, tAbility } = useLanguage()
+  const { t, lang: uiLangNow, tRanger, tStat, tAbility } = useLanguage()
+  /** ภาษาของข้อความเกม (สกิล) — อินโดฯ ไม่มีในเกม → อังกฤษ */
+  const lang = gameLangOf(uiLangNow)
   const [rangers, setRangers] = useState<RangerRecord[]>([])
   const [loading, setLoading] = useState(true)
   usePageLoading(loading)
@@ -555,7 +559,7 @@ export default function PublicRangerBookPage() {
         <>
           <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
             <div className="flex items-center gap-2 text-xs text-gray-400">
-              <span>Rows:</span>
+              <span>{tr('แถว:', 'Rows:')}</span>
               {PAGE_SIZE_OPTIONS.map(n => (
                 <button key={n} onClick={() => setPageSize(n)}
                   className={`px-2.5 py-1 rounded-lg border font-semibold transition-colors ${

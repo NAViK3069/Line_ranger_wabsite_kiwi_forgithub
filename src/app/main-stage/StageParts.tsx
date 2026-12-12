@@ -9,11 +9,13 @@ import { LERICO_ORIGIN } from '@/lib/staticApi'
 import type { TEnemy, TIcon, TItem, TReward, TText } from '@/lib/infinityTower'
 import type { MSEnemy, MSTrigger, MSWave } from '@/lib/mainStage'
 import { GameIcon } from '../infinity-tower/atlas'
+import type { Lang } from '@/i18n/langs'
+import { pickText } from '@/i18n/langs'
 
-export type L = 'en' | 'th'
+export type L = Lang
 export type Tfn = (th: string, en: string) => string
 export const fmt = (n: number) => n.toLocaleString('en-US')
-export const tx = (t: TText | undefined | null, lang: L) => (t ? t[lang] || t.en : '')
+export const tx = (t: Partial<TText> | undefined | null, lang: L) => pickText(t, lang)
 export const ELEMENT_ICON: Record<string, string> = { fire: 'fire', water: 'water', tree: 'wood', wood: 'wood', light: 'light', dark: 'dark' }
 export const TYPE_ICON: Record<string, string> = { STR: '/gacha/images/Str.png', AGI: '/gacha/images/Agi.png', INT: '/gacha/images/Int.png' }
 export const thumbOf = (code: string): TIcon => ({ url: `${LERICO_ORIGIN}/res/${code}/${code}-thum.png` })

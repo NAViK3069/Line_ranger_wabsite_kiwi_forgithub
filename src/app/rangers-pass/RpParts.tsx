@@ -13,6 +13,8 @@ import { GameIcon, useIconUrl } from '../infinity-tower/atlas'
 import { fmt, ItemIcon, short, tx, type L, type Tfn } from '../main-stage/StageParts'
 import { SFX, useSound } from '@/contexts/SoundContext'
 import { towerThumb } from '../calendar/CalParts'
+import { LOCALE } from '@/i18n/langs'
+import { IMG_LANG } from '@/i18n/langs'
 
 export const RP = {
   freeHi: { atlas: 'rpass', frame: 'rangerspass_pass_list_free_bg02.png' } as TIcon,
@@ -28,15 +30,15 @@ export const RP = {
   deco: { atlas: 'rpass', frame: 'rangerspass_main_bg_deco01.png' } as TIcon,
   lock: { atlas: 'rpass16', frame: 'rangerspass_pass_list_lock02.png' } as TIcon,
   point: { atlas: 'popup', frame: 'pop_gift_icon_rangerspass.png' } as TIcon,
-  labelFree: (lang: L): TIcon => ({ atlas: 'rpass', frame: `ml_rangerspass_pass_free_${lang}.png` }),
-  labelPaid: (lang: L): TIcon => ({ atlas: 'rpass', frame: `ml_rangerspass_pass_rangers_${lang}.png` }),
+  labelFree: (lang: L): TIcon => ({ atlas: 'rpass', frame: `ml_rangerspass_pass_free_${IMG_LANG[lang]}.png` }),
+  labelPaid: (lang: L): TIcon => ({ atlas: 'rpass', frame: `ml_rangerspass_pass_rangers_${IMG_LANG[lang]}.png` }),
   /** ริบบิ้นมุมซ้ายบน "EVENT / อีเว้นท์" (110×104) */
-  eventBadge: (lang: L): TIcon => ({ atlas: 'rpass', frame: `ml_rangerspass_mission_event_badge_${lang}.png` }),
+  eventBadge: (lang: L): TIcon => ({ atlas: 'rpass', frame: `ml_rangerspass_mission_event_badge_${IMG_LANG[lang]}.png` }),
 }
 
 /** เดือน YYYYMM → ข้อความ */
 export const monthOf = (ym: string | null, lang: L, style: 'long' | 'short' = 'long') =>
-  ym ? new Date(Number(ym.slice(0, 4)), Number(ym.slice(4)) - 1, 1).toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-US', { month: style, year: 'numeric' }) : ''
+  ym ? new Date(Number(ym.slice(0, 4)), Number(ym.slice(4)) - 1, 1).toLocaleDateString(lang === 'en' ? 'en-US' : LOCALE[lang], { month: style, year: 'numeric' }) : ''
 export const calendarHref = (ym: string) => `/calendar?y=${ym.slice(0, 4)}&m=${Number(ym.slice(4))}`
 
 /** ไอเทมนี้กดไปไหนได้ */

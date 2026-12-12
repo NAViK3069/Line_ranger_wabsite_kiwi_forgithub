@@ -8,6 +8,7 @@
 //   (รางวัลอีเว้นท์ → RewardPopup.tsx)
 // ====================================================
 
+import { trT } from '@/i18n/ui'
 import { useState } from 'react'
 import type { EvDiff, EvRules, EvStage, EvStructure } from '@/lib/eventStage'
 import type { AtlasKey, TIcon } from '@/lib/infinityTower'
@@ -16,6 +17,7 @@ import { SamLoop } from '../infinity-tower/TowerLoading'
 import { fmt, short, type L, type Tfn } from '../main-stage/StageParts'
 import { LABEL } from '../advent-stage/LevelChoice'
 import { SFX } from '@/contexts/SoundContext'
+import { IMG_LANG } from '@/i18n/langs'
 
 /** ค่าพลังที่ระดับ L (เหมือน evTowerAt ใน lib — lib ฝั่งเซิร์ฟเวอร์ import มาฝั่ง browser ไม่ได้) */
 const towerAt = (s: EvStructure, level: number) => ({ hp: s.hp + s.hpDelta * (level - 1), atk: s.atk + s.atkDelta * (level - 1) })
@@ -29,10 +31,10 @@ const BTN: Record<EvDiff, string> = { easy: 'advent_popup_level_very_easy.png', 
 
 /** ตัวหนังสือระดับ (ภาพของเกม) ขนาดตามไฟล์ × scale */
 export function EvLevelLabel({ diff, name, lang, scale = 0.5 }: { diff: EvDiff; name: string; lang: L; scale?: number }) {
-  const [w, h] = LABEL[lang][diff]
+  const [w, h] = LABEL[IMG_LANG[lang]][diff]
   return (
     <span className="inline-flex shrink-0" style={{ width: w * scale, height: h * scale }}>
-      <GameIcon icon={{ atlas: 'evlevel', frame: `ml_advent_popup_level_${diff}_${lang}.png` }} alt={name} className="w-full h-full" />
+      <GameIcon icon={{ atlas: 'evlevel', frame: `ml_advent_popup_level_${diff}_${IMG_LANG[lang]}.png` }} alt={name} className="w-full h-full" />
     </span>
   )
 }
@@ -44,7 +46,7 @@ const TICKET_IC: TIcon = { atlas: 'evticket', frame: 'pop_bonus_icon_eventstage_
 const FEATHER_IC: TIcon = { atlas: 'commonui', frame: 'stage_feather_icon.png' }
 
 export function EvLevelButton({ s, name, lang, T, on, onClick }: { s: EvStage; name: string; lang: L; T: Tfn; on: boolean; onClick: () => void }) {
-  const [w, h] = LABEL[lang][s.diff]
+  const [w, h] = LABEL[IMG_LANG[lang]][s.diff]
   return (
     <button data-sound={SFX.select} onClick={onClick} aria-pressed={on} aria-label={name}
       className={`group relative flex flex-col items-center gap-1.5 p-1.5 sm:p-2 transition-all ${on ? '' : 'opacity-60 saturate-[0.7] hover:opacity-90 hover:saturate-100'}`}>
@@ -53,7 +55,7 @@ export function EvLevelButton({ s, name, lang, T, on, onClick }: { s: EvStage; n
       <span className={`relative block w-full max-w-[110px] md:max-w-[108px] lg:max-w-[118px] aspect-[133/142] transition-transform duration-150 ${on ? 'scale-[1.06] drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]' : 'group-hover:scale-[1.04] group-active:scale-[0.97]'}`}>
         <GameIcon icon={{ atlas: 'evlevel', frame: BTN[s.diff] }} className="absolute inset-0 w-full h-full" />
         <span className="absolute left-1/2 top-[69%] -translate-x-1/2 -translate-y-1/2 flex" style={{ width: `${(w / 132) * 100}%`, aspectRatio: `${w} / ${h}` }}>
-          <GameIcon icon={{ atlas: 'evlevel', frame: `ml_advent_popup_level_${s.diff}_${lang}.png` }} alt={name} className="w-full h-full" />
+          <GameIcon icon={{ atlas: 'evlevel', frame: `ml_advent_popup_level_${s.diff}_${IMG_LANG[lang]}.png` }} alt={name} className="w-full h-full" />
         </span>
       </span>
       <span className={`rounded-full px-2.5 md:px-3.5 text-[12px] md:text-[14.5px] font-bold leading-6 md:leading-7 tabular-nums ring-1 ${DIFF_TONE[s.diff]}`}>{T(`คะแนน ×${s.point}`, `Points ×${s.point}`)}</span>
@@ -83,7 +85,7 @@ export const evMeters = (loc: number) => Math.max(0, Math.round((loc - 400) / 17
 /** ระยะไกลสุดที่ไปได้ = ป้อมสุดท้าย (พิกัดมากสุด) — ไม่มีป้อม = สุดทาง */
 export const evMaxMeters = (s: EvStage) => evMeters(s.towers.length ? Math.max(...s.towers.map(t => t.loc)) : s.distance)
 
-const towerName = (type: number, T: Tfn) => (TOWER[type] ? T(TOWER[type].th, TOWER[type].en) : `Tower ${type}`)
+const towerName = (type: number, T: Tfn) => (TOWER[type] ? trT(TOWER[type]) : `Tower ${type}`)
 
 function effectText(st: EvStructure, T: Tfn): string | null {
   if (!st.effect) return null
@@ -275,17 +277,17 @@ export function ItemOdds({ rules, T }: { rules: EvRules; T: Tfn }) {
       </p>
       {/* แถบสัดส่วนโอกาส (รวมไม่ได้ไอเทม) */}
       <div className="mb-3 flex h-2.5 overflow-hidden rounded-full bg-white/10" role="img"
-        aria-label={rows.map(r => `${T(r.th, r.en)} ${r.v}%`).join(', ') + `, ${T('ไม่ได้ไอเทม', 'No item')} ${none}%`}>
+        aria-label={rows.map(r => `${trT(r)} ${r.v}%`).join(', ') + `, ${T('ไม่ได้ไอเทม', 'No item')} ${none}%`}>
         {rows.map(r => <span key={r.sam} className={`${r.bar} border-r border-black/40 last:border-r-0`} style={{ width: `${r.v}%` }} />)}
         {none > 0 && <span className="bg-white/15" style={{ width: `${none}%` }} />}
       </div>
       <ul className="grid flex-1 grid-cols-2 gap-2">
         {rows.map(r => (
           <li key={r.sam} className={`relative flex items-center gap-2.5 overflow-hidden rounded-xl bg-gradient-to-br ${r.glow} to-black/30 p-2 ring-1 ${r.ring} lg:flex-col lg:justify-center lg:gap-1.5 lg:py-3`}>
-            <GameIcon icon={{ atlas: `evit_${r.sam.slice(8)}` as AtlasKey, frame: `${r.sam}_74x76.png` }} alt={T(r.th, r.en)}
+            <GameIcon icon={{ atlas: `evit_${r.sam.slice(8)}` as AtlasKey, frame: `${r.sam}_74x76.png` }} alt={trT(r)}
               className="shrink-0 w-11 h-11 lg:w-14 lg:h-14 object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.5)]" />
             <span className="min-w-0 flex-1 lg:flex-none lg:text-center">
-              <span className="block text-[12px] leading-tight text-gray-200 lg:text-[13px]">{T(r.th, r.en)}</span>
+              <span className="block text-[12px] leading-tight text-gray-200 lg:text-[13px]">{trT(r)}</span>
               <span className="block font-[family-name:var(--font-line)] text-[18px] leading-tight text-white tabular-nums lg:text-[22px]">{r.v}%</span>
             </span>
             <span aria-hidden className={`absolute inset-x-0 bottom-0 h-1 ${r.bar} opacity-70`} />
@@ -308,4 +310,4 @@ export const elementName = (el: string, T: Tfn) => ({
   fire: T('ไฟ', 'Fire'), water: T('น้ำ', 'Water'), tree: T('ไม้', 'Wood'), light: T('แสง', 'Light'), dark: T('มืด', 'Dark'),
 } as Record<string, string>)[el] ?? T('หลายธาตุ', 'Mixed')
 
-export const titleIcon = (lang: L): TIcon => ({ atlas: 'evmain', frame: `ml_eventstage_title_${lang}.png` })
+export const titleIcon = (lang: L): TIcon => ({ atlas: 'evmain', frame: `ml_eventstage_title_${IMG_LANG[lang]}.png` })

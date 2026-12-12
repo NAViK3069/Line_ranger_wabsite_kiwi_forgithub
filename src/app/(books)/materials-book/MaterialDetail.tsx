@@ -7,6 +7,7 @@
 //   ไม่แสดงราคาขาย / โอกาสดรอป / น้ำหนักสุ่มในกล่อง (ยังยืนยันความหมายในไฟล์เกมไม่ได้)
 // ====================================================
 
+import { trT } from '@/i18n/ui'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { apiFetch } from '@/lib/staticApi'
@@ -19,8 +20,9 @@ import {
   CAT_LABEL, FALLBACK, fmt, fmtMinutes, GRADE_FRAME, KIND_LABEL, MODE_LABEL, MatImg, MatStars, LabIcon, spotHref, SRC_KIND_LABEL, unitThumb,
   type L, type Tfn,
 } from './parts'
+import { pickText, type TText } from '@/i18n/langs'
 
-const tx = (t: { en: string; th: string } | undefined, lang: L) => (t ? (lang === 'th' ? t.th || t.en : t.en) : '')
+const tx = (t: Partial<TText> | undefined, lang: L) => pickText(t, lang)
 const CRYSTALS = ['crystal1', 'crystal2', 'crystal3'] as const
 const SPOTS_SHOWN = 12
 const USES_SHOWN = 24
@@ -115,9 +117,9 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={mode.icon} alt="" width={32} height={32} className="w-8 h-8 rounded-lg ring-1 ring-white/15 shrink-0" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[13.5px] font-bold text-white leading-tight truncate">{T(mode.th, mode.en)}</span>
+            <span className="block text-[13.5px] font-bold text-white leading-tight truncate">{trT(mode)}</span>
             <span className="block text-[11px] text-gray-400 leading-tight">
-              {T(k.th, k.en)}{box && <> · {T('ผ่านกล่อง', 'via box')}</>} · {s.at.length} {T('ด่าน', s.at.length > 1 ? 'stages' : 'stage')}
+              {trT(k)}{box && <> · {T('ผ่านกล่อง', 'via box')}</>} · {s.at.length} {T('ด่าน', s.at.length > 1 ? 'stages' : 'stage')}
               {allOff && <span className="ml-1 text-gray-500">· {T('ปิดแล้ว', 'closed')}</span>}
             </span>
           </span>
@@ -221,11 +223,11 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
             </div>
             <div className="min-w-0 flex-1 pt-0.5">
               <h2 className="font-[family-name:var(--font-line)] text-[19px] sm:text-[22px] leading-tight text-white break-words">{tx(item.name, lang)}</h2>
-              {lang === 'th' && item.name.th !== item.name.en && <p className="text-[12px] text-gray-400 leading-tight mt-0.5">{item.name.en}</p>}
+              {lang !== 'en' && tx(item.name, lang) !== item.name.en && <p className="text-[12px] text-gray-400 leading-tight mt-0.5">{item.name.en}</p>}
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <MatStars cat={item.cat} n={item.g} />
                 <span className={`inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2 h-[22px] text-[11px] font-semibold ring-1 ring-white/10 ${cat.tone}`}>
-                  <MatImg code={cat.img} size={16} />{T(cat.th, cat.en)}
+                  <MatImg code={cat.img} size={16} />{trT(cat)}
                 </span>
                 <span className="font-mono text-[10.5px] text-gray-500">{item.c}</span>
               </div>
@@ -339,7 +341,7 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
                             className={`shrink-0 inline-flex items-center gap-1.5 rounded-full pl-2.5 pr-2 h-8 text-[12.5px] font-bold ring-1 transition-colors ${curKind === k
                               ? `bg-gradient-to-r ${KIND_LABEL[k].tone} text-white ring-white/30 shadow`
                               : 'bg-white/5 text-gray-300 ring-white/10 hover:text-white'}`}>
-                            {T(KIND_LABEL[k].th, KIND_LABEL[k].en)}
+                            {trT(KIND_LABEL[k])}
                             <span className={`rounded-full px-1.5 text-[10.5px] tabular-nums ${curKind === k ? 'bg-black/25' : 'bg-white/10'}`}>{n}</span>
                           </button>
                         ))}
@@ -347,7 +349,7 @@ export default function MaterialDetail({ item, lang, T, onClose }: { item: MatLi
                     )}
                     {kinds.length === 1 && curKind && (
                       <p className="mb-2 text-[12px] font-bold text-gray-200">
-                        <span className={`inline-block rounded-full bg-gradient-to-r ${KIND_LABEL[curKind].tone} px-2.5 py-0.5 text-white`}>{T(KIND_LABEL[curKind].th, KIND_LABEL[curKind].en)}</span>
+                        <span className={`inline-block rounded-full bg-gradient-to-r ${KIND_LABEL[curKind].tone} px-2.5 py-0.5 text-white`}>{trT(KIND_LABEL[curKind])}</span>
                       </p>
                     )}
                     {useCountByKind.length > 1 && (

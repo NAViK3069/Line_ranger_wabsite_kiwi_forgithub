@@ -23,6 +23,7 @@ import { Chip, fmt, H, ItemIcon, tx, type L, type Tfn } from '../main-stage/Stag
 import { COUNTER, DIFF_NAME, DIFF_TONE, diffRate, EL_TONE, ElIcon, elName, enemyThumb, IC, itemIcon, storyImg, titleIcon } from './StParts'
 import { Enemies, HowTo, Rentals, Rewards, Section } from './StSections'
 import { SFX } from '@/contexts/SoundContext'
+import { LOCALE } from '@/i18n/langs'
 
 const StTrack = dynamic(() => import('./StTrack'), { ssr: false })
 const DIFFS: StDiff[] = ['EASY', 'NORMAL', 'HARD']
@@ -30,7 +31,7 @@ const DIFFS: StDiff[] = ['EASY', 'NORMAL', 'HARD']
 export default function SpaceTrainPage() {
   const { lang: siteLang } = useLanguage()
   const lang = siteLang as L
-  const T: Tfn = useCallback((th, en) => (lang === 'th' ? th : en), [lang])
+  const T: Tfn = useLanguage().T
 
   const [data, setData] = useState<SpaceTrainIndex | null>(null)
   const [failed, setFailed] = useState(false)
@@ -68,7 +69,7 @@ export default function SpaceTrainPage() {
   }, [data, ym, seq, diff])
 
   const monthOf = (s: StSeason | { ym: string }, style: 'long' | 'short' = 'long') =>
-    new Date(2000 + Number(s.ym.slice(0, 2)), Number(s.ym.slice(2)) - 1, 1).toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-US', { month: style, year: 'numeric' })
+    new Date(2000 + Number(s.ym.slice(0, 2)), Number(s.ym.slice(2)) - 1, 1).toLocaleDateString(lang === 'en' ? 'en-US' : LOCALE[lang], { month: style, year: 'numeric' })
 
   return (
     <div className="relative min-h-screen pb-10">

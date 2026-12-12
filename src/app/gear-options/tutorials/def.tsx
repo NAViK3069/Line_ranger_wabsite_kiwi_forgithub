@@ -27,6 +27,7 @@ import {
   loadStats, makeRounds, normalHit, pct, skillMultiplier, useTutorialData, type GearKind, type RangerStats, type Round, type SlotGear,
 } from './kit'
 import { aggregateGearBonuses } from '@/lib/gearEffectParser'
+import { tr as trUi } from '@/i18n/ui'
 
 const SCENE = '/gear-options/scenes/def.anme.json'
 const ALLY = { actor: 'ak1zzx9ceu', ranger: 'u1242e-brown' }    // เรา — ใส่เกียร์ (ตรงกับ build-def-scene.cjs)
@@ -72,7 +73,7 @@ async function loadData() {
 
 export default function DefTutorial({ autoPlay }: { autoPlay: boolean }) {
   const { lang, t: tr, tGear, tRanger, tSkill } = useLanguage()
-  const T = (th: string, en: string) => (lang === 'th' ? th : en)
+  const T = (th: string, en: string) => trUi(th, en)
   const { d, err } = useTutorialData(loadData)
   if (!d) return <LoadBox err={err} T={T} />
 

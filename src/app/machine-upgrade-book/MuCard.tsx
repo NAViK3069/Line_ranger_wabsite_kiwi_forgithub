@@ -13,9 +13,11 @@ import { createPortal } from 'react-dom'
 import type { TIcon } from '@/lib/infinityTower'
 import type { MachineUpgradeData, MuCat, MuTierKey } from '@/lib/machineUpgrade'
 import { SFX, useSound } from '@/contexts/SoundContext'
-import { GameIcon, useIconUrl } from '../infinity-tower/atlas'
+import { GameIcon, langAtlas, useIconUrl } from '../infinity-tower/atlas'
+import { IMG_LANG } from '@/i18n/langs'
 import { fmt, short, tx, type L, type Tfn } from '../main-stage/StageParts'
 import { catIcon, catName, costBetween, fmtVal, join, lvLabel, PER, split, TIER_ORDER, TIER_STYLE, TYPE_OF, UI, useWoodStrip, valAt } from './MuParts'
+import { tr } from '@/i18n/ui'
 
 const CW = 423, CH = 521
 /** พิกเซล PSD → หน่วยของการ์ด */
@@ -23,24 +25,25 @@ const u = (n: number) => `${(n * 100 / CW).toFixed(3)}cqw`
 const at = (x: number, y: number, w: number, h: number): React.CSSProperties => ({ position: 'absolute', left: u(x), top: u(y), width: u(w), height: u(h) })
 
 /** ภาพชื่อหมวด ml_upgrade_main_<ชื่อ>_<ภาษา>.png + ขนาดจริงของแต่ละภาษา [กว้าง, สูง] */
-const TITLE: Record<string, { f: string; th: [number, number]; en: [number, number] }> = {
-  ENRG_PRDN: { f: 'productionrate', th: [148, 76], en: [266, 32] },
-  ENRG_LMT: { f: 'maxlimit', th: [154, 82], en: [170, 34] },
-  ATCK: { f: 'damagepower', th: [258, 46], en: [248, 36] },
-  HP: { f: 'tower', th: [152, 78], en: [166, 36] },
-  ACQS_ENRG: { f: 'mineralgained', th: [248, 54], en: [262, 36] },
-  CHRG: { f: 'rechargetime', th: [236, 42], en: [246, 36] },
-  UNIT_ATCK: { f: 'rangersatk', th: [206, 78], en: [236, 38] },
-  UNIT_HP: { f: 'rangershp', th: [206, 78], en: [210, 38] },
-  DD_STR: { f: 'strength', th: [82, 44], en: [240, 34] },
-  IC_AGI: { f: 'agility', th: [190, 44], en: [208, 34] },
-  IMD_INT: { f: 'intelligence', th: [136, 42], en: [282, 34] },
-  LCKY_CHANCE: { f: 'luckychance', th: [172, 60], en: [220, 36] },
-  LCKY_SALLY1: { f: 'luckymissile1', th: [212, 60], en: [242, 36] },
-  LCKY_SALLY2: { f: 'luckymissile2', th: [216, 60], en: [246, 36] },
-  LCKY_SALLY3: { f: 'luckymissile3', th: [214, 60], en: [244, 36] },
-  TWR_RESIST: { f: 'towerdamagere', th: [252, 68], en: [232, 62] },
-  SCND_LCKY_CHANCE: { f: 'doubleluckyc', th: [164, 82], en: [214, 62] },
+/** ko ไม่มีภาพของภาษานี้ → ใช้ภาพ/ขนาดของ en (GameIcon ถอยไป _en เอง) */
+const TITLE: Record<string, { f: string; th: [number, number]; en: [number, number]; ja: [number, number]; tw: [number, number] }> = {
+  ENRG_PRDN: { f: 'productionrate', th: [148, 76], en: [266, 32], ja: [132, 36], tw: [152, 44] },
+  ENRG_LMT: { f: 'maxlimit', th: [154, 82], en: [170, 34], ja: [110, 36], tw: [154, 44] },
+  ATCK: { f: 'damagepower', th: [258, 46], en: [248, 36], ja: [218, 36], tw: [154, 44] },
+  HP: { f: 'tower', th: [152, 78], en: [166, 36], ja: [158, 36], tw: [154, 44] },
+  ACQS_ENRG: { f: 'mineralgained', th: [248, 54], en: [262, 36], ja: [226, 36], tw: [192, 44] },
+  CHRG: { f: 'rechargetime', th: [236, 42], en: [246, 36], ja: [194, 38], tw: [152, 42] },
+  UNIT_ATCK: { f: 'rangersatk', th: [206, 78], en: [236, 38], ja: [260, 36], tw: [258, 40] },
+  UNIT_HP: { f: 'rangershp', th: [206, 78], en: [210, 38], ja: [238, 36], tw: [226, 38] },
+  DD_STR: { f: 'strength', th: [82, 44], en: [240, 34], ja: [128, 36], tw: [116, 42] },
+  IC_AGI: { f: 'agility', th: [190, 44], en: [208, 34], ja: [156, 36], tw: [118, 44] },
+  IMD_INT: { f: 'intelligence', th: [136, 42], en: [282, 34], ja: [156, 36], tw: [118, 42] },
+  LCKY_CHANCE: { f: 'luckychance', th: [172, 60], en: [220, 36], ja: [256, 36], tw: [156, 44] },
+  LCKY_SALLY1: { f: 'luckymissile1', th: [212, 60], en: [242, 36], ja: [274, 36], tw: [172, 44] },
+  LCKY_SALLY2: { f: 'luckymissile2', th: [216, 60], en: [246, 36], ja: [278, 36], tw: [180, 44] },
+  LCKY_SALLY3: { f: 'luckymissile3', th: [214, 60], en: [244, 36], ja: [276, 36], tw: [180, 44] },
+  TWR_RESIST: { f: 'towerdamagere', th: [252, 68], en: [232, 62], ja: [182, 66], tw: [226, 44] },
+  SCND_LCKY_CHANCE: { f: 'doubleluckyc', th: [164, 82], en: [214, 62], ja: [238, 68], tw: [228, 44] },
 }
 const BADGE: Record<MuTierKey, string | null> = { N: null, M: 'master', S: 'super', U: 'ultra', L: 'legend', SL: 'superlegend' }
 export const badge = (k: MuTierKey): TIcon | null => (BADGE[k] ? { atlas: 'mucom', frame: `level_badge_${BADGE[k]}.png` } : null)
@@ -124,7 +127,8 @@ export function UpgradeCard({ r, d, lang, T, onCur, onTgt }: {
   const curTier = TIER_ORDER[split(cur)[0]]
   const st = TIER_STYLE[curTier]
   const tt = TITLE[c.t]
-  const title = tt ? ([tt.f, ...tt[lang]] as const) : null
+  const il = IMG_LANG[lang] === 'ko' ? 'en' : IMG_LANG[lang]
+  const title = tt ? ([tt.f, ...tt[il]] as const) : null
   // ชื่อสองบรรทัดสูงเกินพื้นที่ → ย่อให้สูงไม่เกิน 64px · กว้างไม่เกิน 250px (ไม่ทับป้ายระดับ/ปุ่ม i)
   const ts = title ? Math.min(1, 64 / title[2], 250 / title[1]) : 1
   const before = valAt(c, cur), after = valAt(c, tgt)
@@ -143,7 +147,7 @@ export function UpgradeCard({ r, d, lang, T, onCur, onTgt }: {
       {/* อัพเต็มแล้ว: ริบบิ้น "ระดับสูงสุด เสร็จ" ของเกม (PSD 70,374 · 302×142) อยู่บนชั้นวาง ใต้แสง/ไอคอน · แทนแถบเหรียญ */}
       {isMax && !locked && (
         <span style={at(70, 374, 302, 142)} className="pointer-events-none">
-          <GameIcon icon={{ atlas: lang === 'th' ? 'upgmax_th' : 'upgmax_en', frame: `ml_upgrade_unit_maxlevel_${lang}.png` }} alt={T('ระดับสูงสุด เสร็จ', 'Max level complete')} className="h-full w-full" />
+          <GameIcon icon={{ atlas: langAtlas('upgmax', lang), frame: `ml_upgrade_unit_maxlevel_${IMG_LANG[lang]}.png` }} alt={T('ระดับสูงสุด เสร็จ', 'Max level complete')} className="h-full w-full" />
         </span>
       )}
       {/* แสงของระดับ + ไอคอนหมวด */}
@@ -158,7 +162,7 @@ export function UpgradeCard({ r, d, lang, T, onCur, onTgt }: {
       {badge(curTier) && <span style={at(59, 1, 46, 54)}><GameIcon icon={badge(curTier)} className="h-full w-full" /></span>}
       {title
         ? <span style={at(232 - (title[1] * ts) / 2, 8 + (64 - title[2] * ts) / 2, title[1] * ts, title[2] * ts)}>
-            <GameIcon icon={{ atlas: lang === 'th' ? 'upgml_th' : 'upgml_en', frame: `ml_upgrade_main_${title[0]}_${lang}.png` }} alt={catName(c, lang)} className="h-full w-full" />
+            <GameIcon icon={{ atlas: langAtlas('upgml', lang), frame: `ml_upgrade_main_${title[0]}_${il}.png` }} alt={catName(c, lang)} className="h-full w-full" />
           </span>
         : <span style={{ ...at(110, 14, 250, 50), fontSize: u(30) }} className="flex items-center justify-center text-center font-[family-name:var(--font-line)] leading-none text-[#ffe066]">{catName(c, lang)}</span>}
       <button type="button" onClick={() => { play(info ? SFX.close : SFX.open); setInfo(v => !v) }} aria-expanded={info}
@@ -265,7 +269,7 @@ function CatInfo({ c, d, lang, T, title, note, onClose }: {
             <div className="min-w-0 flex-1">
               {title && (
                 <span className="block" style={{ height: th, width: (title[1] * th) / title[2] }}>
-                  <GameIcon icon={{ atlas: lang === 'th' ? 'upgml_th' : 'upgml_en', frame: `ml_upgrade_main_${title[0]}_${lang}.png` }} alt={catName(c, lang)} className="h-full w-full" />
+                  <GameIcon icon={{ atlas: langAtlas('upgml', lang), frame: `ml_upgrade_main_${title[0]}_${IMG_LANG[lang] === 'ko' ? 'en' : IMG_LANG[lang]}.png` }} alt={catName(c, lang)} className="h-full w-full" />
                 </span>
               )}
               <p className={`${title ? 'sr-only' : ''} font-[family-name:var(--font-line)] text-[20px] leading-tight text-[#ffe066] [text-shadow:0_2px_0_#5a2d00]`}>{catName(c, lang)}</p>
@@ -384,8 +388,8 @@ function LevelRow({ y, value, min, max, onChange, label, lang }: {
   const tMin = split(min)[0], tMax = split(max)[0]
   return (
     <div role="group" aria-label={label}>
-      <button type="button" style={{ ...at(45, y, 48, 45), ...face }} className={box} disabled={value <= min} onClick={() => (t > tMin ? tierStep(-1) : go(join(t, 1)))} aria-label={lang === 'th' ? 'ระดับก่อนหน้า (ระดับแรกแล้ว = เลเวล 1)' : 'Previous tier (at lowest tier: level 1)'}><Chev dir={-1} /></button>
-      <button type="button" style={{ ...at(96, y, 48, 45), ...face }} className={box} disabled={value <= min} {...hold(() => go(valRef.current - 1))} aria-label={lang === 'th' ? 'ลดเลเวล' : 'Level down'}><Sign minus /></button>
+      <button type="button" style={{ ...at(45, y, 48, 45), ...face }} className={box} disabled={value <= min} onClick={() => (t > tMin ? tierStep(-1) : go(join(t, 1)))} aria-label={tr('ระดับก่อนหน้า (ระดับแรกแล้ว = เลเวล 1)', 'Previous tier (at lowest tier: level 1)')}><Chev dir={-1} /></button>
+      <button type="button" style={{ ...at(96, y, 48, 45), ...face }} className={box} disabled={value <= min} {...hold(() => go(valRef.current - 1))} aria-label={tr('ลดเลเวล', 'Level down')}><Sign minus /></button>
       <div style={at(146, y, 151, 45)} className="rounded-[1.65cqw] bg-black/30" />
       {badge(k) && <span style={at(147, y, 46, 54)} className="pointer-events-none"><GameIcon icon={badge(k)} className="h-full w-full" /></span>}
       {/* PSD "Lv. 1": หมึกเริ่ม x197 (หลังป้าย) · สูง 25px = 34px · กึ่งกลางแถว · ไม่มีป้าย (ระดับปกติ) = กึ่งกลางช่อง */}
@@ -399,8 +403,8 @@ function LevelRow({ y, value, min, max, onChange, label, lang }: {
           style={{ width: `${Math.max(1, (text ?? String(w)).length) * 0.7}em`, marginLeft: '0.22em', lineHeight: 1, height: '1em' }}
           className="min-w-0 bg-transparent p-0 font-[inherit] text-white tabular-nums outline-none focus:underline decoration-amber-300 underline-offset-4" />
       </label>
-      <button type="button" style={{ ...at(300, y, 48, 45), ...face }} className={box} disabled={value >= max} {...hold(() => go(valRef.current + 1))} aria-label={lang === 'th' ? 'เพิ่มเลเวล' : 'Level up'}><Sign /></button>
-      <button type="button" style={{ ...at(351, y, 48, 45), ...face }} className={box} disabled={value >= max} onClick={() => (t < tMax ? tierStep(1) : go(join(t, PER)))} aria-label={lang === 'th' ? 'ระดับถัดไป (ระดับสุดท้ายแล้ว = เลเวล 99)' : 'Next tier (at highest tier: level 99)'}><Chev dir={1} /></button>
+      <button type="button" style={{ ...at(300, y, 48, 45), ...face }} className={box} disabled={value >= max} {...hold(() => go(valRef.current + 1))} aria-label={tr('เพิ่มเลเวล', 'Level up')}><Sign /></button>
+      <button type="button" style={{ ...at(351, y, 48, 45), ...face }} className={box} disabled={value >= max} onClick={() => (t < tMax ? tierStep(1) : go(join(t, PER)))} aria-label={tr('ระดับถัดไป (ระดับสุดท้ายแล้ว = เลเวล 99)', 'Next tier (at highest tier: level 99)')}><Chev dir={1} /></button>
     </div>
   )
 }

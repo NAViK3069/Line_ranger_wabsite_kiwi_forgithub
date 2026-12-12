@@ -26,6 +26,7 @@ import { GameIcon } from '../infinity-tower/atlas'
 import type { L } from '../main-stage/StageParts'
 import { IC } from './GrParts'
 import { SFX } from '@/contexts/SoundContext'
+import { IMG_LANG } from '@/i18n/langs'
 
 const SW = 568, SH = 320, CX = SW / 2
 const BG_W = (1040 / 2) * (4 / 3)
@@ -167,7 +168,7 @@ export default function GrScene({ slots, selected = 0, onSelect, event = false, 
         <canvas ref={back} aria-hidden="true" className="absolute inset-0 block h-full w-full" />
         {xs.map(x => <Piece key={`s${x}`} icon={IC.stairs} x={x} y={41 * K} w={392 * K} h={160 * K} />)}
         {xs.map(x => <Piece key={`p${x}`} icon={event ? IC.portalEvent : IC.portalNormal} x={x} y={144 * K} w={298 * K} h={328 * K} />)}
-        {event && <Piece icon={{ atlas: 'grmain', frame: `ml_guild_raid_main_event_${lang}.png` }} x={CX} y={183 * K} w={240 * K} h={58 * K} />}
+        {event && <Piece icon={{ atlas: 'grmain', frame: `ml_guild_raid_main_event_${IMG_LANG[lang]}.png` }} x={CX} y={183 * K} w={240 * K} h={58 * K} />}
         <canvas ref={front} aria-hidden="true" className="absolute inset-0 block h-full w-full" />
         {/* ชื่อบอสบนป้ายของแท่น (แบบในเกม — ตัวอักษรสีม่วงเข้มบนป้ายหิน ใต้ประตู) */}
         {xs.map((x, i) => slots[i]?.label && (

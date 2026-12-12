@@ -14,7 +14,8 @@ import { apiFetch } from '@/lib/staticApi'
 import { usePageLoading } from '@/lib/pageLoading'
 import type { MachineUpgradeData, MuCat, MuTierKey } from '@/lib/machineUpgrade'
 import SiteHeader from '@/components/SiteHeader'
-import { GameIcon } from '../infinity-tower/atlas'
+import { GameIcon, langAtlas } from '../infinity-tower/atlas'
+import { IMG_LANG } from '@/i18n/langs'
 import { fmt, short, tx, type L, type Tfn } from '../main-stage/StageParts'
 import { Section } from '../spacetrain/StSections'
 import { badge, UpgradeCard } from './MuCard'
@@ -24,14 +25,15 @@ import {
   catIcon, catName, Coins, TIER_ACCENT, costBetween, fmtVal, LevelPicker, LvChip, lvLabel, PER, split, stepCost, TIER_ABBR, TIER_ORDER, TIER_STYLE,
   TierBadge, totalCost, TYPE_OF, UI, valAt, WoodPanel,
 } from './MuParts'
+import { pickText } from '@/i18n/langs'
 
 const ICON = '/home-icons/mission-machine-upgrade.webp'
 const STORE = 'mu-calc-v1'
 
 export default function MachineUpgradePage() {
   const { lang: siteLang } = useLanguage()
-  const lang: L = siteLang === 'th' ? 'th' : 'en'
-  const T: Tfn = useCallback((th, en) => (lang === 'th' ? th : en), [lang])
+  const lang: L = siteLang
+  const T: Tfn = useLanguage().T
 
   const [data, setData] = useState<MachineUpgradeData | null>(null)
   const [failed, setFailed] = useState(false)
@@ -146,9 +148,9 @@ function Hero({ d, lang, T }: { d: MachineUpgradeData; lang: L; T: Tfn }) {
         {/* แถวบน: ข้อความ | ภาพประกอบ (เติมพื้นที่ขวาบน) */}
         <div className="flex items-center gap-6">
         <div className="min-w-0 flex-1">
-          {/* ป้าย "อัพเกรด" ของเกม (th 156×52 · en 158×42) */}
-          <GameIcon icon={{ atlas: lang === 'th' ? 'upgml_th' : 'upgml_en', frame: `ml_upgrade_main_upgrade_${lang}.png` }} alt={T('อัพเกรด', 'Upgrade')}
-            className={`${lang === 'th' ? 'h-[34px] w-[102px]' : 'h-[28px] w-[105px]'} drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]`} />
+          {/* ป้าย "อัพเกรด" ของเกม (th 156×52 · en 158×42 · ja 208×42 · tw 74×44 · ko ไม่มี = en) */}
+          <GameIcon icon={{ atlas: langAtlas('upgml', lang), frame: `ml_upgrade_main_upgrade_${IMG_LANG[lang]}.png` }} alt={T('อัพเกรด', 'Upgrade')}
+            className={`${({ th: 'h-[34px] w-[102px]', ja: 'h-[28px] w-[139px]', tw: 'h-[30px] w-[50px]', en: 'h-[28px] w-[105px]', ko: 'h-[28px] w-[105px]' } as const)[IMG_LANG[lang]]} drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]`} />
           <h1 className="mt-2 font-[family-name:var(--font-line)] text-[26px] leading-tight text-white sm:text-[32px]">
             {T('สมุดอัปเกรดปราสาท', 'Upgrade Book')}
           </h1>
@@ -173,7 +175,7 @@ function Hero({ d, lang, T }: { d: MachineUpgradeData; lang: L; T: Tfn }) {
           <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2 xl:grid-cols-[auto_minmax(0,1fr)] xl:gap-2.5">
             <ol className="grid grid-cols-6 gap-1 sm:gap-1.5 xl:w-[330px]" aria-label={T('ลำดับระดับ', 'Tier order')}>
               {TIER_ORDER.map((k, i) => {
-                const b = badge(k), name = d.tiers[i]?.n[lang] ?? k
+                const b = badge(k), name = pickText(d.tiers[i]?.n, lang) || k
                 return (
                   <li key={k} title={name} className="flex h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-black/40 px-0.5 ring-1 ring-white/10 backdrop-blur-sm"
                     style={{ boxShadow: `inset 0 -2px 0 ${TIER_ACCENT[k]}` }}>
@@ -282,7 +284,7 @@ function Timeline({ d, lang, T }: { d: MachineUpgradeData; lang: L; T: Tfn }) {
                   style={{ backgroundImage: `linear-gradient(90deg, ${acc}2e, transparent 75%)` }}>
                   {b && <GameIcon icon={b} className="h-11 w-10 shrink-0 drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]" />}
                   <div className="min-w-0 flex-1">
-                    <p className={`truncate font-[family-name:var(--font-line)] text-[16px] leading-tight ${st.text}`}>{t.n[lang]}</p>
+                    <p className={`truncate font-[family-name:var(--font-line)] text-[16px] leading-tight ${st.text}`}>{pickText(t.n, lang)}</p>
                     <p className="mt-0.5 text-[11.5px] tabular-nums text-gray-400">
                       {T('เลเวลรวม', 'Overall')} <span className="font-semibold text-gray-200">{lo}–{hi}</span>
                       {t.k !== 'N' && <><span className="mx-1.5 text-gray-600">·</span>{lvLabel(lo)}–{lvLabel(hi)}</>}

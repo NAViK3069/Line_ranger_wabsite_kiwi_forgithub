@@ -27,6 +27,7 @@ import SiteHeader from '@/components/SiteHeader'
 import { Chip, ELEMENT_ICON, EnemyList, fmt, H, thumbOf, triggerText, TRIGGER_TONE, tx, type L, type Tfn } from '../main-stage/StageParts'
 import { RewardEntry } from './RewardPopup'
 import { DIFF_TONE, elementName, EvLevelButton, EvLevelLabel, evMaxMeters, ItemOdds, PointCalc, titleIcon, TowerCard, TowerRoute } from './EvParts'
+import { LOCALE } from '@/i18n/langs'
 
 const StageScene = dynamic(() => import('../main-stage/StageScene'), { ssr: false })
 const SCENE_FIELD = 1600
@@ -35,7 +36,7 @@ const DIFF_IDX: Record<EvDiff, number> = { easy: 0, normal: 1, hard: 2 }
 export default function EventStagePage() {
   const { lang: siteLang } = useLanguage()
   const lang = siteLang as L
-  const T: Tfn = useCallback((th, en) => (lang === 'th' ? th : en), [lang])
+  const T: Tfn = useLanguage().T
 
   const [data, setData] = useState<EventStageIndex | null>(null)
   const [failed, setFailed] = useState(false)
@@ -72,7 +73,7 @@ export default function EventStagePage() {
   }, [no, data])
 
   const monthName = (s: EvSeason, style: 'long' | 'short' = 'long') => s.year
-    ? new Date(s.year, s.month - 1, 1).toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-US', { month: style, year: 'numeric' })
+    ? new Date(s.year, s.month - 1, 1).toLocaleDateString(lang === 'en' ? 'en-US' : LOCALE[lang], { month: style, year: 'numeric' })
     : ''
   const now = new Date()
   const isNow = (s: EvSeason) => s.year === now.getFullYear() && s.month === now.getMonth() + 1

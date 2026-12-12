@@ -10,6 +10,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useSound, SFX } from '@/contexts/SoundContext'
 import type { PotentialSlot } from '@/lib/rangerGameCalc'
+import { tr } from '@/i18n/ui'
+import { pickText } from '@/i18n/langs'
 
 // ── เหรียญจากชีต common_ui.16 ของเกม (potential_meterial_0N.png — 78×78 ไม่หมุน) ──
 const SHEET = '/gameres/hd/common/common_ui.16.png'
@@ -63,7 +65,6 @@ export default function PotentialSection({ slots, levels, onChange, onTick }: {
 }) {
   const { lang, tStat } = useLanguage()
   const { play, tick } = useSound()
-  const th = lang === 'th'
   const [open, setOpen] = useState<number | null>(null)
   // ตัวปรับเลเวลปิดเมื่อกดตรงไหนก็ได้นอกส่วนศักยภาพ (การ์ด + ตัวปรับ)
   const rootRef = useRef<HTMLElement>(null)
@@ -81,8 +82,8 @@ export default function PotentialSection({ slots, levels, onChange, onTick }: {
     next[i] = Math.max(0, Math.min(slots[i].max, lv))
     onChange(next)
   }
-  const name = (s: PotentialSlot) => (th ? s.name.th || s.name.en : s.name.en)
-  const label = (t: PotentialSlot['types'][number]) => (th ? t.label.th || t.label.en : t.label.en)
+  const name = (s: PotentialSlot) => pickText(s.name, lang)
+  const label = (t: PotentialSlot['types'][number]) => pickText(t.label, lang)
   const sel = open != null ? slots[open] : null
   const cur = open != null ? (levels[open] ?? 0) : 0
 
@@ -96,11 +97,11 @@ export default function PotentialSection({ slots, levels, onChange, onTick }: {
       </div>
       {/* กดแถวนี้ (รวมถึง MAX / รีเซ็ต) = ปิดตัวปรับเลเวลด้วย */}
       <div onClick={() => setOpen(null)} className="flex items-center justify-between mb-1.5 text-[11px] text-gray-500">
-        <span>{th ? 'ระดับรวม' : 'Total'} <b className="text-yellow-300 tabular-nums">{total}</b> / {TOTAL_LIMIT}</span>
+        <span>{tr('ระดับรวม', 'Total')} <b className="text-yellow-300 tabular-nums">{total}</b> / {TOTAL_LIMIT}</span>
         <span className="flex items-center gap-2">
           <button type="button" onClick={() => { play(SFX.max); onChange(slots.map(s => s.max)) }} className="hover:text-white font-semibold">MAX</button>
           <span className="text-gray-700">·</span>
-          <button type="button" onClick={() => { play(SFX.reset); onChange(slots.map(() => 0)) }} className="hover:text-white font-semibold">{th ? 'รีเซ็ต' : 'Reset'}</button>
+          <button type="button" onClick={() => { play(SFX.reset); onChange(slots.map(() => 0)) }} className="hover:text-white font-semibold">{tr('รีเซ็ต', 'Reset')}</button>
         </span>
       </div>
 
@@ -173,7 +174,7 @@ export default function PotentialSection({ slots, levels, onChange, onTick }: {
             ))}
           </div>
           <div className="mt-1.5 text-[10px] text-gray-500 tabular-nums">
-            {sel.types.map(t => `${label(t) ? label(t) + ' ' : ''}${fmtValue(t.type, t.per)}`).join(' · ')} {th ? 'ต่อเลเวล' : 'per level'}
+            {sel.types.map(t => `${label(t) ? label(t) + ' ' : ''}${fmtValue(t.type, t.per)}`).join(' · ')} {tr('ต่อเลเวล', 'per level')}
           </div>
         </div>
       )}

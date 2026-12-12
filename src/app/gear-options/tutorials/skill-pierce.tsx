@@ -27,6 +27,7 @@ import {
   RangerCard, SkillFormulaCard, Souls, StatRow, SummaryShell, TL, firstSkill, gearIconUrl, loadGear, loadStats,
   gearStat, makeRounds, normalHit, pctAuto, skillMultiplier, totalAtk, useTutorialData,
 } from './kit'
+import { tr as trUi } from '@/i18n/ui'
 
 const SCENE = '/gear-options/scenes/skill-pierce.anme.json'
 const ALLY = { actor: 'ak1zzx9ceu', ranger: 'u1260e-brown' }    // เรา — ใส่เกียร์เจาะ (ตรงกับ build-pierce-scene.cjs)
@@ -62,7 +63,7 @@ async function loadData() {
 
 export default function SkillPierceTutorial({ autoPlay }: { autoPlay: boolean }) {
   const { lang, t: tr, tGear, tRanger, tSkill } = useLanguage()
-  const T = (th: string, en: string) => (lang === 'th' ? th : en)
+  const T = (th: string, en: string) => trUi(th, en)
   const { d, err } = useTutorialData(loadData)
   if (!d) return <LoadBox err={err} T={T} />
 

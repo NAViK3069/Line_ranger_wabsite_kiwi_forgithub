@@ -8,6 +8,7 @@
 //   ปิด: ปุ่ม × · กดพื้นหลัง · Esc — ล็อกการเลื่อนหน้าระหว่างเปิด · กดเรนเจอร์ = รายละเอียดซ้อนบน
 // ====================================================
 
+import { trT } from '@/i18n/ui'
 import { useEffect, useState } from 'react'
 import type { TItem, TReward } from '@/lib/infinityTower'
 import type { LabyrinthIndex, LbTier } from '@/lib/labyrinth'
@@ -16,9 +17,10 @@ import { GameIcon } from '../infinity-tower/atlas'
 import { fmt, ItemIcon, short, tx, type L, type Tfn } from '../main-stage/StageParts'
 import { Stars } from '../special-stage/DropCards'
 import { SFX } from '@/contexts/SoundContext'
+import { IMG_LANG } from '@/i18n/langs'
 
 type Tab = 'point' | 'rank'
-const lab = (lang: L) => (lang === 'th' ? 'th' : 'en')
+const lab = (lang: L) => IMG_LANG[lang]
 const tabLabel = (k: Tab, on: boolean, lang: L) => k === 'point'
   ? { atlas: 'laby16' as const, frame: `ml_labyrinth_reward_total_${on ? 'on' : 'off'}_${lab(lang)}.png` }
   : { atlas: 'laby' as const, frame: `ml_labyrinth_reward_rank_${on ? 'on' : 'off'}_${lab(lang)}.png` }
@@ -135,7 +137,7 @@ function LabyRewardPopup({ data, lang, T, tab, onTab, onClose }: {
               return (
                 <button key={x.k} role="tab" aria-selected={on} onClick={() => onTab(x.k)}
                   className={`flex h-12 items-center justify-center rounded-t-xl px-2 transition-colors ${on ? 'bg-[#120e33] shadow-[inset_0_2px_0_rgba(160,150,255,0.25)]' : 'bg-[#221c5c]/80 hover:bg-[#2a236b]'}`}>
-                  <GameIcon icon={tabLabel(x.k, on, lang)} alt={T(x.th, x.en)} className={`h-[24px] w-auto max-w-full ${on ? '' : 'opacity-75'}`} />
+                  <GameIcon icon={tabLabel(x.k, on, lang)} alt={trT(x)} className={`h-[24px] w-auto max-w-full ${on ? '' : 'opacity-75'}`} />
                 </button>
               )
             })}

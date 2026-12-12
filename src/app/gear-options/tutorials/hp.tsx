@@ -22,6 +22,7 @@ import {
   RangerCard, SkillFormulaCard, Souls, StatRow, SummaryShell, TL, firstSkill, gearIconUrl, loadGear, loadStats,
   defParts, gearStat, makeRounds, normalHit, pct, skillMultiplier, totalAtk, useTutorialData,
 } from './kit'
+import { tr as trUi } from '@/i18n/ui'
 
 const SCENE = '/gear-options/scenes/hp.anme.json'
 const ALLY = { actor: 'ak1zzx9ceu', ranger: 'u1242e-brown' }    // เรา — ใส่เกียร์ (ตรงกับ build-hp-scene.cjs)
@@ -50,7 +51,7 @@ async function loadData() {
 
 export default function HpTutorial({ autoPlay }: { autoPlay: boolean }) {
   const { lang, t: tr, tGear, tRanger, tSkill } = useLanguage()
-  const T = (th: string, en: string) => (lang === 'th' ? th : en)
+  const T = (th: string, en: string) => trUi(th, en)
   const { d, err } = useTutorialData(loadData)
   if (!d) return <LoadBox err={err} T={T} />
 

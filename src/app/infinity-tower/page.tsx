@@ -22,14 +22,16 @@ import TowerEnemyPopup from './TowerEnemyPopup'
 import { EnemySkeleton, FloorsLoader, preloadLoaderAnim } from './TowerLoading'
 import SiteHeader from '@/components/SiteHeader'
 import { SFX } from '@/contexts/SoundContext'
+import type { Lang } from '@/i18n/langs'
+import { IMG_LANG, pickText } from '@/i18n/langs'
 
 // canvas + โหลดไฟล์ .sam → ฝั่ง browser เท่านั้น
 const TowerGate = dynamic(() => import('./TowerGate'), { ssr: false })
 
-type L = 'en' | 'th'
+type L = Lang
 const fmt = (n: number) => n.toLocaleString('en-US')
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`
-const tx = (t: TText | undefined, lang: L) => (t ? t[lang] || t.en : '')
+const tx = (t: Partial<TText> | undefined, lang: L) => pickText(t, lang)
 const fillD = (s: string, v: number | null) => (v == null ? s : s.replace('%d', fmt(v)))
 /** ชื่อชั้นของเกมแบบสั้น — ตัดวงเล็บท้ายชื่อ เช่น "(Time Attack)" / "(จำกัดเวลา)" ออก (ไอคอนด่านบอกอยู่แล้ว) */
 const floorName = (t: TText | undefined, lang: L) => tx(t, lang).replace(/\s*[(（][^)）]*[)）]\s*/g, ' ').trim()
@@ -72,7 +74,7 @@ export default function InfinityTowerPage() {
   const { lang: siteLang } = useLanguage()
   const lang = siteLang as L
   // ค่าคงที่ระหว่าง render (เปลี่ยนตามภาษาเท่านั้น) — FloorCard เป็น memo ไม่ต้อง render ใหม่ทั้ง 330 ใบ
-  const T: Tfn = useCallback((th, en) => (lang === 'th' ? th : en), [lang])
+  const T: Tfn = useLanguage().T
 
   const [data, setData] = useState<TowerIndex | null>(null)
   const [failed, setFailed] = useState(false)
@@ -276,7 +278,7 @@ export default function InfinityTowerPage() {
     if (v === desc) return
     reorder(T('กำลังเรียงชั้นใหม่', 'Re-ordering the floors'), () => setDesc(v))
   }
-  const titleLogo: TIcon = { atlas: 'main16', frame: `ml_endless_main_title_${lang === 'th' ? 'th' : 'en'}.png` }
+  const titleLogo: TIcon = { atlas: 'main16', frame: `ml_endless_main_title_${IMG_LANG[lang]}.png` }
 
   return (
     <div className="relative isolate min-h-screen pb-[calc(96px+env(safe-area-inset-bottom))] sm:pb-16">

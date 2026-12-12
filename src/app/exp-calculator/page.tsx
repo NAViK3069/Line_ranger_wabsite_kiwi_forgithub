@@ -12,6 +12,7 @@
 //   จำค่าที่ใส่ไว้ใน localStorage (เปิดหน้าใหม่ได้ค่าเดิม)
 // ====================================================
 
+import { trT } from '@/i18n/ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { apiFetch, LERICO_ORIGIN } from '@/lib/staticApi'
@@ -55,7 +56,7 @@ function rubyBetween(ruby: number[] | undefined, from: number, to: number) {
 }
 const splitLevel = (total: number) => ({ tier: Math.floor((total - 1) / PER_TIER), lv: ((total - 1) % PER_TIER) + 1 })
 
-const TIER_TH = ['ธรรมดา', 'มาสเตอร์', 'ซุปเปอร์มาสเตอร์', 'อัลตร้า', 'เลเจนด์', 'ซุปเปอร์เลเจนด์']
+const TIER_NAMES: [string, string][] = [['ธรรมดา', 'Normal'], ['มาสเตอร์', 'Master'], ['ซุปเปอร์มาสเตอร์', 'Super Master'], ['อัลตร้า', 'Ultra'], ['เลเจนด์', 'Legend'], ['ซุปเปอร์เลเจนด์', 'Super Legend']]
 
 interface Entry { id: number; cat: ExpCat; stage: string; times: string }
 interface Saved { tier: number; lv: number; gauge?: number; exp?: number; treasure: boolean; boostCan: boolean; doubleDay: boolean; entries: Entry[] }
@@ -73,7 +74,7 @@ function duration(ms: number, T: Tfn) {
 export default function ExpCalculatorPage() {
   const { lang: siteLang } = useLanguage()
   const lang = siteLang as L
-  const T: Tfn = useCallback((th, en) => (lang === 'th' ? th : en), [lang])
+  const T: Tfn = useLanguage().T
 
   const [data, setData] = useState<ExpCalcData | null>(null)
   const [failed, setFailed] = useState(false)
@@ -183,7 +184,7 @@ export default function ExpCalculatorPage() {
               <div aria-hidden className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-[420px] h-[220px] rounded-full bg-amber-300/10 blur-3xl" />
               {/* ตอนนี้ → หลังฟาร์ม · มือถือ: ป้ายเลเวลอย่างเดียว · จอใหญ่: ป้ายโปรไฟล์เต็ม (แบบ /lobby) · คอลัมน์ขนาดคงที่ ตัวเลขเปลี่ยนแล้วไม่เลื่อน */}
               <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 max-w-md sm:max-w-none mx-auto">
-                <LevelSide label={T('ตอนนี้', 'Now')} tierKey={PROFILE_TIERS[tier].key} tierName={T(TIER_TH[tier], PROFILE_TIERS[tier].label)} lv={lv} gauge={gauge} />
+                <LevelSide label={T('ตอนนี้', 'Now')} tierKey={PROFILE_TIERS[tier].key} tierName={T(...TIER_NAMES[tier])} lv={lv} gauge={gauge} />
                 <div className="flex flex-col items-center gap-1.5 w-[76px] sm:w-[136px]">
                   <span className="material-icons-round text-[28px] sm:text-[38px] text-amber-300 drop-shadow-[0_0_12px_rgba(252,211,77,0.5)]">double_arrow</span>
                   <span className={`max-w-full truncate rounded-full px-2 py-0.5 text-[11px] sm:text-[13px] font-bold tabular-nums ring-1 whitespace-nowrap ${gained > 0 ? 'bg-amber-400/20 text-amber-100 ring-amber-300/50' : 'bg-white/5 text-gray-400 ring-white/10'}`}>
@@ -198,7 +199,7 @@ export default function ExpCalculatorPage() {
                     </span>
                   )}
                 </div>
-                <LevelSide label={T('หลังฟาร์ม', 'After')} tierKey={PROFILE_TIERS[after.tier].key} tierName={T(TIER_TH[after.tier], PROFILE_TIERS[after.tier].label)} lv={after.lv} gauge={afterGauge} glow />
+                <LevelSide label={T('หลังฟาร์ม', 'After')} tierKey={PROFILE_TIERS[after.tier].key} tierName={T(...TIER_NAMES[after.tier])} lv={after.lv} gauge={afterGauge} glow />
               </div>
 
               {/* มือถือ: ขนนก | เงิน · EXP เต็มแถว (เลขยาว) · หลอดเต็มแถว — จอใหญ่: ขนนก | EXP | เงิน · หลอดเต็มแถว */}
@@ -281,7 +282,7 @@ export default function ExpCalculatorPage() {
                       <GameIcon icon={b.icon} className="w-full h-full" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={`block text-[12px] sm:text-[14px] font-semibold leading-tight min-h-[2lh] sm:min-h-0 ${b.on ? 'text-white' : 'text-gray-400'}`}>{T(b.th, b.en)}</span>
+                      <span className={`block text-[12px] sm:text-[14px] font-semibold leading-tight min-h-[2lh] sm:min-h-0 ${b.on ? 'text-white' : 'text-gray-400'}`}>{trT(b)}</span>
                       <span className={`block text-[12px] font-bold ${b.on ? 'text-amber-200' : 'text-gray-600'}`}>{b.tag}</span>
                     </span>
                     <span aria-hidden className={`hidden sm:block relative shrink-0 w-10 h-6 rounded-full transition-colors ${b.on ? 'bg-emerald-400' : 'bg-white/15'}`}>
@@ -320,7 +321,7 @@ export default function ExpCalculatorPage() {
       {data && calc && after && (
         <div className="sm:hidden fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#120a20]/95 backdrop-blur px-4 py-2.5 flex items-center gap-3">
           <span className="font-[family-name:var(--font-line)] text-[15px] text-white whitespace-nowrap">
-            Lv.{lv} <span className="text-amber-300">→</span> <span className="text-amber-200">{T(TIER_TH[after.tier], PROFILE_TIERS[after.tier].label)} {after.lv}</span>
+            Lv.{lv} <span className="text-amber-300">→</span> <span className="text-amber-200">{T(...TIER_NAMES[after.tier])} {after.lv}</span>
           </span>
           <span className="ml-auto text-right text-[11.5px] leading-tight text-gray-400">
             <span className="flex items-center justify-end gap-1"><GameIcon icon={IC.exp} className="w-3.5 h-3.5" /><span className="text-white font-semibold">{fmt(calc.totalExp)}</span></span>
@@ -356,7 +357,7 @@ const TIER_BTN: [string, string][] = [['ธรรมดา', 'Normal'], ['มา
 function TierBtn({ i, on, disabled, onClick, T }: { i: number; on: boolean; disabled?: boolean; onClick: () => void; T: Tfn }) {
   const st = TIER_STYLE[TIER_ORDER[i]], b = TIER_BADGE[i]
   return (
-    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} title={T(TIER_TH[i], PROFILE_TIERS[i].label)}
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} title={T(...TIER_NAMES[i])}
       className={`relative flex h-10 min-w-0 items-center justify-center gap-1 overflow-hidden rounded-xl px-1 text-[12.5px] font-semibold leading-tight ring-1 transition active:scale-95 disabled:pointer-events-none disabled:opacity-25 ${on ? `${st.ring} ring-2 text-white shadow-[0_4px_14px_-6px_rgba(255,255,255,0.45)]` : 'bg-white/[0.03] text-gray-400 ring-white/10 hover:bg-white/[0.07]'}`}>
       {on && <span className={`absolute inset-0 ${st.chip}`} />}
       {b && <GameIcon icon={b} className="relative h-7 w-6 shrink-0 drop-shadow-[0_1px_1px_rgba(0,0,0,0.7)]" />}
@@ -467,7 +468,7 @@ function StageCard({ cat, f, perRun, exp, feathers, coin, times, onTimes, onRemo
             {/* ตัวเรนเจอร์จุติ (<unit>-thum.png) — ไม่มีวิหาร */}
             <Thumb g={f.group} cat={cat} className="w-full h-full" />
             <div className="absolute -right-3 -bottom-3 drop-shadow-[0_3px_6px_rgba(0,0,0,0.7)]">
-              <LevelArt diff={s.d as AdvDiff} name={d ? T(d.th, d.en) : ''} lang={lang} className="relative w-[44px] sm:w-[52px]" />
+              <LevelArt diff={s.d as AdvDiff} name={d ? trT(d) : ''} lang={lang} className="relative w-[44px] sm:w-[52px]" />
             </div>
           </div>
         ) : (
@@ -488,7 +489,7 @@ function StageCard({ cat, f, perRun, exp, feathers, coin, times, onTimes, onRemo
               <span className="text-[11.5px] font-semibold text-gray-200">{T(...m.title)}</span>
             </span>
             {m.mode && <span className={`rounded-full px-2 h-6 inline-flex items-center text-[11.5px] font-bold ring-1 ${m.tone}`}>{T(...m.mode)}</span>}
-            {d && <span className={`rounded-full bg-black/40 px-2 h-6 inline-flex items-center text-[11.5px] font-bold ring-1 ring-white/10 ${d.tone}`}>{T(d.th, d.en)}</span>}
+            {d && <span className={`rounded-full bg-black/40 px-2 h-6 inline-flex items-center text-[11.5px] font-bold ring-1 ring-white/10 ${d.tone}`}>{trT(d)}</span>}
           </div>
           <p className="mt-1 font-[family-name:var(--font-line)] text-[15px] sm:text-[17px] text-white leading-snug truncate">{tx(f.group.name, lang)}</p>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-gray-300">
@@ -619,13 +620,13 @@ function TargetDialog({ levels, maxLevel, cur, startExp, others, perRun, feather
           <div className="flex flex-col items-center w-[128px]">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{T('ตอนนี้', 'Now')}</span>
             <LevelBadge badge tier={PROFILE_TIERS[curS.tier].key} level={curS.lv} gauge={curGauge} size={72} />
-            <span className="mt-0.5 max-w-full truncate text-[12px] text-gray-300">{T(TIER_TH[curS.tier], PROFILE_TIERS[curS.tier].label)} {curS.lv}</span>
+            <span className="mt-0.5 max-w-full truncate text-[12px] text-gray-300">{T(...TIER_NAMES[curS.tier])} {curS.lv}</span>
           </div>
           <span className="material-icons-round text-[26px] text-amber-300">double_arrow</span>
           <div className="flex flex-col items-center w-[128px]">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-200/80">{T('เป้าหมาย', 'Target')}</span>
             <LevelBadge badge tier={PROFILE_TIERS[shown.tier].key} level={shown.lv} gauge={shownGauge} size={72} />
-            <span className="mt-0.5 max-w-full truncate text-[12px] font-semibold text-amber-100">{T(TIER_TH[shown.tier], PROFILE_TIERS[shown.tier].label)} {shown.lv}</span>
+            <span className="mt-0.5 max-w-full truncate text-[12px] font-semibold text-amber-100">{T(...TIER_NAMES[shown.tier])} {shown.lv}</span>
           </div>
         </div>
 
@@ -666,7 +667,7 @@ function TargetDialog({ levels, maxLevel, cur, startExp, others, perRun, feather
                   )}
                 </div>
               )}
-              {over && <p className="mt-1 text-[12px] text-sky-300">{T(`เล่น 1 ครั้งได้ EXP หลายเลเวล → จะถึง ${TIER_TH[shown.tier]} ${shown.lv} (เกินเป้า)`, `One run gives several levels, so you land on ${PROFILE_TIERS[shown.tier].label} ${shown.lv} (past the target)`)}</p>}
+              {over && <p className="mt-1 text-[12px] text-sky-300">{T(`เล่น 1 ครั้งได้ EXP หลายเลเวล → จะถึง ${TIER_NAMES[shown.tier][0]} ${shown.lv} (เกินเป้า)`, `One run gives several levels, so you land on ${PROFILE_TIERS[shown.tier].label} ${shown.lv} (past the target)`)}</p>}
               {runs === 0 && <p className="mt-1 text-[12px] text-emerald-300">{T('ด่านอื่นในรายการพอถึงเลเวลนี้แล้ว', 'Your other stages already reach this level')}</p>}
               {others > 0 && runs > 0 && <p className="mt-1 text-[11.5px] text-gray-500">{T('นับ EXP จากด่านอื่นในรายการแล้ว', 'Includes EXP from your other stages')}</p>}
             </>

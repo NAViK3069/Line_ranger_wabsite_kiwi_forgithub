@@ -7,6 +7,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useSound } from '@/contexts/SoundContext'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { tr } from '@/i18n/ui'
 
 interface SoundToggleProps {
   className?: string
@@ -20,8 +21,8 @@ export default function SoundToggle({ className = '', dropUp = false }: SoundTog
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
-  const label = lang === 'th' ? 'ระดับเสียง' : 'Volume'
-  const muteLabel = volume <= 0 ? (lang === 'th' ? 'เปิดเสียง' : 'Unmute') : (lang === 'th' ? 'ปิดเสียง' : 'Mute')
+  const label = tr('ระดับเสียง', 'Volume')
+  const muteLabel = volume <= 0 ? (tr('เปิดเสียง', 'Unmute')) : (tr('ปิดเสียง', 'Mute'))
 
   // ปิด dropdown เมื่อคลิกข้างนอก
   useEffect(() => {
@@ -108,7 +109,7 @@ export default function SoundToggle({ className = '', dropUp = false }: SoundTog
           >
             <span className="flex items-center gap-1.5">
               <span className={`material-icons-round text-base ${bgmOn ? 'text-purple-300' : 'text-gray-500'}`}>{bgmOn ? 'music_note' : 'music_off'}</span>
-              {lang === 'th' ? 'เพลงพื้นหลัง' : 'Background music'}
+              {tr('เพลงพื้นหลัง', 'Background music')}
             </span>
             <span className={`relative inline-block w-8 h-[18px] rounded-full transition-colors ${bgmOn ? 'bg-purple-500' : 'bg-white/15'}`}>
               <span className={`absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white shadow transition-all ${bgmOn ? 'left-[16px]' : 'left-[2px]'}`} />

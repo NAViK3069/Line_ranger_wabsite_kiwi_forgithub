@@ -9,10 +9,12 @@
 import { apiFetch } from '@/lib/staticApi'
 import { useEffect, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { gameLangOf } from '@/i18n/langs'
 import { useSound, SFX } from '@/contexts/SoundContext'
+import { tr } from '@/i18n/ui'
 
 /** ข้อความทางการสองภาษา — ภาษาที่เกมไม่มีจะไม่มีฟิลด์นั้น */
-interface Localized { en?: string; th?: string }
+interface Localized { en?: string; th?: string; ko?: string; ja?: string; zh?: string }
 
 interface BuffEffect {
   triggerRate: string
@@ -25,6 +27,8 @@ interface PrimaryTalent {
   description: string
   descriptionTh?: string
   descriptionEn?: string
+  descriptionKo?: string
+  descriptionJa?: string
   triggerRate: string
   condition: string
   conditionTemplate: string
@@ -87,9 +91,10 @@ export default function TalentSection({ rangerId, showLevelSlider, talentLevel =
   }, [rangerId])
 
   // ── ข้อความทางการของภาษาที่เลือก — เกมไม่มีภาษานั้นค่อยใช้อีกภาษา แล้วค่อยจีน ──
-  const targetLang: 'en' | 'th' = lang === 'th' ? 'th' : 'en'
+  // id = เกมไม่มีภาษานี้ → อังกฤษ · zh = ข้อความจีนดิบของข้อมูล (ฟิลด์หลัก)
+  const g = gameLangOf(lang)
   const localize = (zh: string, official?: Localized | null): string =>
-    official?.[targetLang] || official?.[targetLang === 'th' ? 'en' : 'th'] || zh
+    (g === 'zh' ? official?.zh || zh : official?.[g]) || official?.en || official?.th || zh
 
   // Hide if loading or no talent
   if (loading) return null
@@ -124,7 +129,7 @@ export default function TalentSection({ rangerId, showLevelSlider, talentLevel =
             <span className="flex items-center gap-2 text-[11px] text-gray-500 shrink-0">
               <button type="button" onClick={() => { play(SFX.max); onTalentLevelChange?.(4) }} className="hover:text-white font-semibold">MAX</button>
               <span className="text-gray-700">·</span>
-              <button type="button" onClick={() => { play(SFX.reset); onTalentLevelChange?.(0) }} className="hover:text-white font-semibold">{lang === 'th' ? 'รีเซ็ต' : 'Reset'}</button>
+              <button type="button" onClick={() => { play(SFX.reset); onTalentLevelChange?.(0) }} className="hover:text-white font-semibold">{tr('รีเซ็ต', 'Reset')}</button>
             </span>
           </div>
           <input
@@ -151,7 +156,9 @@ export default function TalentSection({ rangerId, showLevelSlider, talentLevel =
 
           {/* Description — ข้อความทางการของเกม (ABILITY:ab_tlt_N_desc) */}
           {(() => {
-            const desc = lang === 'th' ? primary.descriptionTh : primary.descriptionEn
+            const desc = g === 'th' ? primary.descriptionTh
+              : g === 'zh' ? primary.description
+              : (g === 'ko' ? primary.descriptionKo : g === 'ja' ? primary.descriptionJa : undefined) || primary.descriptionEn
             if (!desc) return null
             return (
               <p className="text-white/90 text-xs leading-relaxed whitespace-pre-line mb-2 px-1">

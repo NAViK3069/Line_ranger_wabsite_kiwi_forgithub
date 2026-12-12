@@ -60,7 +60,7 @@ const GIMMICKS = ['ab001_sleep', 'ab002_poison', 'ab003_reaper', 'ab004_ink', 'a
 export default function AdventStagePage() {
   const { lang: siteLang } = useLanguage()
   const lang = siteLang as L
-  const T: Tfn = useCallback((th, en) => (lang === 'th' ? th : en), [lang])
+  const T: Tfn = useLanguage().T
 
   const [data, setData] = useState<AdventStageIndex | null>(null)
   const [failed, setFailed] = useState(false)

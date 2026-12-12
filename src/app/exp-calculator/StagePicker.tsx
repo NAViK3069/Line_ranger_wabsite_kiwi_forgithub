@@ -6,6 +6,7 @@
 //   ขั้น 1 เลือกพื้นที่/ดาว (ปก + ชื่อ) → ขั้น 2 เลือกด่าน (ขนนก · EXP ต่อรอบ) → เพิ่มลงรายการ
 // ====================================================
 
+import { trT } from '@/i18n/ui'
 import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState } from 'react'
 import { renderSAMFrame } from '@/lib/animation/samRenderer'
@@ -34,7 +35,7 @@ export const spBtnOf = (g: ExpGroup, c: string) => {
 export function SpBadge({ st, T, className = '' }: { st: ReturnType<typeof spStatus>; T: Tfn; className?: string }) {
   const lb = SP_STATUS_LABEL[st]
   if (!lb) return null
-  return <span className={`inline-block rounded-md px-1.5 text-[10px] font-bold leading-5 ring-1 ${lb.tone} ${className}`}>{T(lb.th, lb.en)}</span>
+  return <span className={`inline-block rounded-md px-1.5 text-[10px] font-bold leading-5 ring-1 ${lb.tone} ${className}`}>{trT(lb)}</span>
 }
 
 /** วิหารสเตจจุติแบบหน้า /advent-stage */
@@ -219,7 +220,7 @@ export default function StagePicker({ data, lang, T, onPick, onClose }: {
                     <button key={s.c} data-sound={SFX.select} onClick={() => onPick(cat, s.c)} aria-label={`${T('ด่าน', 'Stage')} ${s.l}`}
                       className="group flex flex-col items-center rounded-xl p-1 hover:bg-white/[0.06] active:scale-95 transition">
                       <SpBtnArt final={b.final} n={b.n} lit={!group.off} className="relative w-[56px] sm:w-[60px] transition-transform group-hover:scale-105" />
-                      {d && <span className={`mt-0.5 text-[11px] font-semibold ${d.tone}`}>{T(d.th, d.en)}</span>}
+                      {d && <span className={`mt-0.5 text-[11px] font-semibold ${d.tone}`}>{trT(d)}</span>}
                       <span className="flex items-center gap-0.5 text-[10.5px] tabular-nums text-gray-300"><GameIcon icon={IC.exp} className="w-3.5 h-3.5" />{fmtShort(s.e)}</span>
                       <span className="flex items-center gap-0.5 text-[10.5px] tabular-nums text-gray-500"><GameIcon icon={IC.heart} className="w-3.5 h-3.5" />{s.h}{s.x != null && s.x < 999 ? ` · ${s.x}/${T('วัน', 'day')}` : ''}</span>
                     </button>
@@ -242,9 +243,9 @@ export default function StagePicker({ data, lang, T, onPick, onClose }: {
                 {group.stages.map(s => {
                   const d = diffOf(s.d)
                   return (
-                    <button key={s.c} data-sound={SFX.select} onClick={() => onPick(cat, s.c)} aria-label={d ? T(d.th, d.en) : s.l}
+                    <button key={s.c} data-sound={SFX.select} onClick={() => onPick(cat, s.c)} aria-label={d ? trT(d) : s.l}
                       className="group flex flex-col items-center rounded-xl p-1 hover:bg-white/[0.06] active:scale-95 transition">
-                      <LevelArt diff={s.d as AdvDiff} name={d ? T(d.th, d.en) : ''} lang={lang} className="relative w-full max-w-[96px] transition-transform group-hover:scale-105" />
+                      <LevelArt diff={s.d as AdvDiff} name={d ? trT(d) : ''} lang={lang} className="relative w-full max-w-[96px] transition-transform group-hover:scale-105" />
                       <span className="mt-0.5 flex items-center gap-0.5 text-[10.5px] sm:text-[11.5px] tabular-nums text-gray-300"><GameIcon icon={IC.exp} className="w-3.5 h-3.5" />{fmtShort(s.e)}</span>
                       <span className="flex items-center gap-0.5 text-[10.5px] sm:text-[11.5px] tabular-nums text-gray-500"><GameIcon icon={IC.heart} className="w-3.5 h-3.5" />{s.h}</span>
                     </button>
@@ -262,7 +263,7 @@ export default function StagePicker({ data, lang, T, onPick, onClose }: {
                     <span className="flex items-baseline gap-1.5">
                       <span className="font-[family-name:var(--font-line)] text-[18px] text-white">{stageLabel(cat, s, T)}</span>
                       {s.n != null && <span className="text-[11px] text-gray-500">#{s.n}</span>}
-                      {d && <span className={`ml-auto text-[12px] font-semibold ${d.tone}`}>{T(d.th, d.en)}</span>}
+                      {d && <span className={`ml-auto text-[12px] font-semibold ${d.tone}`}>{trT(d)}</span>}
                     </span>
                     <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-gray-300">
                       <span className="inline-flex items-center gap-1"><GameIcon icon={IC.heart} className="w-4 h-4" />{s.h}</span>

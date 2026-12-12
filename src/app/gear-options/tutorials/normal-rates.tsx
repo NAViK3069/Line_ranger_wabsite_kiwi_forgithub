@@ -31,6 +31,7 @@ import {
   type GearKind, type RangerStats, type SlotGear, equipSlots,
 } from './kit'
 import { Wheel, skillHitChance } from './skill-rates'
+import { tr as trUi } from '@/i18n/ui'
 
 export type NormalRateMode = 'evade' | 'hit-rate' | 'elem-hit'
 type Tr = (th: string, en: string) => string
@@ -138,7 +139,7 @@ const num = (v: number) => (Math.round(v * 100) / 100).toString()
 
 export default function NormalRateTutorial({ autoPlay, mode }: { autoPlay: boolean; mode: NormalRateMode }) {
   const { lang, t: tr, tGear, tRanger } = useLanguage()
-  const T: Tr = (th, en) => (lang === 'th' ? th : en)
+  const T: Tr = (th, en) => trUi(th, en)
   const { d, err } = useTutorialData(() => loadData(mode))
   if (!d) return <LoadBox err={err} T={T} />
 

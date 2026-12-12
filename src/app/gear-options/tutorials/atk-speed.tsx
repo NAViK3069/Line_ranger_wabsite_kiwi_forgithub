@@ -23,6 +23,7 @@ import {
   type GearKind, type RangerStats, type SlotGear, equipSlots,
 } from './kit'
 import { spaceTrainLayers } from './spaceTrain'
+import { tr as trUi } from '@/i18n/ui'
 
 const SCENE = '/gear-options/scenes/atk-speed.anme.json'
 const RANGER = 'u1010e-rockman'
@@ -83,7 +84,7 @@ const COUNT_STROKE: React.CSSProperties = { WebkitTextStroke: '8px #0b0d18', pai
 
 export default function AtkSpeedTutorial({ autoPlay }: { autoPlay: boolean }) {
   const { lang, t: tr, tGear, tRanger } = useLanguage()
-  const T = (th: string, en: string) => (lang === 'th' ? th : en)
+  const T = (th: string, en: string) => trUi(th, en)
   const { d, err } = useTutorialData(loadData)
   if (!d) return <LoadBox err={err} T={T} />
 

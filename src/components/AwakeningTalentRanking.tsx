@@ -103,7 +103,7 @@ export default function AwakeningTalentRanking({ rangerId, league }: Props) {
           <div className="space-y-3 bg-white/5 rounded-xl p-2 sm:p-3">
             {usage.awakeningUsage.map((u) => {
               const ab = abilityByCode.get(u.code)
-              const name = ab ? (lang === 'en' ? (ab.nameEn || ab.nameZh) : tAbility(ab.code, ab.nameZh)) : u.code
+              const name = ab ? (lang === 'en' || lang === 'id' ? (ab.nameEn || ab.nameZh) : tAbility(ab.code, ab.nameEn || ab.nameZh)) : u.code
               return (
                 <div key={u.code} className="flex items-center gap-2">
                   {ab?.iconUrl ? (

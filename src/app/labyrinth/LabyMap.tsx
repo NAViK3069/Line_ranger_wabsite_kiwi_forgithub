@@ -17,6 +17,7 @@ import { useIconUrl } from '../infinity-tower/atlas'
 import { tx, type L } from '../main-stage/StageParts'
 import FxLayer, { landmarkFx, type FxItem } from './LabyFx'
 import { SFX } from '@/contexts/SoundContext'
+import { IMG_LANG } from '@/i18n/langs'
 
 /** ระยะห่างระหว่างช่อง (พิกเซลของไฟล์) — กว้างกว่าหน้าบน 248 นิดหน่อย ให้เห็นช่องว่าง + ทางเชื่อม */
 const SX = 172, SY = 80
@@ -264,7 +265,7 @@ function RestrictImg({ r, size }: { r: string; size: string }) {
 //   เปิด: labyrinth_map_resert_btn_bg02 (58×76 = กรอบเดิม + แสงรอบ 9px) + ml_labyrinth_map_info02_btn_<ภาษา> (112×42)
 const BTN_K = 0.66
 export function MapInfoButton({ on, onToggle, lang, label }: { on: boolean; onToggle: () => void; lang: L; label: string }) {
-  const lg = lang === 'th' ? 'th' : 'en'
+  const lg = IMG_LANG[lang]
   const bg = useIconUrl({ atlas: 'laby16', frame: `labyrinth_map_resert_btn_bg0${on ? 2 : 1}.png` })
   const txt = useIconUrl({ atlas: 'laby16', frame: `ml_labyrinth_map_info0${on ? 2 : 1}_btn_${lg}.png` })
   const k = BTN_K, edge = 18 * k

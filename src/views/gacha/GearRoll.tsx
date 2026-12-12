@@ -11,6 +11,7 @@ import GearDetailPopup from '@/components/GearDetailPopup'
 import BacklightCanvas from '@/components/BacklightCanvas'
 import ChestCanvas from '@/components/ChestCanvas'
 import RubyAnimation from '@/components/RubyAnimation'
+import { tr as trUi } from '@/i18n/ui'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useSound } from '@/contexts/SoundContext'
 import { fireConfetti } from '@/lib/confettiCelebration'
@@ -298,8 +299,8 @@ export default function GachaGearRollPage() {
     <main className="min-h-screen flex items-center justify-center px-4">
       <div className="card-glass p-10 text-center rounded-2xl max-w-sm">
         <span className="material-icons-round text-6xl text-gray-700 mb-4 block">construction</span>
-        <p className="text-white font-bold text-lg mb-2">ไม่พบตู้กาชา</p>
-        <p className="text-gray-500 text-sm mb-6">ตู้นี้อาจถูกปิดหรือไม่มีอยู่</p>
+        <p className="text-white font-bold text-lg mb-2">{trUi('ไม่พบตู้กาชา', 'Banner not found')}</p>
+        <p className="text-gray-500 text-sm mb-6">{trUi('ตู้นี้อาจถูกปิดหรือไม่มีอยู่', 'This banner may be closed or no longer exists')}</p>
         <Link href="/gacha-gear" className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold rounded-xl text-sm">
           ← {tStat('Select banner')}
         </Link>
@@ -756,7 +757,7 @@ export default function GachaGearRollPage() {
               </div>
               <div className="overflow-y-auto flex-1 p-4" style={{ overflowX: 'hidden' }}>
                 {guaranteedGears.length === 0 ? (
-                  <p className="text-gray-500 text-center py-8">ไม่มี Gear การันตีในตู้นี้</p>
+                  <p className="text-gray-500 text-center py-8">{trUi('ไม่มี Gear การันตีในตู้นี้', 'No guaranteed Gear in this banner')}</p>
                 ) : (
                   <div className="flex flex-wrap justify-center select-chest-list" style={{ gap: '10px' }}>
                     {guaranteedGears.map((g, i) => (
@@ -814,8 +815,8 @@ export default function GachaGearRollPage() {
           <div className="relative z-10 pointer-events-auto rounded-2xl p-7 max-w-xs w-full text-center shadow-2xl border border-red-500/30"
             style={{ background: '#13102a' }}>
             <span className="material-icons-round text-red-400 text-5xl mb-3 block">refresh</span>
-            <h2 className="text-white font-bold text-lg mb-2">รีเซ็ตประวัติการสุ่ม?</h2>
-            <p className="text-gray-400 text-sm mb-6">ประวัติ, ของสะสม และความคืบหน้า Chest<br/>จะถูกล้างทั้งหมด</p>
+            <h2 className="text-white font-bold text-lg mb-2">{trUi('รีเซ็ตประวัติการสุ่ม?', 'Reset roll history?')}</h2>
+            <p className="text-gray-400 text-sm mb-6">{trUi('ประวัติ, ของสะสม และความคืบหน้า Chest', 'History, collection and Chest progress')}<br/>{trUi('จะถูกล้างทั้งหมด', 'will all be cleared')}</p>
             <div className="flex gap-3">
               <button onClick={() => setModal('none')}
                 className="flex-1 py-2.5 rounded-xl text-gray-300 text-sm transition hover:bg-white/10"
@@ -835,7 +836,7 @@ export default function GachaGearRollPage() {
       {modal === 'chest-info' && (
         <GachaModal title="Guaranteed Gears" onClose={() => setModal('chest')}>
           {guaranteedGears.length === 0 ? (
-            <p className="text-gray-500 text-center py-8">ไม่มี Gear การันตีในตู้นี้</p>
+            <p className="text-gray-500 text-center py-8">{trUi('ไม่มี Gear การันตีในตู้นี้', 'No guaranteed Gear in this banner')}</p>
           ) : (() => {
             const resultName = chestInfoCount !== null ? chestResults[chestInfoCount] : undefined
             return (

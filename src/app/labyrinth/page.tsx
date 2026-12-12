@@ -12,6 +12,7 @@
 // ?map=la011&lv=3&t=0101 → เปิดแผนที่/เลเวล/ช่องนั้น · ออกแบบมือถือก่อน
 // ====================================================
 
+import { trT } from '@/i18n/ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { apiFetch, LERICO_ORIGIN } from '@/lib/staticApi'
@@ -28,6 +29,8 @@ import { GradeIcon, GroupList, groupSummary, PenaltyTable } from './LabyParts'
 import { LabyArtifactEntry } from './LabyArtifacts'
 import { LabyRewardEntry } from './LabyReward'
 import LabyTowers from './LabyTowers'
+import { LOCALE } from '@/i18n/langs'
+import { IMG_LANG } from '@/i18n/langs'
 
 const mapLabel = (id: string) => `${id.charAt(3)}-${id.charAt(4)}`
 const LEVEL_TONE = ['bg-emerald-400/20 text-emerald-50 ring-emerald-300/50', 'bg-amber-400/20 text-amber-50 ring-amber-300/50', 'bg-rose-500/25 text-rose-50 ring-rose-300/50']
@@ -35,7 +38,7 @@ const LEVEL_TONE = ['bg-emerald-400/20 text-emerald-50 ring-emerald-300/50', 'bg
 export default function LabyrinthPage() {
   const { lang: siteLang } = useLanguage()
   const lang = siteLang as L
-  const T: Tfn = useCallback((th, en) => (lang === 'th' ? th : en), [lang])
+  const T: Tfn = useLanguage().T
 
   const [data, setData] = useState<LabyrinthIndex | null>(null)
   const [failed, setFailed] = useState(false)
@@ -185,7 +188,7 @@ const bossOf = (m: LbMap) => m.tiles.find(t => t.t.includes('B_BOSS')) ?? m.tile
 /** หัวหน้า: ฉากอวกาศ + ชื่อโหมด + ซีซั่น + กติกาหลัก + ภาพประจำโหมด */
 function Hero({ data, lang, T }: { data: LabyrinthIndex; lang: L; T: Tfn }) {
   const s = data.season
-  const month = s ? new Date(s.year, s.month - 1, 1).toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-US', { month: 'long', year: 'numeric' }) : ''
+  const month = s ? new Date(s.year, s.month - 1, 1).toLocaleDateString(lang === 'en' ? 'en-US' : LOCALE[lang], { month: 'long', year: 'numeric' }) : ''
   const battles = Object.values(data.stages).filter(x => x.type !== 'BOSS').length
   return (
     <section className="relative overflow-hidden rounded-2xl border border-indigo-200/20 bg-[#140f2e] shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
@@ -194,7 +197,7 @@ function Hero({ data, lang, T }: { data: LabyrinthIndex; lang: L; T: Tfn }) {
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0d0a24]/90 to-transparent" />
       <div className="relative grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-center gap-3 sm:gap-4 lg:gap-6 p-3 sm:p-5 lg:px-6 lg:py-6">
         <div className="min-w-0 flex flex-col">
-          <GameIcon icon={{ atlas: 'laby16', frame: `ml_labyrinth_title_${lang === 'th' ? 'th' : 'en'}.png` }} alt={tx(data.ui.FRIEND_HOME_LABYRINTH, lang)}
+          <GameIcon icon={{ atlas: 'laby16', frame: `ml_labyrinth_title_${IMG_LANG[lang]}.png` }} alt={tx(data.ui.FRIEND_HOME_LABYRINTH, lang)}
             className="h-[44px] sm:h-[56px] lg:h-[64px] w-auto self-start drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" />
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {s && <span className="rounded-md bg-indigo-400/25 px-2 text-[11px] font-bold leading-6 text-indigo-50 ring-1 ring-indigo-300/40">{T(`ซีซั่น ${s.no}`, `SEASON ${s.no}`)}</span>}
@@ -264,7 +267,7 @@ function MapLegend({ map, level, data, name, lang, T }: { map: LbMap; level: num
         <span className="flex shrink-0 items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-gray-300">
           <span className="material-icons-round text-[18px] text-cyan-300">grid_view</span>{T('ช่องในแผนที่', 'Tiles on this map')}
         </span>
-        <span className="mx-1 flex h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10" role="img" aria-label={groups.map(g => `${T(g.th, g.en)} ${g.sum}`).join(', ')}>
+        <span className="mx-1 flex h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10" role="img" aria-label={groups.map(g => `${trT(g)} ${g.sum}`).join(', ')}>
           {groups.map(g => <span key={g.id} className={`${g.bar} border-r border-black/40 last:border-r-0`} style={{ width: `${(g.sum / total) * 100}%` }} />)}
         </span>
         <span className="shrink-0 text-[11.5px] text-gray-400 tabular-nums">{T(`${total} ช่อง`, `${total} tiles`)}</span>
@@ -276,7 +279,7 @@ function MapLegend({ map, level, data, name, lang, T }: { map: LbMap; level: num
         {groups.map(g => (
           <section key={g.id} className={`relative overflow-hidden rounded-xl bg-gradient-to-br ${g.glow} to-black/30 ring-1 ${g.ring}`}>
             <h3 className="flex items-center gap-1.5 px-2.5 pt-2 pb-1 text-[12px] font-semibold text-white">
-              <span className={`material-icons-round text-[16px] ${g.text}`}>{g.icon}</span>{T(g.th, g.en)}
+              <span className={`material-icons-round text-[16px] ${g.text}`}>{g.icon}</span>{trT(g)}
               <span className="ml-auto font-[family-name:var(--font-line)] text-[18px] leading-none text-white tabular-nums">{g.sum}</span>
             </h3>
             <ul className="px-1.5 pb-2.5">

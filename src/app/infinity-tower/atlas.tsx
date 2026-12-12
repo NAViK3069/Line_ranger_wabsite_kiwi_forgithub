@@ -13,6 +13,7 @@ import { localResUrl } from '@/lib/gameRes'
 import { parsePlist } from '@/lib/animation/plistParser'
 import { drawPiece, piecesFromPlist, type Piece } from '../res/PlistPieces'
 import type { AtlasKey, TIcon } from '@/lib/infinityTower'
+import { IMG_LANG, type Lang } from '@/i18n/langs'
 
 /** ไฟล์ของแต่ละ atlas (ไม่ใส่นามสกุล) */
 const ATLAS: Record<AtlasKey, string> = {
@@ -54,6 +55,9 @@ const ATLAS: Record<AtlasKey, string> = {
   // ภาพตัวหนังสือของหน้าหลักสเตจจุติตามภาษา: ปุ่มระดับ ml_advent_popup_level_<ระดับ>_<ภาษา>
   advml_th: lericoProxy(`${LERICO_ORIGIN}/res/advent_select/ml_advent_th`),
   advml_en: lericoProxy(`${LERICO_ORIGIN}/res/advent_select/ml_advent_en`),
+  advml_ja: lericoProxy(`${LERICO_ORIGIN}/res/advent_select/ml_advent_ja`),
+  advml_tw: lericoProxy(`${LERICO_ORIGIN}/res/advent_select/ml_advent_tw`),
+  advml_ko: lericoProxy(`${LERICO_ORIGIN}/res/advent_select/ml_advent_ko`),
   // Event Stage (res/event_stage_img): หน้าหลัก (ฉากลูกอม eventstage_main_bg · ชื่อโหมด ml_eventstage_title_<ภาษา> · ปุ่ม)
   evmain: lericoProxy(`${LERICO_ORIGIN}/res/event_stage_img/event_stage_main`),
   //   ปุ่มระดับ: ง่าย advent_popup_level_very_easy · ปกติ/ยาก eventstage_popup_level_<ระดับ> · ตัวหนังสือ ml_advent_popup_level_<ระดับ>_<ภาษา>
@@ -86,6 +90,8 @@ const ATLAS: Record<AtlasKey, string> = {
   stui: lericoProxy(`${LERICO_ORIGIN}/res/space_train_ui/space_train_ui`),
   stml_th: lericoProxy(`${LERICO_ORIGIN}/res/space_train_ui/ml_space_train_ui_th`),
   stml_en: lericoProxy(`${LERICO_ORIGIN}/res/space_train_ui/ml_space_train_ui_en`),
+  stml_ja: lericoProxy(`${LERICO_ORIGIN}/res/space_train_ui/ml_space_train_ui_ja`),
+  stml_tw: lericoProxy(`${LERICO_ORIGIN}/res/space_train_ui/ml_space_train_ui_tw`),
   //   ฉากต่อสู้ (res/space_train_battle): ห้องโดยสาร · แผ่นพื้นธาตุ spacetrain_battle_element_floor_<ธาตุ> · START/FINISH
   stbattle: lericoProxy(`${LERICO_ORIGIN}/res/space_train_battle/space_train_battle`),
   //   กรวยกีดขวาง (res/space_train_motion/spacetrain_battle_pylon): เล็ก 57x70 · กลาง 68x83 · ใหญ่ 76x122
@@ -104,9 +110,13 @@ const ATLAS: Record<AtlasKey, string> = {
   upg16: localResUrl('hd/laboratory/upgrade_main_ui.16'),
   upgml_th: localResUrl('hd/laboratory/ml_upgrade_main_ui_th.16'),
   upgml_en: localResUrl('hd/laboratory/ml_upgrade_main_ui_en.16'),
+  upgml_ja: localResUrl('hd/laboratory/ml_upgrade_main_ui_ja.16'),
+  upgml_tw: localResUrl('hd/laboratory/ml_upgrade_main_ui_tw.16'),
   //   ml_upgrade_main_ui_<ภาษา> (ไม่ใช่ .16) = ป้ายริบบิ้น "ระดับสูงสุด เสร็จ" ml_upgrade_unit_maxlevel_<ภาษา> (302×142)
   upgmax_th: localResUrl('hd/laboratory/ml_upgrade_main_ui_th'),
   upgmax_en: localResUrl('hd/laboratory/ml_upgrade_main_ui_en'),
+  upgmax_ja: localResUrl('hd/laboratory/ml_upgrade_main_ui_ja'),
+  upgmax_tw: localResUrl('hd/laboratory/ml_upgrade_main_ui_tw'),
   // Guild Raid (res/guild_raid): พอร์ทัล guild_raid_main_portal_<normal|event> · แท่นบันได guild_raid_main_portal · หลอด HP · นาฬิกา
   //   · ป้ายล็อก guild_raid_map_randmark_lock · โลโก้ ml_guild_raid_main_title_<ภาษา> · ป้าย ml_guild_raid_main_event_<ภาษา>
   grmain: lericoProxy(`${LERICO_ORIGIN}/res/guild_raid/guild_raid`),
@@ -155,13 +165,27 @@ function loadAtlas(key: AtlasKey): Promise<Loaded | null> {
   return p
 }
 
+/**
+ * ป้ายตามภาษา (ml_*_<ภาษา>.png) ที่ภาษานั้นไม่มี → ใช้ภาษาอังกฤษ
+ * เกมมีแค่บางภาษาในบางไฟล์ (เช่น _ko มีน้อยมาก) — atlas แยกภาษา (advml_ja) ก็สลับไปไฟล์ _en ด้วย
+ */
+const LANG_FRAME = /_(th|ja|tw|ko|vn)(\.png)$/
+function enFallback(atlas: AtlasKey, frame: string): [AtlasKey, string] | null {
+  if (!LANG_FRAME.test(frame)) return null
+  const a = atlas.replace(/_(th|ja|tw|ko)$/, '_en') as AtlasKey
+  return [a in ATLAS ? a : atlas, frame.replace(LANG_FRAME, '_en$2')]
+}
+
 function frameUrl(atlas: AtlasKey, frame: string): Promise<string | null> {
   const k = `${atlas}/${frame}`
   let p = frameCache.get(k)
   if (!p) {
     p = loadAtlas(atlas).then(a => {
       const piece = a?.pieces.get(frame)
-      if (!a || !piece) return null
+      if (!a || !piece) {
+        const fb = enFallback(atlas, frame)
+        return fb ? frameUrl(fb[0], fb[1]) : null
+      }
       return new Promise<string | null>(res => drawPiece(a.img, piece).toBlob(b => res(b ? URL.createObjectURL(b) : null)))
     })
     frameCache.set(k, p)
@@ -217,4 +241,10 @@ export function GameIcon({ icon, size, className = '', alt = '', fit = 'contain'
         className={`max-w-full max-h-full ${fit === 'cover' ? 'w-full h-full object-cover' : 'object-contain'}`} />}
     </span>
   )
+}
+
+/** atlas ป้ายตามภาษาที่แยกไฟล์ต่อภาษา (advml_ja …) — ภาษาที่ไม่มีไฟล์ = _en */
+export function langAtlas(prefix: 'advml' | 'stml' | 'upgml' | 'upgmax', lang: Lang): AtlasKey {
+  const k = `${prefix}_${IMG_LANG[lang]}`
+  return (k in ATLAS ? k : `${prefix}_en`) as AtlasKey
 }

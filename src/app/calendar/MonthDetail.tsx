@@ -6,6 +6,7 @@
 //   มือถือ = เต็มจอ · คอม = กล่องกลางจอ · ← → เปลี่ยนเดือน · Esc ปิด
 // ====================================================
 
+import { trT } from '@/i18n/ui'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -13,6 +14,8 @@ import type { CalendarData, CalGear, CalUnit } from '@/lib/calendar'
 import { GameIcon } from '../infinity-tower/atlas'
 import { eventBossIcon, thumb as grThumb } from '../guild-raid/GrParts'
 import { CONF, ConfBadge, EL_LABEL, EL_TEXT, gearIcon, GearTile, monthName, SLOT_IMG, SLOT_LABEL, SWITCH_IMG, TagChip, towerHref, TowerTile, UnitTile, unitThumb, yearLabel, type L, type Tfn } from './CalParts'
+import { LOCALE } from '@/i18n/langs'
+import { pickText as tx } from '@/i18n/langs'
 
 const GachaRangerDetailPopup = dynamic(() => import('@/components/GachaRangerDetailPopup'), { ssr: false })
 const GearDetailPopup = dynamic(() => import('@/components/GearDetailPopup'), { ssr: false })
@@ -24,7 +27,7 @@ const shift = (k: string, n: number) => {
   return `${Math.floor(t / 12)}${String((t % 12) + 1).padStart(2, '0')}`
 }
 const fmtDate = (ms: number, lang: L) =>
-  new Date(ms).toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', year: lang === 'th' ? '2-digit' : undefined, timeZone: 'Asia/Bangkok' })
+  new Date(ms).toLocaleDateString(lang === 'en' ? 'en-GB' : LOCALE[lang], { day: 'numeric', month: 'short', year: lang === 'th' ? '2-digit' : undefined, timeZone: 'Asia/Bangkok' })
 const fmtIso = (s: string | undefined, lang: L) => (s ? fmtDate(Date.parse(`${s}T12:00:00+07:00`), lang) : '')
 
 export default function MonthDetail({ data, k, lang, T, onClose, onNav }: {
@@ -132,8 +135,8 @@ export default function MonthDetail({ data, k, lang, T, onClose, onNav }: {
                     className="flex items-center gap-2.5 rounded-xl bg-white/[0.04] ring-1 ring-white/10 p-1.5 pr-2.5 text-left transition-colors hover:bg-white/[0.09]">
                     <UnitTile u={u} size={58} T={T} />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-bold text-white">{T(u.n.th, u.n.en)}</div>
-                      {lang === 'th' && u.n.th !== u.n.en && <div className="truncate text-[11px] text-white/45">{u.n.en}</div>}
+                      <div className="truncate text-sm font-bold text-white">{trT(u.n)}</div>
+                      {lang !== 'en' && tx(u.n, lang) !== u.n.en && <div className="truncate text-[11px] text-white/45">{u.n.en}</div>}
                       <div className="mt-0.5 flex items-center gap-1.5">
                         <span className="text-[10px] font-black text-amber-300">{u.gm > u.g ? `${u.g}★ → ${u.gm}★` : `${u.g}★`}</span>
                         {u.t && <span className="text-[10px] font-bold text-white/55">{u.t}</span>}
@@ -170,9 +173,9 @@ export default function MonthDetail({ data, k, lang, T, onClose, onNav }: {
                               <div className="flex items-center gap-1.5">
                                 {/* ค่า Switchable (ธาตุ/สาย) หน้าชื่อเกียร์ — รูปชุดเดียวกับ /gear-book */}
                                 {g.w && SWITCH_IMG[g.w] && <img src={SWITCH_IMG[g.w]} alt={g.w} title={`Switchable: ${g.w}`} className="h-5 w-5 shrink-0 object-contain drop-shadow" />}
-                                <span className="truncate text-sm font-bold text-white">{T(g.n.th, g.n.en)}</span>
+                                <span className="truncate text-sm font-bold text-white">{trT(g.n)}</span>
                               </div>
-                              {lang === 'th' && g.n.th !== g.n.en && <div className="truncate text-[11px] text-white/45">{g.n.en}</div>}
+                              {lang !== 'en' && tx(g.n, lang) !== g.n.en && <div className="truncate text-[11px] text-white/45">{g.n.en}</div>}
                             </div>
                             <span className="material-icons-round text-[18px] text-white/25">chevron_right</span>
                           </button>
@@ -194,8 +197,8 @@ export default function MonthDetail({ data, k, lang, T, onClose, onNav }: {
                   ? <GameIcon icon={eventBossIcon(mo.gr.guardian) ?? grThumb(mo.gr.guardian)} className="w-16 h-16 shrink-0 drop-shadow-[0_3px_6px_rgba(0,0,0,0.6)]" />
                   : <span className="w-16 h-16 shrink-0 rounded-xl bg-black/30 ring-1 ring-white/15 flex items-center justify-center material-icons-round text-amber-200/60 text-3xl">help_outline</span>}
                 <div className="min-w-0">
-                  <div className="text-base font-black text-white">{mo.gr.name ? T(mo.gr.name.th, mo.gr.name.en) : T('คอลแลบใหม่ (ยังไม่ประกาศ)', 'New collab (not announced)')}</div>
-                  {mo.gr.name && lang === 'th' && mo.gr.name.en !== mo.gr.name.th && <div className="text-xs text-white/50">{mo.gr.name.en}</div>}
+                  <div className="text-base font-black text-white">{mo.gr.name ? trT(mo.gr.name) : T('คอลแลบใหม่ (ยังไม่ประกาศ)', 'New collab (not announced)')}</div>
+                  {mo.gr.name && lang !== 'en' && mo.gr.name.en !== tx(mo.gr.name, lang) && <div className="text-xs text-white/50">{mo.gr.name.en}</div>}
                   <div className="mt-0.5 text-[11px] text-white/45">{T('ผู้พิทักษ์ของอีเว้นท์เหรดเดือนนี้', 'This month’s event raid guardian')}</div>
                 </div>
               </div>
@@ -211,8 +214,8 @@ export default function MonthDetail({ data, k, lang, T, onClose, onNav }: {
                     className="flex items-center gap-3 rounded-xl bg-white/[0.04] ring-1 ring-white/10 p-2 pr-2.5 transition-colors hover:bg-white/[0.09]">
                     <TowerTile id={t.id} h={72} />
                     <div className="min-w-0 flex-1">
-                      <div className="line-clamp-2 text-sm font-bold text-white">{T(t.n.th, t.n.en)}</div>
-                      {lang === 'th' && t.n.en !== t.n.th && <div className="truncate text-[11px] text-white/45">{t.n.en}</div>}
+                      <div className="line-clamp-2 text-sm font-bold text-white">{trT(t.n)}</div>
+                      {lang !== 'en' && t.n.en !== tx(t.n, lang) && <div className="truncate text-[11px] text-white/45">{t.n.en}</div>}
                       <div className="mt-0.5 text-[11px] text-white/60">{t.s ? T(`Rangers Pass ซีซั่น ${t.s}`, `Rangers Pass Season ${t.s}`) : T('ป้อมลิมิเต็ด', 'Limited tower')}</div>
                     </div>
                     <span className="material-icons-round text-[18px] text-white/25">chevron_right</span>
@@ -255,7 +258,7 @@ export default function MonthDetail({ data, k, lang, T, onClose, onNav }: {
                 )}
                 {(mo.sp ?? []).map(s => (
                   <ModeRow key={s.code} img="/home-icons/mission-special-stage.webp" c={s.c} T={T} href={`/special-stage`}
-                    title={T(s.name.th, s.name.en)} sub={`${fmtDate(s.from, lang)} – ${fmtDate(s.to, lang)}`} />
+                    title={trT(s.name)} sub={`${fmtDate(s.from, lang)} – ${fmtDate(s.to, lang)}`} />
                 ))}
               </div>
             </Section>
@@ -291,7 +294,7 @@ function Section({ icon, iconCls, title, c, T, link, children }: {
         {c && <ConfBadge c={c} T={T} />}
         {link && (
           <Link href={link.href} className="ml-auto inline-flex items-center gap-0.5 text-[11px] font-bold text-violet-300 hover:text-violet-200">
-            {T(link.th, link.en)}<span className="material-icons-round text-[14px]">arrow_forward</span>
+            {trT(link)}<span className="material-icons-round text-[14px]">arrow_forward</span>
           </Link>
         )}
       </div>

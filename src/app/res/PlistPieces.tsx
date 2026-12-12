@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { corsImage } from '@/lib/staticApi'
 import { parsePlist } from '@/lib/animation/plistParser'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { tr } from '@/i18n/ui'
 
 export interface Piece { name: string; x: number; y: number; w: number; h: number; rotated: boolean }
 
@@ -159,7 +160,7 @@ function PieceViewer({ atlas, pieces, index, onIndex, onClose, onSave, T }: {
 
 export default function PlistPieces({ pngUrl, plistUrl, baseName }: { pngUrl: string; plistUrl: string; baseName: string }) {
   const { lang } = useLanguage()
-  const T = (th: string, en: string) => (lang === 'th' ? th : en)
+  const T = (th: string, en: string) => tr(th, en)
   const [atlas, setAtlas] = useState<HTMLImageElement | null>(null)
   const [pieces, setPieces] = useState<Piece[] | null>(null)
   const [error, setError] = useState('')

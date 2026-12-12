@@ -20,13 +20,14 @@ import { SFX } from '@/contexts/SoundContext'
 import GrGuardianPanel from './GrGuardian'
 import GrScene from './GrScene'
 import { countdown, ElIcon, eventBossIcon, IC, MISSION_IMG, ROTATION, thumb, titleIcon, useNow, weekAt } from './GrParts'
+import { LOCALE } from '@/i18n/langs'
 
 type Tab = 'guild' | 'event'
 
 export default function GuildRaidPage() {
   const { lang: siteLang } = useLanguage()
   const lang = siteLang as L
-  const T: Tfn = useCallback((th, en) => (lang === 'th' ? th : en), [lang])
+  const T: Tfn = useLanguage().T
 
   const [data, setData] = useState<GuildRaidIndex | null>(null)
   const [failed, setFailed] = useState(false)
@@ -69,7 +70,7 @@ export default function GuildRaidPage() {
   }, [data, tab, area, gIdx, ym, thisArea, latest])
 
   const monthOf = (y: string, style: 'long' | 'short' = 'long') =>
-    new Date(2000 + Number(y.slice(0, 2)), Number(y.slice(2)) - 1, 1).toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-US', { month: style, year: 'numeric' })
+    new Date(2000 + Number(y.slice(0, 2)), Number(y.slice(2)) - 1, 1).toLocaleDateString(lang === 'en' ? 'en-US' : LOCALE[lang], { month: style, year: 'numeric' })
 
   const title = data ? tx(data.ui.HOME_MENU_GUILD_RAID, lang) || 'Guild Raid' : 'Guild Raid'
   return (

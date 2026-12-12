@@ -25,6 +25,7 @@ import {
   RangerCard, StatRow, SummaryShell, TL, firstSkill, gearIconUrl, loadGear, loadStats, pct, step, useTutorialData,
 } from './kit'
 import { lericoProxy } from '@/lib/staticApi'
+import { tr as trUi } from '@/i18n/ui'
 
 const ALLY = { actor: 'ak1zzx9ceu', ranger: 'u1260e-brown' }
 const GEAR = { code: 'eq_2510_amr_28', grade: 8, en: "[GA]Rudo's Gas Mask" }
@@ -48,7 +49,7 @@ type Tr = (th: string, en: string) => string
 
 export default function BloodVeilTutorial({ autoPlay }: { autoPlay: boolean }) {
   const { lang, t: tr, tGear, tRanger, tSkill } = useLanguage()
-  const T: Tr = (th, en) => (lang === 'th' ? th : en)
+  const T: Tr = (th, en) => trUi(th, en)
   const { d, err } = useTutorialData(loadData)
   if (!d) return <LoadBox err={err} T={T} />
 

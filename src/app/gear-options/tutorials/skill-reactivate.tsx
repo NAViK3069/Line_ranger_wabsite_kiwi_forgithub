@@ -25,6 +25,7 @@ import {
 } from './kit'
 import { Wheel } from './skill-rates'
 import { DoubleSkillPop } from './battleui'
+import { tr as trUi } from '@/i18n/ui'
 
 type Tr = (th: string, en: string) => string
 
@@ -60,7 +61,7 @@ type Round = { at: number; k: number; after: boolean; ok: boolean }
 
 export function SkillReactivateTutorial({ autoPlay }: { autoPlay: boolean }) {
   const { lang, t: tr, tGear, tRanger, tSkill } = useLanguage()
-  const T: Tr = (th, en) => (lang === 'th' ? th : en)
+  const T: Tr = (th, en) => trUi(th, en)
   const { d, err } = useTutorialData(loadData)
   if (!d) return <LoadBox err={err} T={T} />
 

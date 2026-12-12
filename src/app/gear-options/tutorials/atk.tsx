@@ -25,6 +25,7 @@ import {
   defParts, gearStat, makeRounds, normalHit, pct, skillMultiplier, switchableOf, totalAtk, useTutorialData,
   type GearKind, type SlotGear,
 } from './kit'
+import { tr as trUi } from '@/i18n/ui'
 
 const SCENE = '/gear-options/scenes/atk.anme.json'
 const ALLY = { actor: 'ak1zzx9ceu', ranger: 'u1260e-brown' }
@@ -86,7 +87,7 @@ async function loadData() {
 
 export default function AtkTutorial({ autoPlay }: { autoPlay: boolean }) {
   const { lang, t: tr, tGear, tRanger, tSkill } = useLanguage()
-  const T = (th: string, en: string) => (lang === 'th' ? th : en)
+  const T = (th: string, en: string) => trUi(th, en)
   const { d, err } = useTutorialData(loadData)
   if (!d) return <LoadBox err={err} T={T} />
 

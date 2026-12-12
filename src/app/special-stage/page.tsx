@@ -37,6 +37,8 @@ const MiniMap = dynamic(() => import('./MiniMap'), { ssr: false })
 const MINIMAP_ICON: Record<number, number> = { 1: 2, 2: 1, 3: 3 }
 // ไฟล์เล็ก (ค่าคงที่) — นำเข้าตรงได้ ไม่ดึง canvas ตอน build
 import { LEVEL_COLOR, LEVEL_RING, LEVEL_TEXT } from './levels'
+import { LOCALE } from '@/i18n/langs'
+import { tr } from '@/i18n/ui'
 
 /** ความยาวสนามที่ใช้วาดฉากหัวด่าน (pt) — เท่ากันทุกด่าน */
 const SCENE_FIELD = 1600
@@ -66,7 +68,7 @@ const FILTERS: Filter[] = ['today', 'DAY_WEEK', 'PERIOD', 'all']
 export default function SpecialStagePage() {
   const { lang: siteLang } = useLanguage()
   const lang = siteLang as L
-  const T: Tfn = useCallback((th, en) => (lang === 'th' ? th : en), [lang])
+  const T: Tfn = useLanguage().T
 
   const [data, setData] = useState<SpecialStageIndex | null>(null)
   const [failed, setFailed] = useState(false)
@@ -249,7 +251,7 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy, pick,
   const rewards = useMemo(() => areaItems(a), [a])
   const pickItem = rewards.find(x => x.key === pick)
   const mark = pickItem ? a.stages.filter(s => pickItem.drop.has(s.code) || pickItem.first.has(s.code)).map(s => s.code) : null
-  const date = (ms: number, timeZone?: string) => new Date(ms).toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone })
+  const date = (ms: number, timeZone?: string) => new Date(ms).toLocaleDateString(lang === 'en' ? 'en-GB' : LOCALE[lang], { day: 'numeric', month: 'short', year: 'numeric', timeZone })
   const STATUS: Record<Status, [string, string]> = {
     open: [T('เปิดอยู่', 'Open'), 'bg-emerald-500/20 text-emerald-200 ring-emerald-400/30'],
     'today-off': [T('วันนี้ไม่เปิด', 'Not today'), 'bg-white/10 text-gray-300 ring-white/15'],
@@ -294,7 +296,7 @@ function AreaCard({ a, data, lang, T, now, scale, open, onToggle, onEnemy, pick,
                 <div className="flex flex-wrap gap-1" aria-label={T('วันที่เปิด', 'Open days')}>
                   {a.days.map((on, i) => (
                     <span key={i} className={`min-w-8 rounded-md px-1.5 py-0.5 text-center text-[11.5px] font-semibold ${on ? 'bg-sky-500/30 text-white ring-1 ring-sky-300/40' : 'bg-white/[0.04] text-gray-600'}`}>
-                      {lang === 'th' ? DAY_TH[i] : DAY_EN[i]}
+                      {lang === 'th' ? DAY_TH[i] : lang === 'en' ? DAY_EN[i] : new Intl.DateTimeFormat(LOCALE[lang], { weekday: 'short' }).format(new Date(2024, 0, 1 + i))}
                     </span>
                   ))}
                 </div>
@@ -448,7 +450,7 @@ function StageDetail({ s, a, data, lang, T, onEnemy }: { s: SpStage; a: SpArea; 
                 {[...STAGE_TOWERS[s.code]].sort((x, y) => x.loc - y.loc).map((t, i) => (
                   <li key={i} className="flex items-center gap-1 rounded-full bg-white/[0.06] pl-1.5 pr-2.5 h-7 ring-1 ring-white/10">
                     <GameIcon icon={{ atlas: 'specialentry', frame: `specialstage_minimap_icon_0${MINIMAP_ICON[t.type]}.png` }} size={14} />
-                    <span className="text-gray-200">{lang === 'th' ? TOWER_NAME[t.type][0] : TOWER_NAME[t.type][1]}</span>
+                    <span className="text-gray-200">{tr(TOWER_NAME[t.type][0], TOWER_NAME[t.type][1])}</span>
                     <span className="font-semibold text-amber-200">Lv.{t.lv}</span>
                     <span className="text-[11px] text-gray-500">{t.loc}pt</span>
                   </li>

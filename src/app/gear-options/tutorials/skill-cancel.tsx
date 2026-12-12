@@ -26,6 +26,7 @@ import {
 import { skillHitChance } from './skill-rates'
 import { RollStack, type RowSpec } from './rollstack'
 import { MissPop } from './battleui'
+import { tr as trUi } from '@/i18n/ui'
 
 type Tr = (th: string, en: string) => string
 
@@ -68,7 +69,7 @@ type Roll = { start: number; k: number; after: boolean; ok: boolean; hitAt: numb
 
 export function SkillCancelTutorial({ autoPlay }: { autoPlay: boolean }) {
   const { lang, t: tr, tGear, tRanger } = useLanguage()
-  const T: Tr = (th, en) => (lang === 'th' ? th : en)
+  const T: Tr = (th, en) => trUi(th, en)
   const { d, err } = useTutorialData(loadData)
   if (!d) return <LoadBox err={err} T={T} />
 

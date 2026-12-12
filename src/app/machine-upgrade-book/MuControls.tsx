@@ -12,6 +12,7 @@ import { GameIcon } from '../infinity-tower/atlas'
 import { fmt, short, type L, type Tfn } from '../main-stage/StageParts'
 import { badge, useHold } from './MuCard'
 import { join, LvChip, lvLabel, PER, split, TIER_ORDER, TIER_STYLE, UI, WoodPanel } from './MuParts'
+import { tr } from '@/i18n/ui'
 
 const TIER_TH: Record<MuTierKey, string> = { N: 'ปกติ', M: 'มาสเตอร์', S: 'ซุปเปอร์', U: 'อัลตร้า', L: 'เลเจนด์', SL: 'ซุปเปอร์เลเจนด์' }
 const TIER_EN: Record<MuTierKey, string> = { N: 'Normal', M: 'Master', S: 'Super', U: 'Ultra', L: 'Legend', SL: 'Super Legend' }
@@ -47,7 +48,7 @@ export function TierLevelControl({ value, min, max, onChange, lang, T, label, co
               className={`relative flex h-10 min-w-0 items-center justify-center gap-1 overflow-hidden rounded-xl px-1 text-[12px] font-semibold leading-tight ring-1 transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-25 ${on ? `${st.ring} ring-2 text-white shadow-[0_4px_14px_-6px_rgba(255,255,255,0.45)]` : 'bg-white/[0.03] text-gray-400 ring-white/10 hover:bg-white/[0.07]'}`}>
               {on && <span className={`absolute inset-0 ${st.chip}`} />}
               {b && <GameIcon icon={b} className="relative h-7 w-6 shrink-0 drop-shadow-[0_1px_1px_rgba(0,0,0,0.7)]" />}
-              {(!compact || !b) && <span className="relative truncate drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">{lang === 'th' ? TIER_BTN_TH[k] : TIER_BTN_EN[k]}</span>}
+              {(!compact || !b) && <span className="relative truncate drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">{tr(TIER_BTN_TH[k], TIER_BTN_EN[k])}</span>}
             </button>
           )
         })}

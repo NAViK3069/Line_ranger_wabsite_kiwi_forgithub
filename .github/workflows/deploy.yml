@@ -81,6 +81,10 @@ jobs:
       - name: Mirror hot game files from Lerico
         run: npx tsx scripts/mirror-res.ts
 
+      # คำแปลหน้าเว็บ id/ko/zh/ja แยกตามหน้า (public/i18n + src/i18n/manifest.gen.ts) — สร้างจาก src/i18n/ui/*.json
+      - name: Build UI translations
+        run: npx tsx scripts/i18n.ts
+
       - name: Build (static export)
         run: npx next build
         env:

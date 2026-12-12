@@ -1,20 +1,31 @@
 'use client'
 // ====================================================
 // LanguageContext — เก็บ lang ปัจจุบัน + translation maps
-// • Default: 'en' (ใช้ค่าจาก DB ตรงๆ ไม่ต้อง fetch อะไรเพิ่ม)
-// • ภาษาอื่น → โหลดคำแปลทีละหมวด (units / skills / …) ครั้งแรกที่หน้านั้นเรียกใช้หมวดนั้น → cache
-//   (หน้าแรกไม่ใช้คำแปลจากเกมเลย = ไม่โหลดอะไร · ไฟล์หมวดยังไม่มี = ใช้ bundle เต็มแทน)
-// • Persist ใน localStorage
+// • 6 ภาษา: en th id ko zh(zh-TW) ja — src/i18n/langs.ts
+// • ข้อความเกม (ชื่อเรนเจอร์/เกียร์/สกิล): โหลดทีละหมวด (units / skills / …) ครั้งแรกที่หน้านั้นเรียกใช้ → cache
+//   en = ค่าจาก DB ตรงๆ · id = เกมไม่มีภาษานี้ → ใช้อังกฤษ
+// • ข้อความของเว็บ: T('ไทย', 'English') → ภาษาอื่นแปลจากอังกฤษ (src/i18n/ui.ts โหลด common + หน้าปัจจุบัน)
+// • ครั้งแรก = เดาจากภาษาเบราว์เซอร์ · เลือกเองแล้วจำใน localStorage
 // ====================================================
 
 import { apiFetch, TRANSLATION_NAMESPACES, type TranslationNamespace } from '@/lib/staticApi'
 import { createContext, useContext, useEffect, useRef, useState, useCallback, useMemo, type ReactNode } from 'react'
+import { usePathname } from 'next/navigation'
+import { detectLang, HTML_LANG, isLang, LANG_LABELS, LANG_STORAGE_KEY, type Lang } from '@/i18n/langs'
+import { loadUi, routeChunk, setUiLang, tr, trEn } from '@/i18n/ui'
 
-export type Lang = 'en' | 'th'
+export type { Lang }
+export { LANG_LABELS }
 
-export const LANG_LABELS: Record<Lang, string> = {
-  en: 'English',
-  th: 'ไทย',
+/** ภาษาที่มีข้อความเกมแยกไฟล์ (en = ค่าในข้อมูลอยู่แล้ว · id = ไม่มีในเกม) */
+const hasGameText = (l: Lang) => l === 'th' || l === 'ko' || l === 'zh' || l === 'ja'
+
+/** หน่วยในค่าพลัง ("+3.5sec" / "450pt") ของภาษาที่ไม่ใช่ไทย */
+const UNIT_WORDS: Partial<Record<Lang, { sec: string; pt: string }>> = {
+  id: { sec: ' dtk', pt: ' poin' },
+  ko: { sec: '초', pt: 'pt' },
+  zh: { sec: '秒', pt: '點' },
+  ja: { sec: '秒', pt: 'pt' },
 }
 
 // ── Stat labels translation (hardcoded — ไม่อยู่ใน API) ──
@@ -439,9 +450,11 @@ interface LanguageContextValue {
   lang: Lang
   setLang: (l: Lang) => void
   loading: boolean
+  /** ข้อความของเว็บ: T('ไทย', 'English') → ภาษาปัจจุบัน (ภาษาอื่นแปลจากอังกฤษ · ไม่มีคำแปล = อังกฤษ) */
+  T: (th: string, en: string) => string
   /**
    * แปล key เป็นภาษาปัจจุบัน
-   * - ถ้า lang = 'en' → return fallback (ค่าจาก DB คือ en อยู่แล้ว)
+   * - ถ้า lang = 'en' / 'id' → return fallback (ค่าจาก DB คือ en อยู่แล้ว)
    * - ถ้าไม่เจอใน map → return fallback
    */
   t: (type: TranslateType, key: string, fallback: string) => string
@@ -466,13 +479,13 @@ interface LanguageContextValue {
   tUnit: (value: string) => string
 }
 
-const STORAGE_KEY = 'lr:lang'
 const DEFAULT_LANG: Lang = 'en'
 
 const Context = createContext<LanguageContextValue>({
   lang: DEFAULT_LANG,
   setLang: () => {},
   loading: false,
+  T: (_th, en) => en,
   t: (_t, _k, fb) => fb,
   tAny: (_k, fb) => fb,
   tRanger:      (_id, fb) => fb,
@@ -494,6 +507,8 @@ const fullInflight = new Map<Lang, Promise<NsMaps>>()
 
 /** bundle เต็ม (ทางสำรองตอนไฟล์แยกหมวดยังไม่มี เช่นก่อน Daily Data รอบแรก) */
 function loadFull(lang: Lang): Promise<NsMaps> {
+  // ko/zh/ja ไม่มี bundle เต็ม — ไฟล์แยกหมวดยังไม่มี (ก่อน Daily Data) = ใช้ข้อความอังกฤษไปก่อน
+  if (lang !== 'th') return Promise.resolve({})
   let p = fullInflight.get(lang)
   if (!p) {
     p = apiFetch(`/api/translations/${lang}`)
@@ -515,36 +530,57 @@ function loadNs(lang: Lang, ns: TranslationNamespace): Promise<NsMaps> {
 
 const NONE: Record<string, string> = {}
 
+/** ภาษาที่ inline script ใน <head> ตั้งไว้ก่อน React (จำไว้ / เดาจากเบราว์เซอร์) */
+function initialLang(): Lang {
+  try {
+    // ไม่อ่าน data-lang: effect ด้านล่างเขียนทับเป็นภาษาปัจจุบันได้ก่อน (StrictMode รัน effect ซ้ำ) — ตรรกะเดียวกับ inline script อยู่แล้ว
+    const stored = localStorage.getItem(LANG_STORAGE_KEY)
+    if (isLang(stored)) return stored
+    return detectLang(navigator.languages?.length ? navigator.languages : [navigator.language])
+  } catch { return DEFAULT_LANG }
+}
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(DEFAULT_LANG)
   const [maps, setMaps] = useState<NsMaps>({})
   const [pending, setPending] = useState(0)
+  const [uiVer, setUiVer] = useState(0)
   const langRef = useRef(lang)
+  const pathname = usePathname()
+  const chunk = routeChunk(pathname)
 
-  // Hydrate ภาษาจาก localStorage หลัง mount
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (stored && ['en', 'th'].includes(stored)) {
-        setLangState(stored as Lang)
-      }
-    } catch { /* SSR or no localStorage */ }
-  }, [])
+  // ภาษาเริ่มต้นหลัง mount (ค่าที่จำไว้ หรือเดาจากภาษาเบราว์เซอร์ครั้งแรก)
+  useEffect(() => { setLangState(initialLang()) }, [])
 
-  // เซ็ต <html data-lang="..."> ให้ CSS ใช้ขยาย font-size ของภาษาไทย
+  // ตัวแปลข้อความของเว็บต้องรู้ภาษาก่อน render ลูก → ตั้งระหว่าง render (ค่าเดียวกันทุกครั้ง ไม่มีผลข้างเคียงอื่น)
+  setUiLang(lang)
+
+  // <html lang> (ฟอนต์ CJK เลือกตาม lang) + data-lang ให้ CSS ปรับขนาดตัวอักษรของภาษาไทย
   useEffect(() => {
     document.documentElement.dataset.lang = lang
+    document.documentElement.lang = HTML_LANG[lang]
   }, [lang])
+
+  // คำแปลข้อความของเว็บ: common + หน้าปัจจุบัน
+  useEffect(() => {
+    let alive = true
+    if (lang === 'en' || lang === 'th') return
+    setPending(n => n + 1)
+    loadUi(lang, ['common', chunk])
+      .then(changed => { if (alive && changed) setUiVer(v => v + 1) })
+      .finally(() => setPending(n => n - 1))
+    return () => { alive = false }
+  }, [lang, chunk])
 
   // เปลี่ยนภาษา → ใช้หมวดที่โหลดไว้แล้วของภาษานั้น (หมวดที่เหลือโหลดตอนมีคนเรียกใช้)
   useEffect(() => {
     langRef.current = lang
-    setMaps(lang === 'en' ? {} : { ...(nsCache.get(lang) ?? {}) })
+    setMaps(hasGameText(lang) ? { ...(nsCache.get(lang) ?? {}) } : {})
   }, [lang])
 
   /** ขอหมวด ns — เรียกได้ระหว่าง render (เริ่มโหลดใน microtask ไม่ setState ขณะ render) */
   const need = useCallback((ns: TranslationNamespace) => {
-    if (lang === 'en' || nsCache.get(lang)?.[ns]) return
+    if (!hasGameText(lang) || nsCache.get(lang)?.[ns]) return
     const key = `${lang}:${ns}`
     if (nsInflight.has(key)) return
     nsInflight.add(key)
@@ -569,81 +605,91 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l)
-    try { localStorage.setItem(STORAGE_KEY, l) } catch { /* ignore */ }
+    try { localStorage.setItem(LANG_STORAGE_KEY, l) } catch { /* ignore */ }
   }, [])
 
+  // ตัวแปลของเว็บ — identity เปลี่ยนเมื่อภาษา/คำแปลเปลี่ยน (useCallback/useMemo ที่ใช้ T จะคำนวณใหม่)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const T = useCallback((th: string, en: string) => tr(th, en), [lang, uiVer])
+
   const t = useCallback((type: TranslateType, key: string, fallback: string): string => {
-    if (lang === 'en') return fallback
+    if (!hasGameText(lang)) return fallback
     if (type === 'custom') return fallback      // หมวด custom ว่างเสมอ
     const ns: TranslationNamespace = type === 'unit' ? 'units'
              : type === 'equip'     ? 'equips'
              : type === 'skill'     ? 'skills'
              : type === 'ability'   ? 'abilities'
              :                        'properties'
-    return mapOf(ns)[key] ?? fallback
+    return mapOf(ns)[key] || fallback
   }, [lang, mapOf])
 
   const tAny = useCallback((key: string, fallback: string): string => {
-    if (lang === 'en') return fallback
+    if (!hasGameText(lang)) return fallback
     for (const ns of TRANSLATION_NAMESPACES) {
       const v = mapOf(ns)[key]
-      if (v !== undefined) return v
+      if (v) return v
     }
     return fallback
   }, [lang, mapOf])
 
   // ── Shortcuts ──────────────────────────────────
   const tRanger = useCallback((id: string, fallback: string): string => {
-    if (lang === 'en') return fallback
-    return mapOf('units')[`${id}_nm`] ?? fallback
+    if (!hasGameText(lang)) return fallback
+    return mapOf('units')[`${id}_nm`] || fallback
   }, [lang, mapOf])
 
   const tGear = useCallback((iconUrlOrCode: string, fallback: string): string => {
-    if (lang === 'en') return fallback
+    if (!hasGameText(lang)) return fallback
     // ถ้าเป็น iconUrl → extract itemCode
     const m = iconUrlOrCode.match(/\/gear_icon\/(.+)_icon\.png$/)
     const code = m ? m[1] : iconUrlOrCode
-    return mapOf('equips')[`${code}_nm`] ?? fallback
+    return mapOf('equips')[`${code}_nm`] || fallback
   }, [lang, mapOf])
 
   const tSkill = useCallback((code: string, fallback: string): string => {
-    if (lang === 'en') return fallback
-    return mapOf('skills')[`${code}_nm`] ?? fallback
+    if (!hasGameText(lang)) return fallback
+    return mapOf('skills')[`${code}_nm`] || fallback
   }, [lang, mapOf])
 
   const tSkillDesc = useCallback((code: string, fallback: string): string => {
-    if (lang === 'en') return fallback
-    return mapOf('skills')[`${code}_desc`] ?? fallback
+    if (!hasGameText(lang)) return fallback
+    return mapOf('skills')[`${code}_desc`] || fallback
   }, [lang, mapOf])
 
   const tAbility = useCallback((code: string, fallback: string): string => {
-    if (lang === 'en') return fallback
-    return mapOf('abilities')[`${code}_nm`] ?? fallback
+    if (!hasGameText(lang)) return fallback
+    return mapOf('abilities')[`${code}_nm`] || fallback
   }, [lang, mapOf])
 
   const tAbilityDesc = useCallback((code: string, fallback: string): string => {
-    if (lang === 'en') return fallback
-    return mapOf('abilities')[`${code}_desc`] ?? fallback
+    if (!hasGameText(lang)) return fallback
+    return mapOf('abilities')[`${code}_desc`] || fallback
   }, [lang, mapOf])
 
-  // Stat labels — ดึงจาก dictionary hardcoded (ไม่ใช้ API)
+  // Stat labels — ไทยจาก dictionary hardcoded · ภาษาอื่นแปลจากป้ายอังกฤษ (src/i18n/ui)
   const tStat = useCallback((label: string): string => {
     if (lang === 'th') return STAT_LABELS_TH[label] ?? label
-    return label
-  }, [lang])
+    if (lang === 'en') return label
+    return trEn(label, lang)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang, uiVer])
 
   // tUnit — แทนหน่วยภายในสตริง เช่น "+3.5sec" → "+3.5 วินาที"
   const tUnit = useCallback((value: string): string => {
-    if (lang !== 'th') return value
-    return value
-      .replace(/sec\b/g, ' วินาที')
-      .replace(/(\d)pt\b/g, '$1 จุด')
+    if (lang === 'th') {
+      return value
+        .replace(/sec\b/g, ' วินาที')
+        .replace(/(\d)pt\b/g, '$1 จุด')
+    }
+    const w = UNIT_WORDS[lang]
+    if (!w) return value
+    return value.replace(/sec\b/g, w.sec).replace(/(\d)pt\b/g, `$1${w.pt}`)
   }, [lang])
 
   const value = useMemo(() => ({
-    lang, setLang, loading: pending > 0, t, tAny,
+    lang, setLang, loading: pending > 0, T, t, tAny,
     tRanger, tGear, tSkill, tSkillDesc, tAbility, tAbilityDesc, tStat, tUnit,
-  }), [lang, setLang, pending, t, tAny, tRanger, tGear, tSkill, tSkillDesc, tAbility, tAbilityDesc, tStat, tUnit])
+  }), [lang, setLang, pending, T, t, tAny, tRanger, tGear, tSkill, tSkillDesc, tAbility, tAbilityDesc, tStat, tUnit])
 
   return <Context.Provider value={value}>{children}</Context.Provider>
 }

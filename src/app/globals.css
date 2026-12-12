@@ -63,8 +63,19 @@ html[data-lang="th"] .lr-detail-zone .text-\[9px\] {
   --color-orange: #FF6B2B;
   --color-dark: #1A0A2E;
   --color-purple: #6B21A8;
-  /* Font */
-  --font-line: 'LineBold', sans-serif;
+  /* Font — LineBold ไม่มีอักษรเกาหลี/ญี่ปุ่น/จีน → ต่อด้วยฟอนต์ของเครื่องตามภาษา (--font-cjk) */
+  --font-cjk: sans-serif;
+  --font-line: 'LineBold', var(--font-cjk);
+}
+/* ฟอนต์ CJK ของระบบ (ไม่ต้องโหลดเพิ่ม) — <html lang> ตั้งตามภาษาที่เลือก จึงได้รูปอักษรคันจิ/ฮั่นจื่อถูกแบบ */
+html:lang(ko) {
+  --font-cjk: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', 'Nanum Gothic', sans-serif;
+}
+html:lang(ja) {
+  --font-cjk: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', 'Meiryo', 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif;
+}
+html:lang(zh-TW) {
+  --font-cjk: 'PingFang TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif;
 }
 
 /* Background gradient ธีม Line Ranger */
@@ -72,14 +83,14 @@ body {
   background-color: var(--color-dark);
   color: white;
   /* ภาษาไทย: Inter, ภาษาอังกฤษ: LineBold */
-  font-family: 'LineBold', 'Inter', sans-serif;
+  font-family: 'LineBold', 'Inter', var(--font-cjk);
 }
 
 /* ใช้ LineBold กับ heading, ปุ่ม, label ทุกที่ที่เป็น ASCII */
 h1, h2, h3, h4, h5, h6,
 button,
 .font-bold, .font-black, .font-semibold {
-  font-family: 'LineBold', 'Inter', sans-serif;
+  font-family: 'LineBold', 'Inter', var(--font-cjk);
 }
 
 /* Gradient text สำหรับหัวข้อ */
@@ -125,7 +136,7 @@ button,
 
   /* Font utility — บังคับใช้ LineBold (สำหรับตัวเลข/ภาษาอังกฤษ) */
   .font-line {
-    font-family: 'LineBold', 'Inter', sans-serif;
+    font-family: 'LineBold', 'Inter', var(--font-cjk);
   }
 }
 

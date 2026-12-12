@@ -10,12 +10,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLanguage, LANG_LABELS, type Lang } from '@/contexts/LanguageContext'
+import { useLanguage } from '@/contexts/LanguageContext'
+import { HTML_LANG, LANG_LABELS, LANG_SHORT as FLAG, LANGS } from '@/i18n/langs'
 import { useSound } from '@/contexts/SoundContext'
 import { logout } from '@/lib/adminApi'
 
-const LANGS: Lang[] = ['en', 'th']
-const FLAG: Record<Lang, string> = { en: 'EN', th: 'TH' }
 
 export default function AdminSettingsMenu({ username }: { username: string }) {
   const router = useRouter()
@@ -103,7 +102,7 @@ export default function AdminSettingsMenu({ username }: { username: string }) {
                   }`}
                 >
                   <span className={`text-[10px] font-black px-1 rounded ${lang === l ? 'bg-white/20' : 'bg-white/10'}`}>{FLAG[l]}</span>
-                  {LANG_LABELS[l]}
+                  <span className="truncate" lang={HTML_LANG[l]}>{LANG_LABELS[l]}</span>
                 </button>
               ))}
             </div>

@@ -16,6 +16,7 @@ import BackgroundMusic from '@/components/BackgroundMusic'
 import { WORKER_URL } from '@/lib/staticApi'
 import WorkerDownNotice from '@/components/WorkerDownNotice'
 import GameBackground from '@/components/GameBackground'
+import { LANG_STORAGE_KEY } from '@/i18n/langs'
 
 /**
  * Content-Security-Policy แบบ <meta> (GitHub Pages ตั้ง header เองไม่ได้)
@@ -45,6 +46,9 @@ const CSP = [
   "form-action 'self'",
 ].join('; ')
 
+
+/** ตั้ง <html lang / data-lang> ก่อน React (ตรรกะเดียวกับ detectLang ใน src/i18n/langs.ts) */
+const LANG_BOOT = `(function(){try{var L=['en','th','id','ko','zh','ja'],l=localStorage.getItem('${LANG_STORAGE_KEY}');if(L.indexOf(l)<0){l='en';var n=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''];for(var i=0;i<n.length;i++){var x=String(n[i]).toLowerCase(),p=x.slice(0,2);if(p==='th'||p==='ko'||p==='ja'||p==='zh'||p==='en'){l=p;break}if(p==='id'||p==='in'||p==='ms'){l='id';break}}}var d=document.documentElement;d.lang=l==='zh'?'zh-TW':l;d.setAttribute('data-lang',l)}catch(e){}})()`
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -100,9 +104,11 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="th">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta httpEquiv="Content-Security-Policy" content={CSP} />
+        {/* ภาษาก่อน React: ที่จำไว้ / เดาจากเบราว์เซอร์ → <html lang> ถูกตั้งแต่แรก (ฟอนต์ CJK ไม่กระพริบ) */}
+        <script dangerouslySetInnerHTML={{ __html: LANG_BOOT }} />
         {/* รูป/ไฟล์เกมของ lerico: ไฟล์ยอดนิยมที่ copy ไว้บนเว็บเรา (_list.js ← scripts/mirror-res.ts ตอน deploy · ไม่มีไฟล์ = ข้าม)
             → <img> ธรรมดาโหลดจาก lerico ตรง → ที่เหลือผ่าน Worker — game-res.js ต้องมาก่อน warmycat-images.js */}
         <Script src="/gameres/res/_list.js" strategy="beforeInteractive" />

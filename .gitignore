@@ -44,3 +44,6 @@ exports/
 # ข้อมูลเกมที่ถอดแล้ว (สร้างโดยสคริปต์ส่วนตัวนอก repo · ขึ้น git เฉพาะ branch `gamedata`)
 /.gamedata/
 /.gamedata.tmp/
+
+# คำแปลหน้าเว็บแยกหน้า — สร้างตอน deploy (npx tsx scripts/i18n.ts)
+/public/i18n/

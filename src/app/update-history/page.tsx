@@ -22,6 +22,7 @@ import {
   CATEGORIES, KIND_STYLE, catLabel, catOf, fmtDate, fmtDateTime, fmtMonth, fmtNum, kindLabel, loadEntities, loadManifest, loadYear, rangerThumb,
 } from '@/lib/updateHistory'
 import { Img, KindBadge, RangerFace } from './UhParts'
+import LeonardMascot from './LeonardMascot'
 import UpdateCard from './UpdateCard'
 import { RangerPopupProvider } from './RangerPopup'
 
@@ -429,17 +430,7 @@ function Hero({ man, updates, loadedAll, onGo }: { man: UhManifest; updates: UhU
   const { T, lang } = useLanguage()
   const { play } = useSound()
   const latest = useMemo(() => updates.find(u => !u.stamp) ?? null, [updates])
-  const faces = useMemo(() => {
-    if (!latest) return [] as string[]
-    const order: UhRangerKind[] = ['new', 'mixed', 'buff', 'nerf', 'adjust', 'resource', 'removed']
-    return Object.entries(latest.r).filter(([, k]) => k !== 'technical').sort((a, b) => order.indexOf(a[1]) - order.indexOf(b[1])).map(([g]) => g)
-  }, [latest])
-  const latestKinds = useMemo(() => {
-    if (!latest) return [] as [UhKind, number][]
-    const c: Partial<Record<UhKind, number>> = {}
-    for (const kc of Object.values(latest.c)) for (const [k, n] of Object.entries(kc)) if (k !== 'technical') c[k as UhKind] = (c[k as UhKind] ?? 0) + (n ?? 0)
-    return UH_KINDS.filter(k => c[k]).map(k => [k, c[k]!] as [UhKind, number])
-  }, [latest])
+  const [talking, setTalking] = useState(false)
   const firstYear = Object.keys(man.years).sort()[0]
   const meta = [
     firstYear ? { icon: 'folder_zip', t: T(`ไฟล์ทรัพยากรตั้งแต่ปี ${Number(firstYear) + 543}`, `Resource files since ${firstYear}`) } : null,
@@ -448,51 +439,41 @@ function Hero({ man, updates, loadedAll, onGo }: { man: UhManifest; updates: UhU
     man.lastCheck ? { icon: 'schedule', t: T(`ตรวจล่าสุด ${fmtDateTime(Date.parse(man.lastCheck), lang)}`, `Checked ${fmtDateTime(Date.parse(man.lastCheck), lang)}`) } : null,
   ].filter(Boolean) as { icon: string; t: string }[]
   return (
-    <section className="rounded-2xl bg-[#170f2c] p-4 ring-1 ring-white/10 sm:p-5">
-      <div className="flex flex-col md:flex-row md:items-start gap-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="flex items-center gap-2 font-line text-[24px] sm:text-[30px] leading-tight text-white">
-            <span className="material-icons-round text-[26px] sm:text-[30px] text-emerald-300" aria-hidden>history</span>
+    <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#2a1a52] via-[#1c1238] to-[#141f3a] p-4 ring-1 ring-white/10 sm:p-5">
+      {/* แสงฉากหลัง (ทึบ ไม่โปร่งเห็นเนื้อหา) */}
+      <span className="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-emerald-400/15 blur-3xl" aria-hidden />
+      <span className="pointer-events-none absolute -right-10 -bottom-24 h-56 w-72 rounded-full bg-fuchsia-500/15 blur-3xl" aria-hidden />
+      <span className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:14px_14px]" aria-hidden />
+      {/* มือถือ: ชื่อ+คำอธิบายเต็มกว้างด้านบน · แถวล่าง = ลีโอนาร์ด + บอลลูน | จอกว้าง: ลีโอนาร์ดซ้าย ข้อความขวา */}
+      <div className="relative grid grid-cols-[92px_minmax(0,1fr)] items-end gap-x-3 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-x-5">
+        {/* ลีโอนาร์ด (ฉากสอนเล่น) หันขวาเข้าหาข้อความ · ตอนพูด บอลลูนเด้ง */}
+        <div className="relative col-start-1 row-start-2 -mb-4 h-[118px] sm:row-span-2 sm:row-start-1 sm:-mb-5 sm:h-[200px]">
+          <span className="pointer-events-none absolute inset-x-3 bottom-2 h-4 rounded-[50%] bg-black/50 blur-[5px]" aria-hidden />
+          <LeonardMascot className="relative h-full w-full" onTalk={setTalking} />
+        </div>
+        <div className="col-span-2 row-start-1 min-w-0 sm:col-span-1 sm:col-start-2">
+          <h1 className="flex items-center gap-2 font-line text-[24px] sm:text-[32px] leading-tight text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.35)]">
+            <span className="material-icons-round text-[26px] sm:text-[32px] text-emerald-300" aria-hidden>history</span>
             Update History
           </h1>
-          <p className="mt-1.5 max-w-[620px] text-[13px] sm:text-[14px] leading-relaxed text-gray-300">
+          <p className="mt-1.5 max-w-[620px] text-[13px] sm:text-[14px] leading-relaxed text-gray-200">
             {T('ติดตามทุกการเปลี่ยนแปลงของ LINE Rangers… เรนเจอร์ใหม่ บัฟ เนิร์ฟ สกิล เกียร์ และไฟล์ทรัพยากร จากไฟล์ข้อมูลเกมทุกรุ่นที่ตรวจได้ ตรวจสอบย้อนกลับถึงไฟล์ต้นทางได้ทุกรายการ',
               'Track every LINE Rangers change… new rangers, buffs, nerfs, skills, gear and resource files, from every game-data version we can read — each entry traceable to its source file.')}
           </p>
         </div>
-
-        {latest && (
-          <div className="md:w-[320px] shrink-0 rounded-xl bg-[#21173b] p-3 ring-1 ring-white/10">
-            <p className="text-[12px] text-gray-400">{T('อัปเดตล่าสุดที่ตรวจพบ', 'Latest detected update')}</p>
-            <p className="font-line text-[18px] leading-tight text-white tabular-nums">{fmtDate(latest.start, lang)}</p>
-            {faces.length > 0 && (
-              <ul className="mt-2 space-y-1.5">
-                {faces.slice(0, 3).map(g => (
-                  <li key={g} className="flex items-center gap-2">
-                    <RangerFace id={g} size={34} />
-                    <span className="min-w-0 flex-1 truncate text-[13px]"><RangerName id={g} /></span>
-                    <KindBadge kind={latest.r[g]} small />
-                  </li>
-                ))}
-                {faces.length > 3 && <li className="pl-1 text-[12px] text-gray-400">{T(`และอีก ${faces.length - 3} ตัว`, `and ${faces.length - 3} more`)}</li>}
-              </ul>
-            )}
-            {latestKinds.length > 0 && (
-              <p className="mt-2 flex flex-wrap items-center gap-1 text-[12px] text-gray-400">
-                {T('รวมรายการ', 'All changes')}:
-                {latestKinds.map(([k, n]) => <KindBadge key={k} kind={k} count={n} small />)}
-              </p>
-            )}
+          {latest && (
+            <div className="col-start-2 row-start-2 self-center pb-2 sm:self-start sm:pb-3">
             <Link href={`/update-history?u=${latest.id}`} onClick={e => { e.preventDefault(); play(SFX.select); onGo(latest.id) }}
-              className="mt-2.5 flex h-10 items-center justify-center gap-1 rounded-lg bg-emerald-500/20 text-[13px] font-semibold text-emerald-100 ring-1 ring-emerald-300/40 transition-colors hover:bg-emerald-500/30">
-              {T('ดูอัปเดตนี้', 'View this update')}
-              <span className="material-icons-round text-[17px]" aria-hidden>arrow_forward</span>
+              className={`relative mt-1 inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold leading-snug text-[#2a1650] shadow-lg shadow-black/40 transition-transform duration-300 hover:bg-emerald-50 sm:text-[13.5px] ${talking ? 'scale-105' : 'scale-100'}`}>
+              <span className="absolute -left-1.5 bottom-3 h-3 w-3 rotate-45 bg-white" aria-hidden />
+              <span>{T('อัปเดตล่าสุด', 'Latest update')} <b className="tabular-nums">{fmtDate(latest.start, lang)}</b></span>
+              <span className="inline-flex items-center gap-0.5 text-emerald-700">{T('ดูอัปเดตนี้', 'View this update')}<span className="material-icons-round text-[16px]" aria-hidden>arrow_forward</span></span>
             </Link>
-          </div>
-        )}
+            </div>
+          )}
       </div>
 
-      <div className="mt-3 grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-x-5 gap-y-1 border-t border-white/[0.07] pt-3 text-[12px] text-gray-400">
+      <div className="relative mt-3 grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-x-5 gap-y-1 border-t border-white/[0.07] pt-3 text-[12px] text-gray-400">
         {meta.map(m => (
           <span key={m.icon} className={`${m.icon === 'layers' ? 'hidden sm:inline-flex' : 'inline-flex'} items-center gap-1.5`}>
             <span className="material-icons-round text-[15px] text-gray-500" aria-hidden>{m.icon}</span>

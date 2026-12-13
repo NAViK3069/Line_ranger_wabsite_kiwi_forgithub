@@ -89,7 +89,7 @@ export default function UpdateCard({ u, e, f, raw, highlight, open, onOpen }: {
     .filter(([c, n]) => n > 0 && (!f.cats.size || f.cats.has(c))).sort((a, b) => b[1] - a[1])
   const faces = Object.entries(e.r).slice(0, 12)
   return (
-    <article ref={ref} id={`upd-${u.id}`} className={`uh-upd scroll-mt-40 relative rounded-2xl ring-1 transition-colors ${open ? 'bg-[#1f1339] ring-emerald-300/25' : highlight ? 'bg-[#1e1238] ring-emerald-300/50' : 'bg-[#1a1030] ring-white/10 hover:ring-white/20'}`}>
+    <article ref={ref} id={`upd-${u.id}`} className={`uh-upd scroll-mt-40 relative rounded-2xl ring-1 transition-colors bg-gradient-to-br ${open ? 'from-[#2c1d55] via-[#22174a] to-[#1a1f42] ring-emerald-300/30' : highlight ? 'from-[#2a1b52] via-[#211646] to-[#1a1f42] ring-emerald-300/50' : 'from-[#271a4d] via-[#1f1542] to-[#1b1a40] ring-white/[0.12] hover:ring-white/25'}`}>
       <span aria-hidden className={`uh-node absolute -left-[19px] sm:-left-[23px] top-6 h-3 w-3 rounded-full ring-4 ring-[#120b2c] ${u.stamp ? 'bg-violet-400' : kinds.includes('nerf') && kinds.includes('buff') ? 'bg-orange-300' : kinds[0] ? KIND_STYLE[kinds[0]].dot : 'bg-gray-400'}`} />
       {/* หัวการ์ด: ซ้าย = วันที่ + ที่มา · ขวา = ชนิด / หมวด / เรนเจอร์ · ทั้งแถบกดพับ/กางได้ (รูปเรนเจอร์กด = ป๊อปอัป) */}
       <div role="button" tabIndex={0} aria-expanded={open} onClick={toggle}

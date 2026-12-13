@@ -2,7 +2,7 @@
 
 // ====================================================
 // ลีโอนาร์ดจากฉากสอนเล่น (res/hd/tutorial/tutorial-leonard) — ประดับแบนเนอร์หน้า Update History
-// เล่น loop-idle วนไปเรื่อย ๆ แล้วสลับเป็น text-idle (ท่าพูด) เป็นช่วง ๆ · กลับด้านให้หันไปทางขวา
+// เล่น loop-idle วนไปเรื่อย ๆ แล้วสลับเป็น text-idle (ท่าพูด) เป็นช่วง ๆ · หันซ้ายตามต้นฉบับ
 // หยุดวาดเมื่อเลื่อนพ้นจอ · ผู้ใช้ที่ตั้งลดภาพเคลื่อนไหว = ภาพนิ่งเฟรมแรก
 // ====================================================
 
@@ -64,11 +64,11 @@ export default function LeonardMascot({ className = '', onTalk }: { className?: 
         ctx.setTransform(1, 0, 0, 1, 0, 0)
         ctx.clearRect(0, 0, cv.width, cv.height)
         const zoom = Math.min((cv.width * 0.96) / (x1 - x0), (cv.height * 0.96) / (y1 - y0))
-        // ยืนชิดขอบล่าง กึ่งกลางแนวนอน (กลับด้านรอบแกนกลางตัว จึงไม่ขยับที่)
+        // ยืนชิดขอบล่าง กึ่งกลางแนวนอน
         const ox = cv.width / 2 - pivot * zoom
         const oy = cv.height - y1 * zoom - cv.height * 0.01
         const f = sam.animations[anim][frame]
-        if (f) renderSAMFrame(ctx, f, sam.images, sp, ox, oy, zoom, undefined, true, pivot)
+        if (f) renderSAMFrame(ctx, f, sam.images, sp, ox, oy, zoom)
       }
       if (still) { draw(); return }
       const step = 1000 / fps

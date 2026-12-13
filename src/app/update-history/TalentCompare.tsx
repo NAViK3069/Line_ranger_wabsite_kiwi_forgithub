@@ -9,6 +9,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { TALENT_STAT } from '@/lib/skillDetail'
 import { gameLangOf } from '@/i18n/langs'
 import { apiFetch } from '@/lib/staticApi'
 import { KIND_STYLE, fmtValue, kindLabel } from '@/lib/updateHistory'
@@ -36,12 +37,6 @@ function loadTalent(id: string) {
 }
 
 /** ชนิดผลของพรสวรรค์ (buffFactorType) ที่ชื่อค่าพลังทั่วไปไม่มี */
-const TALENT_STAT: Record<string, [string, string]> = {
-  DMG_SKILL: ['ความเสียหายทักษะ', 'Skill damage'], DMG_NORMAL: ['ความเสียหายโจมตีปกติ', 'Normal attack damage'],
-  HEAL: ['ฟื้นฟู HP', 'Heal'], ALL_SKILL_COOLDOWN: ['ลดคูลดาวน์ทักษะ', 'Skill cooldown'], SKILL_IGNORE: ['ยกเลิกทักษะ', 'Skill cancel'],
-  STUN_TIME: ['เวลาชะงัก', 'Stun time'], DEBUFF_TIME: ['เวลาดีบัฟ', 'Debuff time'], PASS_PHY_DEF: ['ไม่สนใจพลังป้องกันกายภาพ', 'Ignore Physical DEF'],
-  PASS_MAG_DEF: ['ไม่สนใจพลังป้องกันเวท', 'Ignore Magic DEF'], SUMMON_TIME: ['เวลาอัญเชิญ', 'Summon time'], TEMP_COUNT: ['จำนวนครั้ง', 'Count'],
-}
 
 const n = (v: unknown) => (typeof v === 'number' ? v : Number(v) || 0)
 const s = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -133,7 +128,7 @@ export default function TalentCompare({ root, recs, rangerId, raw, showSource }:
     <div className="mt-2 rounded-xl bg-[#140b26] p-2.5 ring-1 ring-amber-300/20 sm:p-3">
       <div className="flex items-start gap-2.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/gacha/images/tlt1.png" alt="" className="h-9 w-9 shrink-0 object-contain sm:h-11 sm:w-11" />
+        <img src="/gacha/images/tlt4.png" alt="" className="h-9 w-9 shrink-0 object-contain sm:h-11 sm:w-11" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[15px] font-bold text-amber-200">{T('พรสวรรค์หลัก', 'Major Talent')}</span>

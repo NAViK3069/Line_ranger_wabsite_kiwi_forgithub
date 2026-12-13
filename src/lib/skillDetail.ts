@@ -289,6 +289,62 @@ function conditionLabel(type: string, value: string, lang: string): string | nul
   return `${type}: ${value}`
 }
 
+/** ชื่อค่าพลังของพรสวรรค์ (buffFactorType ของ ab_tlt_*) */
+export const TALENT_STAT: Record<string, [string, string]> = {
+  DMG_SKILL: ['ความเสียหายทักษะ', 'Skill damage'], DMG_NORMAL: ['ความเสียหายโจมตีปกติ', 'Normal attack damage'],
+  HEAL: ['ฟื้นฟู HP', 'Heal'], ALL_SKILL_COOLDOWN: ['ลดคูลดาวน์ทักษะ', 'Skill cooldown'], SKILL_IGNORE: ['ยกเลิกทักษะ', 'Skill cancel'],
+  STUN_TIME: ['เวลาชะงัก', 'Stun time'], DEBUFF_TIME: ['เวลาดีบัฟ', 'Debuff time'], PASS_PHY_DEF: ['ไม่สนใจพลังป้องกันกายภาพ', 'Ignore Physical DEF'],
+  PASS_MAG_DEF: ['ไม่สนใจพลังป้องกันเวท', 'Ignore Magic DEF'], SUMMON_TIME: ['เวลาอัญเชิญ', 'Summon time'], TEMP_COUNT: ['จำนวนครั้ง', 'Count'],
+}
+const TALENT_TIME = new Set(['STUN_TIME', 'DEBUFF_TIME', 'SUMMON_TIME'])
+
+/** ความหมายของค่าหนึ่งฟิลด์ในความสามารถ (ใช้กับหน้า Update History) — ตรรกะเดียวกับ abilityEffect ด้านล่าง
+ *  unit: pct = ค่า × 100 เป็น % · sec = วินาที · num = ตัวเลขตรงๆ · null = ไม่รู้ความหมาย (ไม่เดา) */
+export function abilityFieldMeaning(a: AbilityGame, field: string): { label: string; unit: 'pct' | 'sec' | 'num' } | null {
+  const M = (th: string, en: string, unit: 'pct' | 'sec' | 'num') => ({ label: tr(th, en), unit })
+  if (field === 'activeProbability' || field === 'probability') return M('โอกาสแสดงผล', 'Activation chance', 'pct')
+  const stat = STAT[a.buffFactorType] ? lx(STAT[a.buffFactorType])! : null
+  if (a.actionType === 'TIME_STACK' && stat) {
+    if (field === 'buffFactor') return M(`${stat} ที่เพิ่มต่อรอบ`, `${stat} per step`, 'pct')
+    if (field === 'subBuffFactor') return M('เพิ่มทุก ๆ (วินาทีของการรบ)', 'Every (seconds of battle)', 'sec')
+  }
+  if (a.buffFactorType === 'CHANGE_SPLASH_ATK' && field === 'buffFactor') return M('รัศมีโจมตีพื้นที่', 'Area attack radius', 'num')
+  if (a.buffFactorType === 'HP_PER_DMG_NORMAL' && field === 'buffFactor') return M('ดาเมจเพิ่มตาม HP ปัจจุบัน', 'Extra damage from current HP', 'pct')
+  if (a.actionType === 'R_MINERAL_ADD' || a.actionType === 'R_FREEZE_COOLTIME') {
+    const name = lx(ACTION[a.actionType])!
+    if (field === 'buffFactor') return a.actionType === 'R_MINERAL_ADD' ? M(`${name} (จำนวน)`, `${name} (amount)`, 'num') : M(`${name} (ระยะเวลา)`, `${name} (duration)`, 'sec')
+    if (field === 'subBuffFactor') return M('แสดงผลทุก ๆ', 'Repeats every', 'sec')
+  }
+  if (stat && a.buffFactorType !== 'NONE') {
+    if (field === 'buffFactor') return M(`เพิ่ม${stat}`, `${stat} bonus`, FLAT_STATS.has(a.buffFactorType) ? 'num' : 'pct')
+    if (field === 'subBuffFactor') return M('ระยะเวลาบัฟ', 'Buff duration', 'sec')
+  }
+  if (a.factorType === 'HP' && a.factorApplyType === 'MUL' && field === 'buffFactor') return M('HP ตอนคืนชีพ', 'HP on revive', 'pct')
+  if (a.actionType === 'GUTS' && field === 'buffFactor') return M(`${lx(ACTION.GUTS)} (ระยะเวลา)`, `${lx(ACTION.GUTS)} (duration)`, 'sec')
+  if (a.aptitudeType === 'BARRIER') {
+    if (field === 'buffFactor') return M('บาเรียลดดาเมจ', 'Barrier damage reduction', 'pct')
+    if (field === 'subBuffFactor') return M('คูลดาวน์ (เวลาสร้างบาเรียใหม่)', 'Cooldown (barrier comes back after)', 'sec')
+  }
+  if (a.aptitudeType === 'MINERAL_BACK' && field === 'buffFactor') return M('คืนแร่ธาตุ', 'Mineral refund', 'pct')
+  // ด้านล่าง: ตรวจกับข้อความในเกมแล้ว (เช่น 10 = "+1,000%", 0.3 = "ฟื้นฟู 30%", 7 = "7 วินาที")
+  if (field === 'buffFactor') {
+    if (a.actionType === 'STRIKE_SHIELD') return M('บาเรียที่ทำลายไม่ได้ (ระยะเวลา)', 'Unbreakable barrier (duration)', 'sec')
+    if (a.actionType === 'MINERAL_ADD') return M('ค่าแร่ธาตุที่เพิ่มให้เรนเจอร์ศัตรู', "Mineral cost added to an enemy ranger", 'num')
+    if (a.actionType === 'MINERAL_TIME') return M('ลดความเร็วผลิตแร่ธาตุของศัตรู (ต่อเรนเจอร์ 1 ตัว)', 'Enemy mineral production slowed (per ranger)', 'pct')
+    if (a.actionType === 'UNIT_COOLTIME') return M('ลดความเร็วสร้างเรนเจอร์ของศัตรู (ต่อเรนเจอร์ 1 ตัว)', 'Enemy ranger production slowed (per ranger)', 'pct')
+    if (a.aptitudeType.startsWith('TLT_')) {
+      const t = TALENT_STAT[a.buffFactorType]
+      if (t) return { label: tr(t[0], t[1]), unit: TALENT_TIME.has(a.buffFactorType) ? 'sec' : a.buffFactorType === 'TEMP_COUNT' ? 'num' : 'pct' }
+      if (a.aptitudeType === 'TLT_SKILLATTACK_KILL') return M('ฟื้นฟู HP เมื่อเอาชนะศัตรูด้วยทักษะ', 'HP healed on skill kill', 'pct')
+      if (a.aptitudeType === 'TLT_SKILLATTACK_SILENCE') return M('ดาเมจทักษะเพิ่มต่อศัตรูที่ติดใบ้', 'Extra skill damage vs silenced enemies', 'pct')
+    }
+  }
+  return null
+}
+
+/** ผลของความสามารถเป็นประโยคเดียว (ใช้ในป๊อปอัปเรนเจอร์ และสรุปก่อน/หลังในหน้า Update History) */
+export function abilityEffectText(a: AbilityGame, lang: string): string { return abilityEffect(a, lang) }
+
 function abilityEffect(a: AbilityGame, lang: string): string {
   const anti = a.aptitudeType.match(/^ANTI_(.+)$/)
   if (anti && ANTI[anti[1]]) return tr(`ไม่รับผล ${lx(ANTI[anti[1]])}`, `Immune to ${lx(ANTI[anti[1]])}`)

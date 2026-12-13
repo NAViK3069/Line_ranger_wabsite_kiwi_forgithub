@@ -96,6 +96,14 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
 
   const names = itemNames(path.dirname(src))
   const attrs = gearAttrs(path.dirname(src))
+  // ความสามารถ: เติมชนิดผล (aptitudeType ฯลฯ) จากตาราง ability ปัจจุบัน — เว็บใช้ตีความว่าค่าแต่ละช่องหมายถึงอะไร
+  const abRows = new Map<string, Record<string, unknown>>()
+  const abFile = path.join(path.dirname(src), 'db', 'ability.json')
+  if (fs.existsSync(abFile)) {
+    const raw = readJson<unknown>(abFile)
+    for (const r of (Array.isArray(raw) ? raw : ((raw as { rows?: unknown[] }).rows ?? [])) as Record<string, unknown>[]) abRows.set(String(r.code), r)
+  }
+  const AB_FILL = ['aptitudeType', 'actionType', 'searchType', 'activeOnType', 'activeWhenType', 'factorType', 'factorApplyType', 'buffFactorType'] as const
   let named = 0
   const ovFile = path.join(ROOT, 'content', 'update-history', 'overrides.json')
   const overrides: Record<string, Override> = fs.existsSync(ovFile) ? (readJson<{ records?: Record<string, Override> }>(ovFile).records ?? {}) : {}
@@ -119,9 +127,13 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
       const patch = readJson<{ id: string; records: UhRecord[] }>(pf)
       const c: UhUpdate['c'] = {}
       const per: Record<string, string[]> = {}
+      // ค่าก่อนของทุกช่องที่เปลี่ยนในอัปเดตเดียวกัน (ต่อความสามารถ) — เว็บใช้สรุป "ผลในเกม ก่อน → หลัง" ให้ตรง
+      const prevOf = new Map<string, Record<string, unknown>>()
+      for (const r of patch.records) if (r.table === 'ability' && r.op === 'mod' && r.field) (prevOf.get(r.entity) ?? (prevOf.set(r.entity, {}), prevOf.get(r.entity)!))[r.field] = r.before
       for (const r of patch.records) {
+        if (r.table === 'ability' && prevOf.has(r.entity)) r.prev = prevOf.get(r.entity)
         if (r.table === 'ability' || r.table === 'skill') {
-          textCodes.add(r.entity.replace(/_X$/, ''))
+          textCodes.add(r.entity.replace(/_X$/, '').replace(/_[a-z]$/, ''))
           textCodes.add(r.entity)
           const cx = (r.ctx ?? r.row ?? {}) as Record<string, unknown>
           for (const v of [cx.parent, cx.nameCode]) if (typeof v === 'string' && v) textCodes.add(v.replace(/_nm$/, ''))
@@ -132,6 +144,14 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
           if (o.kind) r.kind = o.kind
           if (o.conf) r.conf = o.conf
           applied++
+        }
+        if (r.table === 'ability') {
+          const ar = abRows.get(r.entity)
+          if (ar) {
+            const cx = (r.ctx ?? {}) as Record<string, unknown>
+            for (const k of AB_FILL) if (cx[k] === undefined && ar[k] != null) cx[k] = ar[k]
+            r.ctx = cx
+          }
         }
         const ga = attrs.get(`${r.table}|${r.entity}`)
         if (ga) {

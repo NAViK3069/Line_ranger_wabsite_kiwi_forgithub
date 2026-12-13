@@ -2667,5 +2667,8 @@
  "and {0} more": "另外 {0} 位",
  "View this update": "查看此更新",
  "Gear option": "裝備選項",
- "Gear type": "裝備類型"
+ "Gear type": "裝備類型",
+ "Has talent": "有天賦",
+ "No talent": "無天賦",
+ "Effect in game": "遊戲內效果"
 }

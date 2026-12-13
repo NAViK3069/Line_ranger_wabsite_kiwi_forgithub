@@ -2667,5 +2667,8 @@
  "and {0} more": "외 {0}명",
  "View this update": "이 업데이트 보기",
  "Gear option": "장비 옵션",
- "Gear type": "장비 종류"
+ "Gear type": "장비 종류",
+ "Has talent": "재능 있음",
+ "No talent": "재능 없음",
+ "Effect in game": "게임 내 효과"
 }

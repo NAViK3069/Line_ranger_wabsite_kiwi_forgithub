@@ -31,14 +31,12 @@ export function RangerHeader({ id, kind, date, extra, open: isOpen }: { id: stri
   const guard = isGuardian(id)
   const evo = guard ? null : (book?.evolution as keyof typeof EVO_LABEL | null) ?? evoOf(id)
   return (
-    <div className="flex items-center gap-3">
-      <RangerFace id={id} size={56} kind={kind} />
+    <div className="flex items-center gap-2.5 sm:gap-3">
+      <RangerFace id={id} size={52} kind={kind} />
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-bold text-[16.5px] leading-snug text-white">{tRanger(id, id)}</span>
-          <KindBadge kind={kind} small />
-        </div>
+        <p className="font-bold text-[15px] leading-snug text-white break-words sm:text-[16.5px]">{tRanger(id, id)}</p>
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-gray-400">
+          <KindBadge kind={kind} small />
           {guard && <span className="rounded px-1.5 leading-[19px] ring-1 bg-amber-400/10 text-amber-200 ring-amber-300/30">{T('ผู้พิทักษ์', 'Guardian')} ★{guardianStar(id)}</span>}
           {evo && EVO_LABEL[evo] && <span className={`rounded px-1.5 leading-[19px] ring-1 ${EVO_LABEL[evo].cls}`}>{T(EVO_LABEL[evo].th, EVO_LABEL[evo].en)}</span>}
           {date && <span>{fmtDate(date, lang)}</span>}
@@ -47,7 +45,7 @@ export function RangerHeader({ id, kind, date, extra, open: isOpen }: { id: stri
       </div>
       {book !== null && !guard && popup && (
         <button type="button" onClick={ev => { ev.stopPropagation(); popup(id) }}
-          className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#261b44] px-2.5 h-9 text-[13px] text-gray-200 ring-1 ring-white/10 hover:bg-white/[0.12]"
+          className="shrink-0 inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-lg bg-[#261b44] text-[13px] sm:w-auto sm:px-2.5 text-gray-200 ring-1 ring-white/10 hover:bg-white/[0.12]"
           title={T('ดูรายละเอียดเรนเจอร์', 'Ranger details')}>
           <span className="material-icons-round text-[17px]" aria-hidden>person_search</span><span className="hidden sm:inline">{T('รายละเอียด', 'Details')}</span>
         </button>

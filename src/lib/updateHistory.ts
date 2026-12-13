@@ -40,8 +40,14 @@ export const loadGameText = (lang: string) =>
 
 /** หาประโยคในคำอธิบายเกมที่มีตัวเลขนี้ + หน่วยที่ตามหลัง (วินาที / %) — ใช้บอกว่าค่าที่เปลี่ยนคืออะไรในเกม */
 const SEC_WORD = /^\s*(วินาที|วิ\b|seconds?|secs?\b|s\b|秒|초|detik)/i
-export function findInDesc(desc: string, v: unknown): { line: string; at: number; len: number; unit: 'sec' | '%' | null } | null {
+export function findInDesc(desc: string, v: unknown, pctFirst = false): { line: string; at: number; len: number; unit: 'sec' | '%' | null; scale: 1 | 100 } | null {
   if (typeof v !== 'number' || !Number.isFinite(v) || !desc) return null
+  // ตัวคูณในตาราง (10) = ค่า % ในคำอธิบาย (1000%) — ต้องมี % ตามหลังจริงเท่านั้น
+  const pcHit = () => { const pc = Math.abs(v) <= 100 ? findNum(desc, +(v * 100).toFixed(4)) : null; return pc && pc.unit === '%' ? { ...pc, scale: 100 as const } : null }
+  const plainHit = () => { const p = findNum(desc, v); return p && !(pctFirst && p.unit === 'sec') ? { ...p, scale: 1 as const } : null }
+  return pctFirst ? (pcHit() ?? plainHit()) : (plainHit() ?? pcHit())
+}
+function findNum(desc: string, v: number): { line: string; at: number; len: number; unit: 'sec' | '%' | null } | null {
   const num = String(v)
   const re = new RegExp(`(?<![\\d.,])${num.replace('.', '\\.')}(?![\\d]|[.,]\\d)`)
   for (const raw of desc.replace(/\\n/g, '\n').split(/\n|(?<=[.!?。])\s+/)) {
@@ -263,6 +269,7 @@ export function numDelta(before: unknown, after: unknown): { d: number; pct: num
 }
 
 export function fmtValue(field: string, v: unknown, lang: Lang | string, row?: Record<string, unknown>): string {
+  if (field === 'talentGroup') return v ? tr('มีพรสวรรค์', 'Has talent') : tr('ไม่มีพรสวรรค์', 'No talent')
   if (v === null || v === undefined) return tr('(ไม่มีค่า)', '(none)')
   if (v === '') return tr('(ข้อความว่าง)', '(empty)')
   if (BOOL_FIELDS.has(field) && (v === 0 || v === 1 || typeof v === 'boolean')) return v ? tr('ใช่', 'Yes') : tr('ไม่ใช่', 'No')
@@ -287,7 +294,9 @@ export const rangerThumb = (id: string) => `${RES}/${id}/${id}-thum.png`
 export const skillIcon = (iconPath?: unknown, code?: string) =>
   typeof iconPath === 'string' && iconPath ? `${RES}/skill_icon/${iconPath}` : code ? `${RES}/skill_icon/skill_icon_${code}.png` : null
 export const abilityIcon = (iconPath?: unknown, code?: string) =>
-  typeof iconPath === 'string' && iconPath ? `${RES}/ability_icon/${iconPath}` : code ? `${RES}/ability_icon/${code}_icon.png` : null
+  typeof iconPath === 'string' && iconPath ? `${RES}/ability_icon/${iconPath}` : code ? `${RES}/ability_icon/${abilityBase(code)}_icon.png` : null
+/** ผลย่อยของความสามารถ (ab231_bloodlust_a / _X) → รหัสความสามารถหลัก */
+export const abilityBase = (code: string) => code.replace(/_X$/, '').replace(/_[a-z]$/, '')
 export const gearIcon = (itemCode: string) => `${RES}/gear_icon/${itemCode}_icon.png`
 export const ELEMENT_IMG: Record<string, string> = {
   fire: '/gacha/images/Fire.png', water: '/gacha/images/Water.png', tree: '/gacha/images/Tree.png', wood: '/gacha/images/Tree.png',

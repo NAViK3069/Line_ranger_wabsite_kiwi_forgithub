@@ -2667,5 +2667,8 @@
  "and {0} more": "ほか {0} 体",
  "View this update": "このアップデートを見る",
  "Gear option": "装備オプション",
- "Gear type": "装備タイプ"
+ "Gear type": "装備タイプ",
+ "Has talent": "タレントあり",
+ "No talent": "タレントなし",
+ "Effect in game": "ゲーム内の効果"
 }

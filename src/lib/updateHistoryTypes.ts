@@ -60,6 +60,8 @@ export interface UhRecord {
   /** ชื่อในเกม (ไอเทม/เกียร์) ต่อภาษา — ใส่ตอนคัดลอกข้อมูลจาก .gamedata/lang */
   names?: Record<string, string>
   /** พรสวรรค์หลัก: ผลทั้งชุดก่อน/หลัง (แถวหลัก + ผลย่อยตามลำดับรหัส) — null = ไม่มีแถวหลักในรุ่นนั้น */
+  /** ความสามารถ: ค่าก่อนของทุกช่องที่เปลี่ยนในอัปเดตเดียวกัน (ใช้สรุปผลก่อน → หลัง) */
+  prev?: Record<string, unknown>
   tal?: { root: string; before: UhTalEff[] | null; after: UhTalEff[] | null }
   src: UhSource
   v: number

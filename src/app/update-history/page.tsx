@@ -302,7 +302,7 @@ export default function UpdateHistoryPage() {
     <div className="relative min-h-screen pb-16">
       {/* พื้นทึบใต้เนื้อหา — ภาพพื้นหลังของเว็บไม่ตีกับข้อความ/การ์ด */}
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-[#0d0719]/72" />
-      <SiteHeader icon="/home-icons/mission-update-history.webp" title="Update History" />
+      <SiteHeader icon="/home-icons/update-history.webp" title="Update History" />
 
       <main className="uh-root max-w-6xl mx-auto px-3 sm:px-4 pt-3 sm:pt-4 space-y-3 sm:space-y-4">
         {failed && (
@@ -453,9 +453,7 @@ function Hero({ man, updates, loadedAll, onGo }: { man: UhManifest; updates: UhU
         </div>
         <div className="col-span-2 row-start-1 min-w-0 sm:col-span-1 sm:col-start-2 sm:self-end">
           <h1 className="flex items-center gap-2 font-line text-[24px] sm:text-[32px] leading-tight text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.35)]">
-            {/* ไอคอนภารกิจของเกม (event_mission_icon · pop_mission_frame_user_level.png) */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/home-icons/update-history.webp" alt="" width={36} height={36} draggable={false} className="h-8 w-8 shrink-0 rounded-lg ring-1 ring-amber-200/30 sm:h-10 sm:w-10" />
+            <span className="material-icons-round text-[26px] sm:text-[32px] text-emerald-300" aria-hidden>history</span>
             Update History
           </h1>
           <p className="mt-1.5 text-[13px] sm:text-[14px] leading-relaxed text-gray-200">

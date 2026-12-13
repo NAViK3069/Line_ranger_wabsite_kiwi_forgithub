@@ -38,8 +38,7 @@ export default function HomePage() {
             href="/update-history"
             className="h-9 sm:h-auto px-1.5 sm:px-4 sm:py-2 card-glass justify-center sm:justify-start whitespace-nowrap min-w-0 text-emerald-300 hover:text-emerald-200 text-xs sm:text-sm rounded-xl flex items-center gap-1 sm:gap-1.5 transition-all hover:bg-emerald-500/10 border border-emerald-400/20"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/home-icons/update-history.webp" alt="" width={20} height={20} draggable={false} className="h-4 w-4 shrink-0 rounded sm:h-5 sm:w-5" />
+            <span className="material-icons-round text-sm sm:text-base">history</span>
             {/* มือถือ: ชื่อสั้น ให้ 4 ปุ่มอยู่แถวเดียว */}
             <span className="sm:hidden">Update</span>
             <span className="hidden sm:inline">Update History</span>

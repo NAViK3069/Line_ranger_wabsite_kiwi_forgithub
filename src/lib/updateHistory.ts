@@ -60,6 +60,11 @@ function findNum(desc: string, v: number): { line: string; at: number; len: numb
   return null
 }
 
+/** ไอคอนของสกิลที่ช่องต่าง ๆ อ้างถึง (skillCode / iconSkillCode …) */
+export const loadSkillRefIcons = () => getJson<Record<string, string>>('text/icons.json').catch(() => ({}) as Record<string, string>)
+/** ช่องที่ค่าเป็นรหัสสกิล */
+export const SKILL_REF_FIELD = /[sS]kill(Code)?\d*$/
+
 export const loadEntities = () => getJson<Record<string, string[]>>('indexes/entities.json')
 
 /** u20261209-1530 / r20140211-0000 → 2026 */
@@ -157,8 +162,10 @@ export const FIELD_LABEL: Record<string, L2> = {
   maxLevel: { th: 'เลเวลสูงสุด', en: 'Max Level' }, maxGrade: { th: 'ดาวสูงสุด', en: 'Max Grade' },
   maxLeonardPoint: { th: 'แต้มเลโอนาร์ดสูงสุด', en: 'Max Leonard Points' }, maxTalentGrade: { th: 'ระดับพรสวรรค์สูงสุด', en: 'Max Talent Grade' },
   skillCode: { th: 'สกิล 1', en: 'Skill 1' }, skillCode2: { th: 'สกิล 2', en: 'Skill 2' }, skillCode3: { th: 'สกิล 3', en: 'Skill 3' },
+  iconSkillCode: { th: 'ไอคอนสกิล 1', en: 'Skill 1 icon' }, iconSkillCode2: { th: 'ไอคอนสกิล 2', en: 'Skill 2 icon' }, iconSkillCode3: { th: 'ไอคอนสกิล 3', en: 'Skill 3 icon' },
+  passiveSkillCode: { th: 'สกิลติดตัว', en: 'Passive skill' },
   abilityCode: { th: 'ความสามารถ 1', en: 'Ability 1' }, abilityCode2: { th: 'ความสามารถ 2', en: 'Ability 2' },
-  unitElement: { th: 'ธาตุ', en: 'Element' }, unitType: { th: 'บทบาท', en: 'Role' }, unitCategoryType: { th: 'สาย', en: 'Type' },
+  unitElement: { th: 'ธาตุ', en: 'Element' }, elementOpen: { th: 'เปิดธาตุแล้ว', en: 'Element unlocked' }, unitType: { th: 'บทบาท', en: 'Role' }, unitCategoryType: { th: 'สาย', en: 'Type' },
   grade: { th: 'ดาว', en: 'Grade' }, attackType: { th: 'ท่าโจมตี', en: 'Attack type' }, unitSize: { th: 'ขนาด', en: 'Size' },
   energyReward: { th: 'แร่ที่ศัตรูได้', en: 'Mineral reward' }, unitSpecialAbilityType: { th: 'คุณลักษณะพิเศษ', en: 'Special trait' },
   awakeAbilityGroup: { th: 'กลุ่มปลุกพลัง', en: 'Awakening group' }, awakeYn: { th: 'ปลุกพลังได้', en: 'Awakening' },
@@ -245,6 +252,7 @@ function enumLabel(field: string, v: string, row?: Record<string, unknown>): str
   }
   if (field === 'buffFactorType') return v === 'NONE' ? tr('ไม่มี', 'None') : statLabel(v) ?? null
   if (field === 'targetType' && TARGET_TYPE[v]) return trT(TARGET_TYPE[v])
+  if (ELEMENT_FIELD.test(field) && ELEMENT_NAME[v.toLowerCase()]) return tr(...ELEMENT_NAME[v.toLowerCase()])
   if (field === 'equipType') {
     const E: Record<string, [string, string]> = { WEAPON: ['อาวุธ', 'Weapon'], ARMOR: ['ชุดเกราะ', 'Armor'], ACC: ['เครื่องประดับ', 'Accessory'] }
     return E[v] ? tr(...E[v]) : null
@@ -298,6 +306,11 @@ export const abilityIcon = (iconPath?: unknown, code?: string) =>
 /** ผลย่อยของความสามารถ (ab231_bloodlust_a / _X) → รหัสความสามารถหลัก */
 export const abilityBase = (code: string) => code.replace(/_X$/, '').replace(/_[a-z]$/, '')
 export const gearIcon = (itemCode: string) => `${RES}/gear_icon/${itemCode}_icon.png`
+/** ช่องที่เก็บธาตุ (unitElement / element / …Element) */
+export const ELEMENT_FIELD = /^(unit)?[eE]lement$|Element$/
+export const ELEMENT_NAME: Record<string, [string, string]> = {
+  fire: ['ไฟ', 'Fire'], water: ['น้ำ', 'Water'], tree: ['ไม้', 'Wood'], wood: ['ไม้', 'Wood'], light: ['แสง', 'Light'], dark: ['มืด', 'Dark'], none: ['ไร้ธาตุ', 'No element'],
+}
 export const ELEMENT_IMG: Record<string, string> = {
   fire: '/gacha/images/Fire.png', water: '/gacha/images/Water.png', tree: '/gacha/images/Tree.png', wood: '/gacha/images/Tree.png',
   light: '/gacha/images/Light.png', dark: '/gacha/images/Dark.png',

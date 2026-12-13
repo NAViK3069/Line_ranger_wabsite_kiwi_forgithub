@@ -2670,5 +2670,11 @@
  "Gear type": "Jenis gear",
  "Has talent": "Punya bakat",
  "No talent": "Tanpa bakat",
- "Effect in game": "Efek dalam game"
+ "Effect in game": "Efek dalam game",
+ "Element unlocked": "Elemen terbuka",
+ "Passive skill": "Skill pasif",
+ "Same skill name, now uses a new skill entry": "Nama skill sama, kini memakai data skill baru",
+ "Skill 1 icon": "Ikon skill 1",
+ "Skill 2 icon": "Ikon skill 2",
+ "Skill 3 icon": "Ikon skill 3"
 }

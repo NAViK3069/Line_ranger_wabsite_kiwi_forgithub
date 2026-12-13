@@ -2670,5 +2670,11 @@
  "Gear type": "装備タイプ",
  "Has talent": "タレントあり",
  "No talent": "タレントなし",
- "Effect in game": "ゲーム内の効果"
+ "Effect in game": "ゲーム内の効果",
+ "Element unlocked": "属性解放済み",
+ "Passive skill": "パッシブスキル",
+ "Same skill name, now uses a new skill entry": "スキル名は同じですが、新しいスキルデータに変更",
+ "Skill 1 icon": "スキル1アイコン",
+ "Skill 2 icon": "スキル2アイコン",
+ "Skill 3 icon": "スキル3アイコン"
 }

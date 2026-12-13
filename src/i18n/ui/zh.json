@@ -2670,5 +2670,11 @@
  "Gear type": "裝備類型",
  "Has talent": "有天賦",
  "No talent": "無天賦",
- "Effect in game": "遊戲內效果"
+ "Effect in game": "遊戲內效果",
+ "Element unlocked": "屬性已開放",
+ "Passive skill": "被動技能",
+ "Same skill name, now uses a new skill entry": "技能名稱相同，改用新的技能資料",
+ "Skill 1 icon": "技能 1 圖示",
+ "Skill 2 icon": "技能 2 圖示",
+ "Skill 3 icon": "技能 3 圖示"
 }

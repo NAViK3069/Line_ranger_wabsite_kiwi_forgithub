@@ -89,6 +89,8 @@ function gearAttrs(gamedata: string): Map<string, { type: string; names: Record<
   return m
 }
 
+const SKILL_REF = /[sS]kill(Code)?\d*$|[sS]killCode\d*$/
+
 export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}): { updates: number; records: number; overrides: number } | null {
   const src = path.join(opts.gamedata ?? (process.env.GAMEDATA_DIR || path.join(ROOT, '.gamedata')), 'history')
   const out = opts.out ?? path.join(ROOT, 'public', 'data', 'update-history')
@@ -117,6 +119,7 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
   const totals: Partial<Record<UhKind, number>> = {}
   let records = 0, updates = 0
   const textCodes = new Set<string>()
+  const skillRefs = new Set<string>()
 
   const idxDir = path.join(src, 'indexes')
   for (const f of fs.readdirSync(idxDir).filter(n => /^updates-\d{4}\.json$/.test(n)).sort()) {
@@ -138,6 +141,8 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
           const cx = (r.ctx ?? r.row ?? {}) as Record<string, unknown>
           for (const v of [cx.parent, cx.nameCode]) if (typeof v === 'string' && v) textCodes.add(v.replace(/_nm$/, ''))
         }
+        // ช่องที่อ้างถึงสกิล (skillCode / iconSkillCode / activeSkillCode …) → ต้องมีชื่อ + ไอคอนของสกิลนั้น
+        if (r.field && SKILL_REF.test(r.field)) for (const v of [r.before, r.after]) if (typeof v === 'string' && v) skillRefs.add(v)
         const o = overrides[r.id]
         if (o) {
           r.override = { note: o.note, by: o.by, was: { kind: r.kind, conf: r.conf } }
@@ -181,7 +186,19 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
     const f = path.join(src, extra)
     if (fs.existsSync(f)) { fs.mkdirSync(path.dirname(path.join(tmp, extra)), { recursive: true }); fs.copyFileSync(f, path.join(tmp, extra)) }
   }
+  for (const c of skillRefs) textCodes.add(c)
   let texts = 0
+  // ไอคอนสกิลที่ถูกอ้างถึง (ตาราง skill ปัจจุบัน) → text/icons.json { code: ไฟล์ไอคอน }
+  const icons: Record<string, string> = {}
+  const skFile = path.join(path.dirname(src), 'db', 'skill.json')
+  if (fs.existsSync(skFile) && skillRefs.size) {
+    const raw = readJson<unknown>(skFile)
+    for (const r of (Array.isArray(raw) ? raw : ((raw as { rows?: unknown[] }).rows ?? [])) as Record<string, unknown>[]) {
+      const c = String(r.skillCode ?? '')
+      if (skillRefs.has(c) && typeof r.iconResourcePath === 'string' && r.iconResourcePath) icons[c] = r.iconResourcePath
+    }
+  }
+  writeJson(path.join(tmp, 'text', 'icons.json'), icons)
   for (const [lg, m] of Object.entries(gameTexts(path.dirname(src), textCodes))) { writeJson(path.join(tmp, 'text', `${lg}.json`), m); texts = Math.max(texts, Object.keys(m).length) }
   manifest.totals = totals
   manifest.overrides = applied

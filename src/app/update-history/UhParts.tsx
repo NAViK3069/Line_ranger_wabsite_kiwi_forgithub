@@ -18,8 +18,8 @@ import SoundPopup, { isSoundRec, soundInfo } from './SoundPopup'
 import { useRangerPopup } from './RangerPopup'
 import type { UhRangerKind, UhRecord } from '@/lib/updateHistoryTypes'
 import {
-  BOOL_FIELDS, CONF_STYLE, ELEMENT_IMG, KIND_STYLE, TYPE_IMG, abilityIcon, catLabel, catOf, fieldLabel, fmtDateTime, fmtDelta,
-  abilityBase, findInDesc, fmtNum, fmtValue, gearIcon, kindLabel, loadGameText, numDelta, rangerThumb, skillIcon, starImg, type UhGameText,
+  BOOL_FIELDS, CONF_STYLE, ELEMENT_FIELD, ELEMENT_IMG, KIND_STYLE, TYPE_IMG, abilityIcon, catLabel, catOf, fieldLabel, fmtDateTime, fmtDelta,
+  SKILL_REF_FIELD, abilityBase, findInDesc, fmtNum, loadSkillRefIcons, fmtValue, gearIcon, kindLabel, loadGameText, numDelta, rangerThumb, skillIcon, starImg, type UhGameText,
 } from '@/lib/updateHistory'
 
 /** ชื่อ/คำอธิบายในเกม (text/<ภาษา>.json ของประวัติ) — ทุกภาษารวมอังกฤษ */
@@ -60,6 +60,33 @@ const textOf = (gt: UhGameText | null, rec: UhRecord) => {
   const nc = typeof cx.nameCode === 'string' ? cx.nameCode.replace(/_nm$/, '') : ''
   const par = typeof cx.parent === 'string' ? cx.parent : ''
   return gt[rec.entity] ?? (nc ? gt[nc] : undefined) ?? (par ? gt[par] : undefined) ?? gt[abilityBase(rec.entity)]
+}
+
+/** ค่าที่เป็นรหัสสกิล → ไอคอน + ชื่อสกิลในเกม (ไม่มีชื่อ = แสดงรหัส) */
+let skIcons: Record<string, string> | null = null
+function SkillRef({ code, strong }: { code: string; strong?: boolean }) {
+  const { tSkill } = useLanguage()
+  const gt = useGameText()
+  const [icons, setIcons] = useState(skIcons)
+  useEffect(() => { if (!icons) loadSkillRefIcons().then(m => { skIcons = m; setIcons(m) }) }, [icons])
+  const name = tSkill(code, '') || gt?.[code]?.n || code
+  return (
+    <span className={`inline-flex min-w-0 items-center gap-1.5 ${strong ? 'font-bold' : ''}`}>
+      {icons
+        ? <Img key={icons[code] ?? code} src={skillIcon(icons[code], code)} alt="" className="h-7 w-7 shrink-0 rounded-md bg-black/40 object-contain ring-1 ring-white/10" />
+        : <span className="h-7 w-7 shrink-0 rounded-md bg-black/40 ring-1 ring-white/10" aria-hidden />}
+      <span className="break-words">{name}</span>
+    </span>
+  )
+}
+
+/** รหัสสกิลเปลี่ยนแต่ชื่อในเกมเหมือนเดิม → บอกให้รู้ (ไม่อย่างนั้นดูเหมือนไม่มีอะไรเปลี่ยน) */
+function SameNameNote({ a, b }: { a: string; b: string }) {
+  const { T, tSkill } = useLanguage()
+  const gt = useGameText()
+  const n = (c: string) => tSkill(c, '') || gt?.[c]?.n || c
+  if (n(a) !== n(b)) return null
+  return <p className="mt-0.5 text-[11.5px] text-gray-500">{T('ชื่อสกิลเดิม แต่เปลี่ยนไปใช้ข้อมูลสกิลชุดใหม่', 'Same skill name, now uses a new skill entry')}</p>
 }
 
 /** สรุปผลในเกม ก่อน → หลัง: แยกเป็นส่วน ๆ (คั่นด้วย ·) · ส่วนที่เปลี่ยนเป็นตัวหนาสีเหลือง */
@@ -180,6 +207,12 @@ export function ValueChange({ field, before, after, kind, raw, desc, quote = tru
   const hit0 = desc ? findInDesc(desc, after, /^buffFactor$|Factor$/.test(field) && field !== 'subBuffFactor') : null
   if (hit0?.scale === 100) pct = true
   const fieldImg = FIELD_IMG[field]
+  const isRef = (v: unknown) => !raw && SKILL_REF_FIELD.test(field) && typeof v === 'string' && !!v
+  // ธาตุ (ไม่ใช่ไร้ธาตุ) → ไอคอนธาตุคู่กับชื่อเสมอ
+  const elIcon = (v: unknown) => {
+    const k = typeof v === 'string' ? v.toLowerCase() : ''
+    return ELEMENT_FIELD.test(field) && ELEMENT_IMG[k] ? <Img src={ELEMENT_IMG[k]} alt="" className="h-5 w-5 shrink-0 object-contain" /> : null
+  }
   const lbl = (
     <span className="inline-flex items-center gap-1 text-[13px] text-gray-300">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -217,16 +250,23 @@ export function ValueChange({ field, before, after, kind, raw, desc, quote = tru
       </div>
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] tabular-nums">
         {isBool && <BoolIcon v={before} />}
-        <span className="text-gray-300 line-through decoration-white/25 break-words whitespace-pre-line">{fmtValue(field, before, lang)}{typeof before === 'number' && u}</span>
+        {elIcon(before)}
+        {isRef(before)
+          ? <span className="text-gray-300"><SkillRef code={before as string} /></span>
+          : <span className="text-gray-300 line-through decoration-white/25 break-words whitespace-pre-line">{fmtValue(field, before, lang)}{typeof before === 'number' && u}</span>}
         <span className="material-icons-round text-[15px] text-gray-500" aria-hidden>arrow_forward</span>
         {isBool && <BoolIcon v={after} />}
-        <span className={`font-bold ${s.text} break-words whitespace-pre-line`}>{fmtValue(field, after, lang)}{typeof after === 'number' && u}</span>
+        {elIcon(after)}
+        {isRef(after)
+          ? <span className={s.text}><SkillRef code={after as string} strong /></span>
+          : <span className={`font-bold ${s.text} break-words whitespace-pre-line`}>{fmtValue(field, after, lang)}{typeof after === 'number' && u}</span>}
         {nd && !isBool && (
           <span className={`rounded px-1.5 text-[12px] font-semibold ${s.bg} ${s.text}`}>
             {fmtDelta(field, nd.d, lang)}{u}{nd.pct !== null && <> ({nd.pct > 0 ? '+' : ''}{fmtNum(+nd.pct.toFixed(2), lang)}%)</>}
           </span>
         )}
       </div>
+      {isRef(before) && isRef(after) && <SameNameNote a={before as string} b={after as string} />}
       {nd && !isBool && <Bars before={before as number} after={after as number} kind={kind} />}
       {hit && quote && <DescHit hit={hit} />}
     </div>

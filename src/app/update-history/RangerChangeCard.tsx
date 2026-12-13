@@ -137,7 +137,7 @@ export function SkillCompare({ code, recs, raw, showSource, grade = null }: { co
             <span className="font-bold text-[15px] leading-snug text-yellow-50">{name}</span>
             {showSource && <span className="font-mono text-[10.5px] text-gray-500">{code}</span>}
           </div>
-          {desc && <SkillDesc text={desc} />}
+          {desc && <SkillDesc text={desc} part="lead" />}
           {shared.length > 1 && (
             <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] text-gray-400">
               <span className="material-icons-round text-[15px]" aria-hidden>share</span>{T(`สกิลนี้ใช้ร่วมกัน ${shared.length} ร่าง`, `Shared by ${shared.length} forms`)}
@@ -146,6 +146,7 @@ export function SkillCompare({ code, recs, raw, showSource, grade = null }: { co
           )}
         </div>
       </div>
+      {desc && <SkillDesc text={desc} part="bullets" />}
       {hasEffectCtx(recs[0]) && (
         <div className="mt-2.5">
           <SkillEffectDiff recs={recs} grade={grade}
@@ -188,20 +189,18 @@ export function SkillCompare({ code, recs, raw, showSource, grade = null }: { co
 }
 
 /** คำอธิบายสกิลแบบหน้ารายละเอียดเรนเจอร์: ประโยคนำ → เส้นคั่น → หัวข้อ "*" ทีละบรรทัด */
-function SkillDesc({ text }: { text: string }) {
+/** คำอธิบายสกิล: part="lead" = บรรทัดแรก (ข้างไอคอน) · part="bullets" = ข้อย่อย * เป็นกล่องแยกเต็มความกว้างใต้หัวการ์ด */
+function SkillDesc({ text, part }: { text: string; part: 'lead' | 'bullets' }) {
   const norm = text.replace(/\\n/g, '\n')
   const [lead, ...items] = norm.split(/\s*\*\s*/).map(x => x.replace(/\s+/g, ' ').trim())
   const bullets = items.filter(Boolean)
+  if (part === 'lead') return lead ? <p className="mt-1 text-[12.5px] leading-snug text-gray-300 sm:text-[13px]">{gameText(lead)}</p> : null
+  if (!bullets.length) return null
   return (
-    <div className="mt-1 text-[12.5px] leading-snug text-gray-400 sm:text-[13px]">
-      {lead && <p className="text-gray-300">{gameText(lead)}</p>}
-      {bullets.length > 0 && (
-        <ul className={`space-y-0.5 ${lead ? 'mt-1.5 border-t border-white/10 pt-1.5' : ''}`}>
-          {bullets.map((b, i) => (
-            <li key={i} className="flex gap-1.5"><span className="shrink-0 text-gray-500" aria-hidden>*</span><span className="min-w-0">{gameText(b)}</span></li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <ul className="mt-2.5 space-y-1 rounded-lg bg-[#1c1236] px-3 py-2 text-[12.5px] leading-snug text-gray-300 ring-1 ring-white/[0.07] sm:text-[13px]">
+      {bullets.map((b, i) => (
+        <li key={i} className="flex gap-1.5"><span className="shrink-0 text-yellow-300/70" aria-hidden>•</span><span className="min-w-0">{gameText(b)}</span></li>
+      ))}
+    </ul>
   )
 }

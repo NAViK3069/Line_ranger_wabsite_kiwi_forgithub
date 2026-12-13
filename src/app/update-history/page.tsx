@@ -445,9 +445,9 @@ function Hero({ man, updates, loadedAll, onGo }: { man: UhManifest; updates: UhU
       <span className="pointer-events-none absolute -right-10 -bottom-24 h-56 w-72 rounded-full bg-fuchsia-500/15 blur-3xl" aria-hidden />
       <span className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:14px_14px]" aria-hidden />
       {/* มือถือ: ชื่อ+คำอธิบายเต็มกว้างด้านบน · แถวล่าง = ลีโอนาร์ด + บอลลูน | จอกว้าง: ลีโอนาร์ดซ้าย ข้อความขวา */}
-      <div className="relative grid grid-cols-[112px_minmax(0,1fr)] items-end gap-x-2 sm:grid-cols-[150px_minmax(0,1fr)] sm:grid-rows-[auto_auto] sm:gap-x-4">
+      <div className="relative grid grid-cols-[112px_minmax(0,1fr)] items-end gap-x-2 sm:grid-cols-[200px_minmax(0,1fr)] sm:grid-rows-[auto_auto] sm:gap-x-4">
         {/* ลีโอนาร์ด (ฉากสอนเล่น) · ตอนพูด บอลลูนเด้ง */}
-        <div className="relative col-start-1 row-start-2 -mb-4 mt-1 h-[132px] sm:mt-0 sm:row-span-2 sm:row-start-1 sm:-mb-5 sm:-mt-2 sm:h-[175px]">
+        <div className="relative col-start-1 row-start-2 -mb-4 mt-1 h-[132px] sm:mt-0 sm:row-span-2 sm:row-start-1 sm:-mb-5 sm:-mt-5 sm:h-[205px]">
           <span className="pointer-events-none absolute inset-x-3 bottom-2 h-4 rounded-[50%] bg-black/50 blur-[5px]" aria-hidden />
           <LeonardMascot className="relative h-full w-full" onTalk={setTalking} />
         </div>

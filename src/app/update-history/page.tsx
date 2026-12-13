@@ -379,8 +379,40 @@ export default function UpdateHistoryPage() {
           </>
         )}
       </main>
+      <BackToTop />
     </div>
     </RangerPopupProvider>
+  )
+}
+
+/** ปุ่มลอยล่างขวา: โผล่เมื่อเลื่อนลงไปไกลแล้วเลื่อนกลับขึ้น · กด = กลับบนสุด */
+function BackToTop() {
+  const { T } = useLanguage()
+  const { play } = useSound()
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    let last = window.scrollY, raf = 0
+    const onScroll = () => {
+      if (raf) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        const y = window.scrollY
+        if (y < 600) setShow(false)
+        else if (y < last - 4) setShow(true)
+        else if (y > last + 4) setShow(false)
+        last = y
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf) }
+  }, [])
+  return (
+    <button type="button" aria-label={T('กลับขึ้นบนสุด', 'Back to top')} tabIndex={show ? 0 : -1}
+      onClick={() => { play(SFX.select); window.scrollTo({ top: 0, behavior: 'smooth' }); setShow(false) }}
+      className={`fixed right-4 z-40 inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-[#0d0719] shadow-[0_6px_20px_rgba(0,0,0,0.5)] ring-2 ring-emerald-200/60 transition-all duration-300 hover:bg-emerald-400 active:scale-95 sm:right-6 ${show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-6 opacity-0'}`}
+      style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>
+      <span className="material-icons-round text-[28px]" aria-hidden>arrow_upward</span>
+    </button>
   )
 }
 

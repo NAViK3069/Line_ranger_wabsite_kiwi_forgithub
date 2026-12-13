@@ -90,6 +90,13 @@ function gearAttrs(gamedata: string): Map<string, { type: string; names: Record<
 }
 
 const SKILL_REF = /[sS]kill(Code)?\d*$|[sS]killCode\d*$/
+/** ช่องที่ค่าเป็นรหัสความสามารถ (abilityCode2 / iconAbilityCode / awakeAbilityCategoryCode4 / ability_cd …) */
+const ABILITY_REF = /[aA]bility(Category)?(Code|Icon)\d*$|^ability_cd$/
+const rowsOf = (f: string): Record<string, unknown>[] => {
+  if (!fs.existsSync(f)) return []
+  const raw = readJson<unknown>(f)
+  return (Array.isArray(raw) ? raw : ((raw as { rows?: unknown[] }).rows ?? [])) as Record<string, unknown>[]
+}
 
 export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}): { updates: number; records: number; overrides: number } | null {
   const src = path.join(opts.gamedata ?? (process.env.GAMEDATA_DIR || path.join(ROOT, '.gamedata')), 'history')
@@ -120,6 +127,24 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
   let records = 0, updates = 0
   const textCodes = new Set<string>()
   const skillRefs = new Set<string>()
+  const abilityRefs = new Set<string>()
+  const groupRefs = new Set<string>()
+  const db = (t: string) => rowsOf(path.join(path.dirname(src), 'db', `${t}.json`))
+  const abIcon = new Map<string, string>()
+  for (const r of db('ability')) if (typeof r.iconResourcePath === 'string' && r.iconResourcePath) abIcon.set(String(r.code), r.iconResourcePath)
+  const skillRow = new Map<string, Record<string, unknown>>(), abRow = new Map<string, Record<string, unknown>>()
+  const skillParent = new Map<string, string>(), abParent = new Map<string, string>()
+  for (const r of db('skill')) {
+    skillRow.set(String(r.skillCode), r)
+    for (const c of String(r.subSkills ?? '').split(',')) if (c.trim()) skillParent.set(c.trim(), String(r.skillCode))
+  }
+  for (const r of db('ability')) {
+    abRow.set(String(r.code), r)
+    for (const c of String(r.subAbilities ?? '').split(',')) if (c.trim()) abParent.set(c.trim(), String(r.code))
+  }
+  const groupRows = new Map<string, Record<string, unknown>>()
+  for (const r of db('group_buff')) groupRows.set(`group_buff|${r.grp_id}`, r)
+  for (const r of db('awake_ability_group')) groupRows.set(`awake_ability_group|${r.id}`, r)
 
   const idxDir = path.join(src, 'indexes')
   for (const f of fs.readdirSync(idxDir).filter(n => /^updates-\d{4}\.json$/.test(n)).sort()) {
@@ -138,11 +163,40 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
         if (r.table === 'ability' || r.table === 'skill') {
           textCodes.add(r.entity.replace(/_X$/, '').replace(/_[a-z]$/, ''))
           textCodes.add(r.entity)
-          const cx = (r.ctx ?? r.row ?? {}) as Record<string, unknown>
-          for (const v of [cx.parent, cx.nameCode]) if (typeof v === 'string' && v) textCodes.add(v.replace(/_nm$/, ''))
+          const cx = (r.ctx ?? {}) as Record<string, unknown>
+          const rw = (r.row ?? {}) as Record<string, unknown>
+          // ผลย่อย (_a/_b/…) ไม่มีชื่อ/คำอธิบาย/ไอคอนของตัวเอง → ใช้ของสกิล/ความสามารถหลัก (จาก subSkills / subAbilities ในตารางเกม)
+          const own = (r.table === 'skill' ? skillRow : abRow).get(r.entity)
+          const guess = r.entity.replace(/_X$/, '').replace(/_[a-z]$/, '')
+          const parent = (typeof cx.parent === 'string' && cx.parent) || (typeof rw.parent === 'string' && rw.parent) || (r.table === 'skill' ? skillParent : abParent).get(r.entity)
+            || (guess !== r.entity && (r.table === 'skill' ? skillRow : abRow).has(guess) ? guess : undefined)
+          const root = parent ? (r.table === 'skill' ? skillRow : abRow).get(parent) : undefined
+          if (parent && !cx.parent) cx.parent = parent
+          const pick = (k: string) => [own?.[k], root?.[k]].find(v => typeof v === 'string' && v) as string | undefined
+          if (!cx.iconResourcePath) { const i = (typeof rw.iconResourcePath === 'string' && rw.iconResourcePath) || pick('iconResourcePath'); if (i) cx.iconResourcePath = i }
+          const nc = pick('nameCode'), dc = pick('descriptionCode')
+          if (nc && !cx.nameCode) cx.nameCode = nc
+          if (dc) cx.descCode = dc.replace(/_desc$/, '')
+          r.ctx = cx
+          for (const v of [cx.parent, cx.nameCode, cx.descCode]) if (typeof v === 'string' && v) textCodes.add(v.replace(/_nm$/, ''))
         }
         // ช่องที่อ้างถึงสกิล (skillCode / iconSkillCode / activeSkillCode …) → ต้องมีชื่อ + ไอคอนของสกิลนั้น
         if (r.field && SKILL_REF.test(r.field)) for (const v of [r.before, r.after]) if (typeof v === 'string' && v) skillRefs.add(v)
+        if (r.field && ABILITY_REF.test(r.field)) for (const v of [r.before, r.after]) if (typeof v === 'string' && v) abilityRefs.add(v)
+        if (r.field && /^awakeAbilityGroup$|^grp_id$/.test(r.field)) for (const v of [r.before, r.after]) if (typeof v === 'string' && v) groupRefs.add(v)
+        // กลุ่มบัฟทีม / ชุดความสามารถปลุกพลัง → ชื่อ + ไอคอนจากความสามารถที่ผูกอยู่
+        if (r.table === 'group_buff' || r.table === 'awake_ability_group') {
+          const g = groupRows.get(`${r.table}|${r.entity}`)
+          if (g) {
+            const cx = (r.ctx ?? {}) as Record<string, unknown>
+            const codes = r.table === 'group_buff' ? [String(g.ability_cd ?? '')] : [1, 2, 3, 4, 5].map(i => String(g[`awakeAbilityCode${i}`] ?? '')).filter(Boolean)
+            cx.abCodes = codes.filter(Boolean)
+            const icon = abIcon.get(codes[0] ?? '') ?? abIcon.get(String(g.awakeAbilityIcon1 ?? ''))
+            if (icon) cx.iconResourcePath = icon
+            r.ctx = cx
+            for (const c of codes) if (c) abilityRefs.add(c)
+          }
+        }
         const o = overrides[r.id]
         if (o) {
           r.override = { note: o.note, by: o.by, was: { kind: r.kind, conf: r.conf } }
@@ -187,17 +241,23 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
     if (fs.existsSync(f)) { fs.mkdirSync(path.dirname(path.join(tmp, extra)), { recursive: true }); fs.copyFileSync(f, path.join(tmp, extra)) }
   }
   for (const c of skillRefs) textCodes.add(c)
-  let texts = 0
-  // ไอคอนสกิลที่ถูกอ้างถึง (ตาราง skill ปัจจุบัน) → text/icons.json { code: ไฟล์ไอคอน }
-  const icons: Record<string, string> = {}
-  const skFile = path.join(path.dirname(src), 'db', 'skill.json')
-  if (fs.existsSync(skFile) && skillRefs.size) {
-    const raw = readJson<unknown>(skFile)
-    for (const r of (Array.isArray(raw) ? raw : ((raw as { rows?: unknown[] }).rows ?? [])) as Record<string, unknown>[]) {
-      const c = String(r.skillCode ?? '')
-      if (skillRefs.has(c) && typeof r.iconResourcePath === 'string' && r.iconResourcePath) icons[c] = r.iconResourcePath
-    }
+  // ชุดความสามารถปลุกพลัง (aabgrp…) → ใช้ชื่อ/ไอคอนของความสามารถแรกในชุด: text/alias.json { กลุ่ม: รหัสความสามารถ }
+  const alias: Record<string, string> = {}
+  for (const g of groupRefs) {
+    const row = groupRows.get(`awake_ability_group|${g}`) ?? groupRows.get(`group_buff|${g}`)
+    const c = row ? String(row.awakeAbilityCode1 ?? row.ability_cd ?? '') : ''
+    if (c) { alias[g] = c; abilityRefs.add(c) }
   }
+  writeJson(path.join(tmp, 'text', 'alias.json'), alias)
+  for (const c of abilityRefs) textCodes.add(c)
+  let texts = 0
+  // ไอคอนของสกิล/ความสามารถที่ถูกอ้างถึง → text/icons.json { code: "skill_icon/…png" | "ability_icon/…png" }
+  const icons: Record<string, string> = {}
+  for (const r of skillRefs.size ? db('skill') : []) {
+    const c = String(r.skillCode ?? '')
+    if (skillRefs.has(c) && typeof r.iconResourcePath === 'string' && r.iconResourcePath) icons[c] = `skill_icon/${r.iconResourcePath}`
+  }
+  for (const c of abilityRefs) { const i = abIcon.get(c) ?? abIcon.get(c.replace(/^a(ab)/, '$1')); if (i) icons[c] = `ability_icon/${i}` }
   writeJson(path.join(tmp, 'text', 'icons.json'), icons)
   for (const [lg, m] of Object.entries(gameTexts(path.dirname(src), textCodes))) { writeJson(path.join(tmp, 'text', `${lg}.json`), m); texts = Math.max(texts, Object.keys(m).length) }
   manifest.totals = totals

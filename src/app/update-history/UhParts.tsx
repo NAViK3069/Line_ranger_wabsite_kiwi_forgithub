@@ -19,7 +19,7 @@ import { useRangerPopup } from './RangerPopup'
 import type { UhRangerKind, UhRecord } from '@/lib/updateHistoryTypes'
 import {
   BOOL_FIELDS, CONF_STYLE, ELEMENT_FIELD, ELEMENT_IMG, KIND_STYLE, TYPE_IMG, abilityIcon, catLabel, catOf, fieldLabel, fmtDateTime, fmtDelta,
-  SKILL_REF_FIELD, abilityBase, findInDesc, fmtNum, loadSkillRefIcons, fmtValue, gearIcon, kindLabel, loadGameText, numDelta, rangerThumb, skillIcon, starImg, type UhGameText,
+  ABILITY_REF_FIELD, SKILL_REF_FIELD, abilityBase, isRangerList, loadRefAlias, resUrl, statImg, findInDesc, fmtNum, loadSkillRefIcons, fmtValue, gearIcon, kindLabel, loadGameText, numDelta, rangerThumb, skillIcon, starImg, type UhGameText,
 } from '@/lib/updateHistory'
 
 /** ชื่อ/คำอธิบายในเกม (text/<ภาษา>.json ของประวัติ) — ทุกภาษารวมอังกฤษ */
@@ -56,37 +56,86 @@ function DescText({ desc, values }: { desc: string; values: unknown[] }) {
 }
 const textOf = (gt: UhGameText | null, rec: UhRecord) => {
   if (!gt) return undefined
-  const cx = (rec.ctx ?? rec.row ?? {}) as Record<string, unknown>
+  const cx = ({ ...(rec.row ?? {}), ...(rec.ctx ?? {}) }) as Record<string, unknown>
   const nc = typeof cx.nameCode === 'string' ? cx.nameCode.replace(/_nm$/, '') : ''
   const par = typeof cx.parent === 'string' ? cx.parent : ''
-  return gt[rec.entity] ?? (nc ? gt[nc] : undefined) ?? (par ? gt[par] : undefined) ?? gt[abilityBase(rec.entity)]
+  const dc = typeof cx.descCode === 'string' ? cx.descCode : ''
+  const all = [rec.entity, nc, par, dc, abilityBase(rec.entity)].filter(Boolean).map(c => gt[c]).filter(Boolean)
+  // ชื่อจากตัวแรกที่มี · คำอธิบายจากตัวแรกที่มีคำอธิบาย (ผลย่อยใช้คำอธิบายของสกิลหลัก)
+  return all.length ? { n: all.find(x => x.n)?.n, d: all.find(x => x.d)?.d } : undefined
 }
 
-/** ค่าที่เป็นรหัสสกิล → ไอคอน + ชื่อสกิลในเกม (ไม่มีชื่อ = แสดงรหัส) */
-let skIcons: Record<string, string> | null = null
-function SkillRef({ code, strong }: { code: string; strong?: boolean }) {
-  const { tSkill } = useLanguage()
+/** ค่าที่เป็นรหัสสกิล/ความสามารถ/ชุดความสามารถ → ไอคอน + ชื่อในเกม (ไม่มีชื่อในเกม = รหัส) */
+type RefKind = 'skill' | 'ability'
+type RefData = { icons: Record<string, string>; alias: Record<string, string> }
+let refData: RefData | null = null
+let refPromise: Promise<RefData> | null = null
+function useRefData() {
+  const [d, setD] = useState(refData)
+  useEffect(() => {
+    if (d) return
+    const p = (refPromise ??= Promise.all([loadSkillRefIcons(), loadRefAlias()]).then(([icons, alias]) => (refData = { icons, alias })))
+    let a = true
+    p.then(x => { if (a) setD(x) })
+    return () => { a = false }
+  }, [d])
+  return d
+}
+function useRefName() {
+  const { tSkill, tAbility } = useLanguage()
   const gt = useGameText()
-  const [icons, setIcons] = useState(skIcons)
-  useEffect(() => { if (!icons) loadSkillRefIcons().then(m => { skIcons = m; setIcons(m) }) }, [icons])
-  const name = tSkill(code, '') || gt?.[code]?.n || code
+  const d = useRefData()
+  return (code: string, kind: RefKind) => {
+    const c = d?.alias[code] ?? code
+    return (kind === 'skill' ? tSkill(c, '') : tAbility(c, '')) || gt?.[c]?.n || gt?.[abilityBase(c)]?.n || code
+  }
+}
+function CodeRef({ code, kind, strong }: { code: string; kind: RefKind; strong?: boolean }) {
+  const d = useRefData()
+  const name = useRefName()(code, kind)
+  const c = d?.alias[code] ?? code
+  const src = d ? (d.icons[c] ? resUrl(d.icons[c]) : kind === 'skill' ? skillIcon(undefined, c) : abilityIcon(undefined, c)) : null
+  const box = 'h-8 w-8 shrink-0 rounded-md bg-black/40 ring-1 ring-white/10'
   return (
     <span className={`inline-flex min-w-0 items-center gap-1.5 ${strong ? 'font-bold' : ''}`}>
-      {icons
-        ? <Img key={icons[code] ?? code} src={skillIcon(icons[code], code)} alt="" className="h-7 w-7 shrink-0 rounded-md bg-black/40 object-contain ring-1 ring-white/10" />
-        : <span className="h-7 w-7 shrink-0 rounded-md bg-black/40 ring-1 ring-white/10" aria-hidden />}
-      <span className="break-words">{name}</span>
+      {d ? <Img key={src ?? c} src={src} alt="" className={`${box} object-contain`}
+        fallback={<span className={`${box} inline-flex items-center justify-center`}><span className="material-icons-round text-[16px] text-gray-500" aria-hidden>{kind === 'skill' ? 'bolt' : 'auto_fix_high'}</span></span>} />
+        : <span className={box} aria-hidden />}
+      <span className="min-w-0 break-words">{name}</span>
     </span>
   )
 }
 
 /** รหัสสกิลเปลี่ยนแต่ชื่อในเกมเหมือนเดิม → บอกให้รู้ (ไม่อย่างนั้นดูเหมือนไม่มีอะไรเปลี่ยน) */
-function SameNameNote({ a, b }: { a: string; b: string }) {
-  const { T, tSkill } = useLanguage()
-  const gt = useGameText()
-  const n = (c: string) => tSkill(c, '') || gt?.[c]?.n || c
-  if (n(a) !== n(b)) return null
-  return <p className="mt-0.5 text-[11.5px] text-gray-500">{T('ชื่อสกิลเดิม แต่เปลี่ยนไปใช้ข้อมูลสกิลชุดใหม่', 'Same skill name, now uses a new skill entry')}</p>
+function SameNameNote({ a, b, kind }: { a: string; b: string; kind: RefKind }) {
+  const { T } = useLanguage()
+  const n = useRefName()
+  if (n(a, kind) !== n(b, kind)) return null
+  return <p className="mt-0.5 text-[11.5px] text-gray-500">{kind === 'skill'
+    ? T('ชื่อสกิลเดิม แต่เปลี่ยนไปใช้ข้อมูลสกิลชุดใหม่', 'Same skill name, now uses a new skill entry')
+    : T('ชื่อเดิม แต่เปลี่ยนไปใช้ข้อมูลความสามารถชุดใหม่', 'Same name, now uses a new ability entry')}</p>
+}
+
+/** รายชื่อเรนเจอร์ (u1450e-sg,…) → รูปเรนเจอร์ที่เพิ่ม / ที่ออก */
+function RangerListChange({ label, before, after }: { label: ReactNode; before: unknown; after: unknown }) {
+  const { T } = useLanguage()
+  const list = (v: unknown) => (typeof v === 'string' ? v.split(',').map(x => x.trim()).filter(Boolean) : [])
+  const b = list(before), a = list(after)
+  const add = a.filter(x => !b.includes(x)), del = b.filter(x => !a.includes(x))
+  const row = (ids: string[], t: string, cls: string, icon: string) => ids.length > 0 && (
+    <div className="mt-1.5">
+      <p className={`flex items-center gap-1 text-[12px] font-semibold ${cls}`}><span className="material-icons-round text-[15px]" aria-hidden>{icon}</span>{t} {ids.length}</p>
+      <div className="mt-1 flex flex-wrap gap-1">{ids.map(id => <RangerFace key={id} id={id} size={40} />)}</div>
+    </div>
+  )
+  return (
+    <div className="min-w-0">
+      {label}
+      <p className="text-[15px] tabular-nums text-gray-300">{T(`${b.length} ตัว`, `${b.length}`)} <span className="material-icons-round align-middle text-[15px] text-gray-500" aria-hidden>arrow_forward</span> <b className="text-white">{T(`${a.length} ตัว`, `${a.length}`)}</b></p>
+      {row(add, T('เพิ่มเข้ากลุ่ม', 'Added'), 'text-emerald-300', 'add_circle')}
+      {row(del, T('ออกจากกลุ่ม', 'Removed'), 'text-rose-300', 'remove_circle')}
+    </div>
+  )
 }
 
 /** สรุปผลในเกม ก่อน → หลัง: แยกเป็นส่วน ๆ (คั่นด้วย ·) · ส่วนที่เปลี่ยนเป็นตัวหนาสีเหลือง */
@@ -206,8 +255,13 @@ export function ValueChange({ field, before, after, kind, raw, desc, quote = tru
   const { lang, T } = useLanguage()
   const hit0 = desc ? findInDesc(desc, after, /^buffFactor$|Factor$/.test(field) && field !== 'subBuffFactor') : null
   if (hit0?.scale === 100) pct = true
-  const fieldImg = FIELD_IMG[field]
-  const isRef = (v: unknown) => !raw && SKILL_REF_FIELD.test(field) && typeof v === 'string' && !!v
+  const fieldImg = FIELD_IMG[field] ?? statImg(field)
+  const refKind: RefKind | null = raw ? null : SKILL_REF_FIELD.test(field) ? 'skill' : ABILITY_REF_FIELD.test(field) ? 'ability' : null
+  const none = T('ไม่มี', 'None')
+  const isRef = (v: unknown) => !!refKind && typeof v === 'string' && !!v && v !== none
+  // ช่องอ้างอิงที่ว่าง = ไม่มีสกิล/ความสามารถ
+  if (refKind && (before === '' || before == null)) before = none
+  if (refKind && (after === '' || after == null)) after = none
   // ธาตุ (ไม่ใช่ไร้ธาตุ) → ไอคอนธาตุคู่กับชื่อเสมอ
   const elIcon = (v: unknown) => {
     const k = typeof v === 'string' ? v.toLowerCase() : ''
@@ -238,6 +292,7 @@ export function ValueChange({ field, before, after, kind, raw, desc, quote = tru
       </div>
     )
   }
+  if (!raw && (isRangerList(before) || isRangerList(after))) return <RangerListChange label={lbl} before={before} after={after} />
   const hit = hit0
   const u = sec || hit?.unit === 'sec' ? ` ${T('วินาที', 'sec')}` : hit?.unit === '%' ? '%' : ''
   const nd = numDelta(before, after)
@@ -252,13 +307,13 @@ export function ValueChange({ field, before, after, kind, raw, desc, quote = tru
         {isBool && <BoolIcon v={before} />}
         {elIcon(before)}
         {isRef(before)
-          ? <span className="text-gray-300"><SkillRef code={before as string} /></span>
+          ? <span className="text-gray-300"><CodeRef code={before as string} kind={refKind!} /></span>
           : <span className="text-gray-300 line-through decoration-white/25 break-words whitespace-pre-line">{fmtValue(field, before, lang)}{typeof before === 'number' && u}</span>}
         <span className="material-icons-round text-[15px] text-gray-500" aria-hidden>arrow_forward</span>
         {isBool && <BoolIcon v={after} />}
         {elIcon(after)}
         {isRef(after)
-          ? <span className={s.text}><SkillRef code={after as string} strong /></span>
+          ? <span className={s.text}><CodeRef code={after as string} kind={refKind!} strong /></span>
           : <span className={`font-bold ${s.text} break-words whitespace-pre-line`}>{fmtValue(field, after, lang)}{typeof after === 'number' && u}</span>}
         {nd && !isBool && (
           <span className={`rounded px-1.5 text-[12px] font-semibold ${s.bg} ${s.text}`}>
@@ -266,7 +321,7 @@ export function ValueChange({ field, before, after, kind, raw, desc, quote = tru
           </span>
         )}
       </div>
-      {isRef(before) && isRef(after) && <SameNameNote a={before as string} b={after as string} />}
+      {isRef(before) && isRef(after) && <SameNameNote a={before as string} b={after as string} kind={refKind!} />}
       {nd && !isBool && <Bars before={before as number} after={after as number} kind={kind} />}
       {hit && quote && <DescHit hit={hit} />}
     </div>
@@ -297,10 +352,11 @@ const EVO_MAT: Record<string, { th: string; en: string }> = {
 
 /** ไอคอนของสิ่งที่เปลี่ยน (สกิล/ความสามารถ/เกียร์/เรนเจอร์) จากรูปเกมจริง */
 export function EntityIcon({ rec, size = 42 }: { rec: UhRecord; size?: number }) {
-  const ctx = (rec.ctx ?? rec.row ?? {}) as Record<string, unknown>
+  const ctx = ({ ...(rec.row ?? {}), ...(rec.ctx ?? {}) }) as Record<string, unknown>
   let src: string | null = null
   if (rec.table === 'skill') src = skillIcon(ctx.iconResourcePath, (ctx.parent as string) ?? rec.entity)
   else if (rec.table === 'ability') src = abilityIcon(ctx.iconResourcePath, rec.entity)
+  else if ((rec.table === 'group_buff' || rec.table === 'awake_ability_group') && ctx.iconResourcePath) src = abilityIcon(ctx.iconResourcePath)
   else if (rec.table === 'game_item_equip') src = gearIcon(rec.entity)
   else if (rec.table === 'unit' || rec.table === 'unit_reinforce_rate') src = rangerThumb(rec.entity)
   else if (rec.table === 'game_item') {
@@ -376,7 +432,7 @@ export function useEntityName() {
   }
   return (rec: UhRecord): string => {
     const e = rec.entity
-    const ctx = (rec.ctx ?? rec.row ?? {}) as Record<string, unknown>
+    const ctx = ({ ...(rec.row ?? {}), ...(rec.ctx ?? {}) }) as Record<string, unknown>
     if (rec.names) {
       const n = rec.names[lang] || rec.names.en || e
       return /^unit_eqip_(skl_plus_)?attr$/.test(rec.table) ? `${T('ออปชันเกียร์', 'Gear option')}: ${n}` : n
@@ -399,6 +455,12 @@ export function useEntityName() {
       return tAbility(e, '') || (nc ? tAbility(nc, '') : '') || (abilityKindName(ctx, T) ? `${abilityKindName(ctx, T)}${e.match(/_0*(\d+)$/) ? ` #${e.match(/_0*(\d+)$/)![1]}` : ''}` : '') || e
     }
     if (rec.table === 'game_item_equip') return tGear(e, e)
+    if (rec.table === 'group_buff' || rec.table === 'awake_ability_group') {
+      const ab = Array.isArray(ctx.abCodes) ? (ctx.abCodes as string[]) : []
+      const ns = [...new Set(ab.map(c => tAbility(c, '') || gt?.[abilityBase(c)]?.n || '').filter(Boolean))]
+      const kindName = rec.table === 'group_buff' ? T('บัฟกลุ่ม', 'Group buff') : T('ชุดความสามารถปลุกพลัง', 'Awakening ability set')
+      return ns.length ? `${kindName}: ${ns.join(' / ')}` : `${kindName} ${e}`
+    }
     if (rec.table === 'game_item') return mats?.get(e)?.[lang] || mats?.get(e)?.en || e
     return e
   }
@@ -425,11 +487,13 @@ export function RecordRow({ rec, raw, showSource, showRangers = true, note }: { 
   const { T, lang } = useLanguage()
   const name = useEntityName()(rec)
   const gt = useGameText()
-  const desc = rec.table === 'ability' || rec.table === 'skill' ? textOf(gt, rec)?.d : undefined
+  const grpAb = (rec.table === 'group_buff' || rec.table === 'awake_ability_group') && Array.isArray((rec.ctx as Record<string, unknown> | undefined)?.abCodes)
+    ? ((rec.ctx as Record<string, unknown>).abCodes as string[])[0] : undefined
+  const desc = rec.table === 'ability' || rec.table === 'skill' ? textOf(gt, rec)?.d : grpAb ? (gt?.[grpAb]?.d ?? gt?.[abilityBase(grpAb)]?.d) : undefined
   const rt = String(((rec.ctx ?? {}) as Record<string, unknown>).reinforceType ?? '')
   const pct = /^unit_eqip_(skl_plus_)?attr$/.test(rec.table) && /(_MUL|PROB|RATE)/.test(rt)
   // ผลย่อยของความสามารถ (ab231_bloodlust_a): ไม่โชว์คำอธิบายยาวซ้ำทุกข้อ → โชว์เฉพาะประโยคที่เกี่ยว
-  const isSub = rec.table === 'ability' && !!desc && !gt?.[rec.entity]
+  const isSub = rec.table === 'ability' && !!desc && !gt?.[rec.entity]?.d
   const cx = (rec.ctx ?? {}) as Record<string, unknown>
   const bft = typeof cx.buffFactorType === 'string' && cx.buffFactorType !== 'NONE' ? statLabel(cx.buffFactorType) : null
   // ความหมายของแต่ละช่อง: ตรรกะเดียวกับป๊อปอัปเรนเจอร์ (abilityFieldMeaning) → ชื่อ + หน่วย
@@ -501,7 +565,7 @@ export function RecordRow({ rec, raw, showSource, showRangers = true, note }: { 
         </div>
       </div>
       {/* ชั้นที่ 2: คำอธิบายในเกม (เต็มความกว้าง) */}
-      {desc && rec.table === 'ability' && !isSub && <DescText desc={desc} values={rec.op === 'mod' ? (rec.field ? [rec.after] : Object.values(rec.changes ?? {}).map(c => c[1])) : []} />}
+      {desc && (rec.table === 'skill' || !isSub) && <DescText desc={desc} values={rec.op === 'mod' ? (rec.field ? [rec.after] : Object.values(rec.changes ?? {}).map(c => c[1])) : []} />}
       {/* รายละเอียด = ชั้นแยกเต็มความกว้างใต้หัวรายการ */}
       {(body || showRangers || showSource) && (
         <div className="mt-2.5 space-y-2 rounded-lg bg-[#1a1030] p-2.5 ring-1 ring-white/[0.06] empty:hidden">

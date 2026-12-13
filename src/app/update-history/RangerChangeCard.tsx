@@ -31,7 +31,7 @@ export function RangerHeader({ id, kind, date, extra, open: isOpen }: { id: stri
   const guard = isGuardian(id)
   const evo = guard ? null : (book?.evolution as keyof typeof EVO_LABEL | null) ?? evoOf(id)
   return (
-    <div className="flex items-center gap-2.5 sm:gap-3">
+    <div className="flex items-start gap-2.5 sm:items-center sm:gap-3">
       <RangerFace id={id} size={52} kind={kind} />
       <div className="min-w-0 flex-1">
         <p className="font-bold text-[15px] leading-snug text-white break-words sm:text-[16.5px]">{tRanger(id, id)}</p>

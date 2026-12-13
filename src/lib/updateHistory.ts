@@ -62,8 +62,25 @@ function findNum(desc: string, v: number): { line: string; at: number; len: numb
 
 /** ไอคอนของสกิลที่ช่องต่าง ๆ อ้างถึง (skillCode / iconSkillCode …) */
 export const loadSkillRefIcons = () => getJson<Record<string, string>>('text/icons.json').catch(() => ({}) as Record<string, string>)
-/** ช่องที่ค่าเป็นรหัสสกิล */
+/** รหัสกลุ่ม → รหัสความสามารถที่ใช้แทนชื่อ/ไอคอน */
+export const loadRefAlias = () => getJson<Record<string, string>>('text/alias.json').catch(() => ({}) as Record<string, string>)
+/** ช่องที่ค่าเป็นรหัสสกิล / รหัสความสามารถ */
 export const SKILL_REF_FIELD = /[sS]kill(Code)?\d*$/
+export const ABILITY_REF_FIELD = /[aA]bility(Category)?(Code|Icon)\d*$|^ability_cd$|^awakeAbilityGroup$/
+/** ค่าที่เป็นรายชื่อเรนเจอร์คั่นด้วยจุลภาค (u1450e-sg,u1450h-sg,…) */
+export const isRangerList = (v: unknown): v is string => typeof v === 'string' && /^(u\d|g\d)[\w-]*(,\s*(u\d|g\d)[\w-]*)+$/.test(v.trim())
+/** ไอคอนค่าพลัง (รูปเดียวกับหน้ารายละเอียดเรนเจอร์) */
+export function statImg(field: string): string | null {
+  if (/^maxLeonardPoint$/.test(field)) return '/gacha/images/leonardpoint.png'
+  if (/^(summonEnergy|energyReward|needEnergy|maxEnergy|mineral)/i.test(field)) return '/gacha/images/mineral.png'
+  if (/(^|[a-z])(hp|Hp)(IncreaseAmount|$)|^(initial|final)Hp|^hp$|HpMax$/.test(field) && !/Rate$|HitPoint/.test(field)) return '/gacha/images/hp.png'
+  if (/[dD]efen[cs]e/.test(field)) return '/gacha/images/def.png'
+  if (/^(initial|final)Attack$|^attack(IncreaseAmount(Max)?)?$|^specialAttack(Delta(Max)?)?$|^attackDelta(Max)?$/.test(field)) return '/gacha/images/atk.png'
+  if (/^(maxTalentGrade|talentGroup)$/.test(field)) return '/gacha/images/tlt4.png'
+  return null
+}
+/** ไฟล์ไอคอนจาก text/icons.json ("skill_icon/x.png" / "ability_icon/x.png") → URL */
+export const resUrl = (p: string) => `${RES}/${p}`
 
 export const loadEntities = () => getJson<Record<string, string[]>>('indexes/entities.json')
 
@@ -215,7 +232,54 @@ export function fieldLabel(field: string, raw: boolean): string {
   if (field === '__file__') return tr('ชื่อไฟล์', 'File name')
   if (field === '__pk__') return tr('คีย์หลักของตาราง', 'Primary key')
   const l = FIELD_LABEL[field]
-  return l ? trT(l) : humanize(field)
+  if (l) return trT(l)
+  // ชื่อที่มีเลขลำดับ (reward4Code / stageCodeLv5 / artifactId12) → ป้ายตามรูปแบบ + เลข
+  const n = field.match(/\d+/)?.[0] ?? ''
+  const p = PATTERN_LABEL[field.replace(/\d+/g, '')]
+  if (p) { const t = trT(p); return t.includes('{n}') ? t.replace('{n}', n).replace(/\s+$/, '') : n ? `${t} ${n}` : t }
+  return humanize(field)
+}
+/** ป้ายตามรูปแบบชื่อคอลัมน์ (ตัดตัวเลขออกก่อนเทียบ) · {n} = ตัวเลขในชื่อ */
+const PATTERN_LABEL: Record<string, { th: string; en: string }> = {
+  itemName: { th: 'ชื่อไอเทม', en: 'Item name' }, itemDescription: { th: 'คำอธิบายไอเทม', en: 'Item description' },
+  attack: { th: 'พลังโจมตี', en: 'Attack' }, hp: { th: 'HP', en: 'HP' }, maxEnergy: { th: 'พลังงานสูงสุด', en: 'Max energy' },
+  needEnergy: { th: 'พลังงานที่ต้องใช้', en: 'Energy needed' }, data: { th: 'ข้อมูลด่าน', en: 'Stage data' }, point: { th: 'แต้ม', en: 'Points' },
+  towerBossDamageDecrease: { th: 'ลดดาเมจที่บอสป้อมได้รับ', en: 'Tower boss damage reduction' }, stageName: { th: 'ชื่อด่าน', en: 'Stage name' },
+  stageCodeLv: { th: 'ด่าน เลเวล {n}', en: 'Stage (level {n})' }, stageTypeLv: { th: 'ประเภทด่าน เลเวล {n}', en: 'Stage type (level {n})' },
+  rewardCode: { th: 'รางวัล {n}', en: 'Reward {n}' }, rewardType: { th: 'ประเภทรางวัล {n}', en: 'Reward {n} type' },
+  rewardAmount: { th: 'จำนวนรางวัล {n}', en: 'Reward {n} amount' }, rewardCount: { th: 'จำนวนรางวัล {n}', en: 'Reward {n} count' },
+  rewardWeight: { th: 'โอกาสสุ่มรางวัล {n} (น้ำหนัก)', en: 'Reward {n} weight' },
+  firstRewardCode: { th: 'รางวัลเคลียร์ครั้งแรก {n}', en: 'First-clear reward {n}' }, firstRewardType: { th: 'ประเภทรางวัลเคลียร์ครั้งแรก {n}', en: 'First-clear reward {n} type' },
+  firstRewardAmount: { th: 'จำนวนรางวัลเคลียร์ครั้งแรก {n}', en: 'First-clear reward {n} amount' },
+  isDisplayFirstRewardUI: { th: 'แสดงรางวัลเคลียร์ครั้งแรก', en: 'Show first-clear reward' },
+  artifactReward: { th: 'อาร์ติแฟกต์รางวัล {n}', en: 'Artifact reward {n}' }, artifactId: { th: 'อาร์ติแฟกต์ {n}', en: 'Artifact {n}' },
+  rate: { th: 'อัตรา {n}', en: 'Rate {n}' }, rewardCoin: { th: 'เหรียญรางวัล', en: 'Coin reward' }, reward_info: { th: 'ข้อมูลรางวัล', en: 'Reward info' },
+  shadowCenterX: { th: 'ตำแหน่งเงา X', en: 'Shadow X' }, shadowCenterY: { th: 'ตำแหน่งเงา Y', en: 'Shadow Y' },
+  faceCenterX: { th: 'ตำแหน่งใบหน้า X', en: 'Face X' }, faceCenterY: { th: 'ตำแหน่งใบหน้า Y', en: 'Face Y' },
+  bgRsourceId: { th: 'ฉากหลัง', en: 'Background' }, needHeart: { th: 'หัวใจที่ใช้', en: 'Hearts needed' },
+  admissionRestrictionCount: { th: 'จำกัดจำนวนครั้งที่เข้าเล่น', en: 'Entry limit' }, enemyTowerHp: { th: 'HP ป้อมศัตรู', en: 'Enemy tower HP' },
+  buttonPointX: { th: 'ตำแหน่งปุ่ม X', en: 'Button X' }, buttonPointY: { th: 'ตำแหน่งปุ่ม Y', en: 'Button Y' },
+  distance: { th: 'ระยะทางด่าน', en: 'Stage distance' }, stageDistance: { th: 'ระยะทางด่าน', en: 'Stage distance' },
+  enemyTowerCode: { th: 'ป้อมศัตรู', en: 'Enemy tower' }, pointCond: { th: 'แต้มที่ต้องได้ {n}', en: 'Points needed {n}' },
+  difficulty: { th: 'ความยาก', en: 'Difficulty' }, nextTileCode: { th: 'ช่องถัดไป {n}', en: 'Next tile {n}' },
+  start_ymdt: { th: 'เวลาเริ่ม', en: 'Start' }, end_ymdt: { th: 'เวลาสิ้นสุด', en: 'End' }, timeLimit: { th: 'เวลาจำกัด', en: 'Time limit' },
+  posX: { th: 'ตำแหน่ง X', en: 'Position X' }, posY: { th: 'ตำแหน่ง Y', en: 'Position Y' }, tileType: { th: 'ประเภทช่อง', en: 'Tile type' },
+  stat_inc_amt: { th: 'ค่าที่เพิ่มต่อขั้น', en: 'Increase per step' }, bossLevel: { th: 'เลเวลบอส', en: 'Boss level' },
+  generalDefenceDeltaMax: { th: 'DEF กายต่อเลเวล (สูงสุด)', en: 'Phys DEF per level (max)' },
+  specialDefenceDeltaMax: { th: 'DEF เวทต่อเลเวล (สูงสุด)', en: 'Magic DEF per level (max)' },
+  specialAttackDeltaMax: { th: 'พลังเวทต่อเลเวล (สูงสุด)', en: 'Magic ATK per level (max)' },
+  spcl_area_nm: { th: 'ชื่อพื้นที่พิเศษ', en: 'Special area name' },
+  iconAbilityCode: { th: 'ไอคอนความสามารถ {n}', en: 'Ability {n} icon' }, abilityCategoryCode: { th: 'ชนิดความสามารถ {n}', en: 'Ability {n} category' },
+  awakeAbilityCode: { th: 'ความสามารถปลุกพลัง {n}', en: 'Awakening ability {n}' },
+  awakeAbilityCategoryCode: { th: 'ชนิดความสามารถปลุกพลัง {n}', en: 'Awakening ability {n} category' },
+  awakeAbilityIcon: { th: 'ไอคอนความสามารถปลุกพลัง {n}', en: 'Awakening ability {n} icon' },
+  awakeAbilityRate: { th: 'โอกาสได้ความสามารถปลุกพลัง {n}', en: 'Awakening ability {n} chance' },
+  awakeAbilityGroup: { th: 'ชุดความสามารถปลุกพลัง', en: 'Awakening ability set' },
+  rangers: { th: 'เรนเจอร์ในกลุ่ม', en: 'Rangers in group' }, ability_cd: { th: 'ความสามารถของกลุ่ม', en: 'Group ability' },
+  skillProjectileMoveSpeed: { th: 'ความเร็วกระสุนสกิล {n}', en: 'Skill {n} projectile speed' },
+  projectileMoveSpeed: { th: 'ความเร็วกระสุน', en: 'Projectile speed' }, skillAttackType: { th: 'ประเภทการโจมตีสกิล {n}', en: 'Skill {n} attack type' },
+  skillHitPointRate: { th: 'อัตราตำแหน่งโดนสกิล {n}', en: 'Skill {n} hit point rate' },
+  potentialStatGroup: { th: 'กลุ่มค่าพลังศักยภาพ', en: 'Potential stat group' },
 }
 /** ชื่อคอลัมน์ที่ไม่มีในตาราง → คำอ่านได้ (rewardItemCode → Reward item code · grth_val1 → Grth val 1) */
 function humanize(f: string): string {

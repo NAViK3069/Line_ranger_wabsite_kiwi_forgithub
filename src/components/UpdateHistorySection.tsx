@@ -14,6 +14,7 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import type { UhRangerIndex, UhRangerKind, UhRecord, UhManifest } from '@/lib/updateHistoryTypes'
 import { KIND_STYLE, fieldLabel, fmtDate, fmtNum, kindLabel, loadManifest, loadPatch, loadRangerIndex } from '@/lib/updateHistory'
 import { KindBadge, RecordRow } from '@/app/update-history/UhParts'
+import { useTRanger } from '@/app/update-history/RangerTile'
 
 const MAX_PATCHES = 40
 const evoCache = new Map<string, string[]>()
@@ -31,7 +32,8 @@ function useVisible<T extends Element>() {
 }
 
 export default function UpdateHistorySection({ rangerId }: { rangerId: string }) {
-  const { T, lang, tRanger } = useLanguage()
+  const { T, lang } = useLanguage()
+  const tRanger = useTRanger()
   const [ref, seen] = useVisible<HTMLElement>()
   const [idx, setIdx] = useState<UhRangerIndex | null>(null)
   const [man, setMan] = useState<UhManifest | null>(null)

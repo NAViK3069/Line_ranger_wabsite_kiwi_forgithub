@@ -10,7 +10,7 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import { apiFetch, LERICO_ORIGIN } from '@/lib/staticApi'
 import { skillEffectLabel } from '@/lib/skillDetail'
 import type { SkillGame } from '@/lib/rangerGameCalc'
-import { RangerTile, RoundFace, isGuardian, useBookRow } from './RangerTile'
+import { RangerTile, RoundFace, isGuardian, useBookRow, useTRanger } from './RangerTile'
 import SkillEffectDiff, { EFFECT_FIELDS, hasEffectCtx } from './SkillEffectDiff'
 import ImageLightbox from './ImageLightbox'
 import SoundPopup, { isSoundRec, soundInfo } from './SoundPopup'
@@ -108,7 +108,7 @@ export function Img({ src, alt = '', className = '', fallback }: { src: string |
 /** popup = กดแล้วเปิดป๊อปอัปเรนเจอร์ (เฉพาะในหน้าที่มี RangerPopupProvider) */
 export function RangerFace({ id, size = 44, className = '', popup = true, enemy = false }: { id: string; size?: number; kind?: UhRangerKind; className?: string; popup?: boolean; enemy?: boolean }) {
   const open = useRangerPopup()
-  const { tRanger } = useLanguage()
+  const tRanger = useTRanger()
   // ผู้พิทักษ์ / บอส / ศัตรู → รูปวงกลม (ไม่มีหน้ารายละเอียดเรนเจอร์ให้เปิด)
   if (isGuardian(id) || enemy) return <RoundFace id={id} size={size} className={className} tone={isGuardian(id) ? 'guardian' : 'enemy'} title={tRanger(id, '') || undefined} />
   return <RangerTile id={id} size={size} className={className} onClick={popup && open ? () => open(id) : undefined} />
@@ -228,7 +228,8 @@ function abilityKindName(ctx: Record<string, unknown>, T: (a: string, b: string)
 }
 
 export function useEntityName() {
-  const { T, lang, tRanger, tSkill: tSkill0, tAbility: tAbility0, tGear } = useLanguage()
+  const { T, lang, tSkill: tSkill0, tAbility: tAbility0, tGear } = useLanguage()
+  const tRanger = useTRanger()
   const mats = useMaterials(true)
   const gt = useGameText()
   const tSkill = (c: string, fb: string) => tSkill0(c, '') || gt?.[c]?.n || fb
@@ -369,7 +370,7 @@ export function RecordRow({ rec, raw, showSource, showRangers = true, note }: { 
 
 /** รูปเจ้าของสกิล/ค่า — เรนเจอร์กดเปิดป๊อปอัปได้ · ศัตรู/บอส/ผู้พิทักษ์ แสดงรูปอย่างเดียว */
 function Owners({ ids, label, enemy }: { ids: string[]; label: string; enemy: boolean }) {
-  const { tRanger } = useLanguage()
+  const tRanger = useTRanger()
   const max = 8
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -432,7 +433,8 @@ function SoundButton({ rec, size = 42 }: { rec: UhRecord; size?: number }) {
 }
 
 function ResourceFacts({ rec }: { rec: UhRecord }) {
-  const { T, lang, tRanger } = useLanguage()
+  const { T, lang } = useLanguage()
+  const tRanger = useTRanger()
   const r = rec.res!
   const kb = (b: number) => `${fmtNum(+(b / 1024).toFixed(1), lang)} KB`
   const fl = r.files

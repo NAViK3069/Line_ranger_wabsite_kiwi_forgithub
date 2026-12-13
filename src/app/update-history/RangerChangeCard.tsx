@@ -11,7 +11,7 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import type { UhRangerKind, UhRecord } from '@/lib/updateHistoryTypes'
 import { KIND_STYLE, evoOf, fieldLabel, fmtDate, fmtValue, skillIcon } from '@/lib/updateHistory'
 import { ConfBadge, Img, KindBadge, RangerFace, RecordRow, SourceLine, ValueChange, gameText, useEntityName } from './UhParts'
-import { useBookRow, isGuardian, guardianStar } from './RangerTile'
+import { useBookRow, isGuardian, guardianStar, useTRanger } from './RangerTile'
 import { useRangerPopup } from './RangerPopup'
 import SkillEffectDiff, { EFFECT_FIELDS, hasEffectCtx } from './SkillEffectDiff'
 import TalentCompare, { talentRoot } from './TalentCompare'
@@ -24,7 +24,8 @@ const EVO_LABEL: Record<string, { th: string; en: string; cls: string }> = {
 }
 
 export function RangerHeader({ id, kind, date, extra, open: isOpen }: { id: string; kind: UhRangerKind; date?: number; extra?: React.ReactNode; open?: boolean }) {
-  const { T, lang, tRanger } = useLanguage()
+  const { T, lang } = useLanguage()
+  const tRanger = useTRanger()
   const popup = useRangerPopup()
   const book = useBookRow(id)
   const guard = isGuardian(id)

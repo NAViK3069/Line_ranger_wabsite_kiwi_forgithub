@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import SiteHeader from '@/components/SiteHeader'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { useTRanger } from './RangerTile'
 import { SFX, useSound } from '@/contexts/SoundContext'
 import { usePageLoading } from '@/lib/pageLoading'
 import { makeTextMatcher, useSearchIndex } from '@/lib/searchIndex'
@@ -118,7 +119,8 @@ export function evalUpdate(u: UhUpdate, f: Filters, kinds: Set<UhKind> | null): 
 }
 
 export default function UpdateHistoryPage() {
-  const { T, lang, tRanger } = useLanguage()
+  const { T, lang } = useLanguage()
+  const tRanger = useTRanger()
   const { play } = useSound()
   const [man, setMan] = useState<UhManifest | null>(null)
   const [failed, setFailed] = useState(false)
@@ -248,6 +250,12 @@ export default function UpdateHistoryPage() {
 
   // ── permalink: เปิดอัปเดตจาก ?u= แล้วเลื่อนไปที่การ์ด ──
   const scrolled = useRef(false)
+  /** ปุ่ม "ดูอัปเดตนี้": เปิดการ์ด + เลื่อนไปหา (ถ้าตัวกรองซ่อนอยู่ → ล้างตัวกรองก่อน) */
+  const goTo = (id: string) => {
+    if (!visible.some(x => x.u.id === id)) resetAll()
+    setOpenCard(id); setOpenId(id); scrolled.current = false
+    setTimeout(() => document.getElementById(`upd-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200)
+  }
   useEffect(() => {
     if (!openId || scrolled.current || !updates.length) return
     const i = visible.findIndex(x => x.u.id === openId)
@@ -306,7 +314,7 @@ export default function UpdateHistoryPage() {
 
         {man && f && (
           <>
-            <Hero man={man} updates={updates} loadedAll={loadedAll} />
+            <Hero man={man} updates={updates} loadedAll={loadedAll} onGo={goTo} />
 
             {view === 'timeline' && (
               <>
@@ -417,8 +425,9 @@ function BackToTop() {
 }
 
 // ── หัวหน้า — เรียบ: ชื่อ + คำอธิบาย · การ์ดอัปเดตล่าสุด · บรรทัดข้อมูลบรรทัดเดียว ──
-function Hero({ man, updates, loadedAll }: { man: UhManifest; updates: UhUpdate[]; loadedAll: boolean }) {
+function Hero({ man, updates, loadedAll, onGo }: { man: UhManifest; updates: UhUpdate[]; loadedAll: boolean; onGo: (id: string) => void }) {
   const { T, lang } = useLanguage()
+  const { play } = useSound()
   const latest = useMemo(() => updates.find(u => !u.stamp) ?? null, [updates])
   const faces = useMemo(() => {
     if (!latest) return [] as string[]
@@ -474,7 +483,7 @@ function Hero({ man, updates, loadedAll }: { man: UhManifest; updates: UhUpdate[
                 {latestKinds.map(([k, n]) => <KindBadge key={k} kind={k} count={n} small />)}
               </p>
             )}
-            <Link href={`/update-history?u=${latest.id}`}
+            <Link href={`/update-history?u=${latest.id}`} onClick={e => { e.preventDefault(); play(SFX.select); onGo(latest.id) }}
               className="mt-2.5 flex h-10 items-center justify-center gap-1 rounded-lg bg-emerald-500/20 text-[13px] font-semibold text-emerald-100 ring-1 ring-emerald-300/40 transition-colors hover:bg-emerald-500/30">
               {T('ดูอัปเดตนี้', 'View this update')}
               <span className="material-icons-round text-[17px]" aria-hidden>arrow_forward</span>
@@ -645,7 +654,7 @@ function Toggle({ on, set, label, title }: { on: boolean; set: (v: boolean) => v
 }
 
 function RangerName({ id }: { id: string }) {
-  const { tRanger } = useLanguage()
+  const tRanger = useTRanger()
   return <span className="text-white">{tRanger(id, id)}</span>
 }
 

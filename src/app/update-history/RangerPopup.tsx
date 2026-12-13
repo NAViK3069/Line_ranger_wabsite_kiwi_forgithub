@@ -9,6 +9,7 @@
 import dynamic from 'next/dynamic'
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { useTRanger } from './RangerTile'
 import { rangerThumb } from '@/lib/updateHistory'
 
 const GachaRangerDetailPopup = dynamic(() => import('@/components/GachaRangerDetailPopup'), { ssr: false })
@@ -17,7 +18,7 @@ const Ctx = createContext<((id: string) => void) | null>(null)
 export const useRangerPopup = () => useContext(Ctx)
 
 export function RangerPopupProvider({ children }: { children: ReactNode }) {
-  const { tRanger } = useLanguage()
+  const tRanger = useTRanger()
   const [id, setId] = useState<string | null>(null)
   const open = useCallback((g: string) => setId(g), [])
   return (

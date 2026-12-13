@@ -10,7 +10,7 @@
 // ====================================================
 
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { apiFetch, LERICO_ORIGIN } from '@/lib/staticApi'
 import { evoOf } from '@/lib/updateHistory'
@@ -18,6 +18,23 @@ import { useIconUrl } from '../infinity-tower/atlas'
 
 export interface BookRow { id: string; grade: number | null; element: string | null; type: string | null; evolution: string | null }
 type Face = [number, number]
+
+// ── ชื่อเรนเจอร์: ภาษาที่ไม่มีข้อความเกม (อังกฤษ / อินโด) → ชื่ออังกฤษจาก /data/translations/en-names.json ──
+let enNames: Record<string, string> | null = null
+let enNamesP: Promise<Record<string, string>> | null = null
+export function useTRanger(): (id: string, fallback: string) => string {
+  const { lang, tRanger } = useLanguage()
+  const [m, setM] = useState(enNames)
+  const need = !['th', 'ko', 'zh', 'ja'].includes(lang)
+  useEffect(() => {
+    if (!need || m) return
+    let a = true
+    enNamesP ??= apiFetch('/api/translations/en?only=names').then(r => (r.ok ? r.json() : {})).catch(() => ({}))
+    enNamesP.then(x => { enNames = x; if (a) setM(x) })
+    return () => { a = false }
+  }, [need, m])
+  return useCallback((id: string, fb: string) => tRanger(id, '') || (need ? m?.[`${id}_nm`] : '') || fb, [tRanger, m, need])
+}
 
 let bookPromise: Promise<Map<string, BookRow>> | null = null
 /** ข้อมูลหัวการ์ด (ดาว/ธาตุ/สาย) จาก Ranger Book — โหลดครั้งเดียว */
@@ -111,7 +128,7 @@ function FaceImg({ id, face }: { id: string; face: Face | null }) {
 
 /** การ์ดเรนเจอร์แบบเทียร์ลิสต์ — size = ความกว้างการ์ด (ดาวยื่นขึ้นเหนือขอบบน ~6% · badges = ธาตุ/สาย ซ่อนได้ตอนการ์ดเล็กมาก) */
 export function RangerTile({ id, size = 44, badges = size >= 34, className = '', onClick }: { id: string; size?: number; badges?: boolean; className?: string; onClick?: () => void }) {
-  const { tRanger } = useLanguage()
+  const tRanger = useTRanger()
   const { book, face } = useCardData(id)
   const grade = book?.grade ?? 0
   const evo = book?.evolution ?? evoOf(id)

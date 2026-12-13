@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { useTRanger } from './RangerTile'
 import { useSound } from '@/contexts/SoundContext'
 import { holdBgm } from '@/components/BackgroundMusic'
 import { LERICO_ORIGIN } from '@/lib/staticApi'
@@ -34,7 +35,8 @@ export function soundInfo(name: string): { kind: [string, string] | null; ranger
 const fmtT = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00')
 
 export default function SoundPopup({ rec, onClose }: { rec: UhRecord; onClose: () => void }) {
-  const { T, tRanger } = useLanguage()
+  const { T } = useLanguage()
+  const tRanger = useTRanger()
   const { volume } = useSound()
   const r = rec.res!
   const versions = [

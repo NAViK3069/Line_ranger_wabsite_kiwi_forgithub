@@ -63,7 +63,7 @@ export default function LeonardMascot({ className = '', onTalk }: { className?: 
         if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr) }
         ctx.setTransform(1, 0, 0, 1, 0, 0)
         ctx.clearRect(0, 0, cv.width, cv.height)
-        const zoom = Math.min((cv.width * 0.96) / (x1 - x0), (cv.height * 0.96) / (y1 - y0))
+        const zoom = Math.min(cv.width / (x1 - x0), cv.height / (y1 - y0))
         // ยืนชิดขอบล่าง กึ่งกลางแนวนอน
         const ox = cv.width / 2 - pivot * zoom
         const oy = cv.height - y1 * zoom - cv.height * 0.01

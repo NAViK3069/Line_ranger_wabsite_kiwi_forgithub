@@ -445,18 +445,18 @@ function Hero({ man, updates, loadedAll, onGo }: { man: UhManifest; updates: UhU
       <span className="pointer-events-none absolute -right-10 -bottom-24 h-56 w-72 rounded-full bg-fuchsia-500/15 blur-3xl" aria-hidden />
       <span className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:14px_14px]" aria-hidden />
       {/* มือถือ: ชื่อ+คำอธิบายเต็มกว้างด้านบน · แถวล่าง = ลีโอนาร์ด + บอลลูน | จอกว้าง: ลีโอนาร์ดซ้าย ข้อความขวา */}
-      <div className="relative grid grid-cols-[128px_minmax(0,1fr)] items-end gap-x-2 sm:grid-cols-[210px_minmax(0,1fr)] sm:gap-x-4">
+      <div className="relative grid grid-cols-[112px_minmax(0,1fr)] items-end gap-x-2 sm:grid-cols-[150px_minmax(0,1fr)] sm:grid-rows-[auto_auto] sm:gap-x-4">
         {/* ลีโอนาร์ด (ฉากสอนเล่น) · ตอนพูด บอลลูนเด้ง */}
-        <div className="relative col-start-1 row-start-2 -mb-4 h-[160px] sm:row-span-2 sm:row-start-1 sm:-mb-5 sm:h-[250px]">
+        <div className="relative col-start-1 row-start-2 -mb-4 mt-1 h-[132px] sm:mt-0 sm:row-span-2 sm:row-start-1 sm:-mb-5 sm:-mt-2 sm:h-[175px]">
           <span className="pointer-events-none absolute inset-x-3 bottom-2 h-4 rounded-[50%] bg-black/50 blur-[5px]" aria-hidden />
           <LeonardMascot className="relative h-full w-full" onTalk={setTalking} />
         </div>
-        <div className="col-span-2 row-start-1 min-w-0 sm:col-span-1 sm:col-start-2">
+        <div className="col-span-2 row-start-1 min-w-0 sm:col-span-1 sm:col-start-2 sm:self-end">
           <h1 className="flex items-center gap-2 font-line text-[24px] sm:text-[32px] leading-tight text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.35)]">
             <span className="material-icons-round text-[26px] sm:text-[32px] text-emerald-300" aria-hidden>history</span>
             Update History
           </h1>
-          <p className="mt-1.5 max-w-[620px] text-[13px] sm:text-[14px] leading-relaxed text-gray-200">
+          <p className="mt-1.5 text-[13px] sm:text-[14px] leading-relaxed text-gray-200">
             {T('ติดตามทุกการเปลี่ยนแปลงของ LINE Rangers… เรนเจอร์ใหม่ บัฟ เนิร์ฟ สกิล เกียร์ และไฟล์ทรัพยากร จากไฟล์ข้อมูลเกมทุกรุ่นที่ตรวจได้ ตรวจสอบย้อนกลับถึงไฟล์ต้นทางได้ทุกรายการ',
               'Track every LINE Rangers change… new rangers, buffs, nerfs, skills, gear and resource files, from every game-data version we can read — each entry traceable to its source file.')}
           </p>

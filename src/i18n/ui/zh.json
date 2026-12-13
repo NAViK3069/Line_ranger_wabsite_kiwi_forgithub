@@ -2656,5 +2656,14 @@
  "None (new effect)": "無（新效果）",
  "Restructured, same effect — not a buff/nerf": "結構調整，效果相同 — 非增強/削弱",
  "Same": "相同",
- "Year ({0})": "年份（{0}）"
+ "Year ({0})": "年份（{0}）",
+ "Gear talent": "裝備天賦",
+ "Gear talent (accessory)": "裝備天賦（飾品）",
+ "In game": "遊戲內",
+ "{0} categories": "{0} 個分類",
+ "All years": "所有年份",
+ "Year {0}": "{0} 年",
+ "All changes": "全部變更",
+ "and {0} more": "另外 {0} 位",
+ "View this update": "查看此更新"
 }

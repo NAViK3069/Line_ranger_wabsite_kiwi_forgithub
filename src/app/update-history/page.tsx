@@ -292,7 +292,7 @@ export default function UpdateHistoryPage() {
     <RangerPopupProvider>
     <div className="relative min-h-screen pb-16">
       {/* พื้นทึบใต้เนื้อหา — ภาพพื้นหลังของเว็บไม่ตีกับข้อความ/การ์ด */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-[#0d0719]/88" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-[#0d0719]/72" />
       <SiteHeader icon="/home-icons/mission-update-history.webp" title="Update History" />
 
       <main className="uh-root max-w-6xl mx-auto px-3 sm:px-4 pt-3 sm:pt-4 space-y-3 sm:space-y-4">
@@ -453,25 +453,33 @@ function Hero({ man, updates, loadedAll }: { man: UhManifest; updates: UhUpdate[
         </div>
 
         {latest && (
-          <Link href={`/update-history?u=${latest.id}`}
-            className="group md:w-[300px] shrink-0 rounded-xl bg-[#21173b] p-3 ring-1 ring-white/10 transition-colors hover:bg-[#281d47]">
-            <span className="flex items-center justify-between text-[11.5px] text-gray-400">
-              {T('อัปเดตล่าสุดที่ตรวจพบ', 'Latest detected update')}
-              <span className="material-icons-round text-[16px] text-gray-500 group-hover:text-white" aria-hidden>arrow_forward</span>
-            </span>
-            <span className="mt-0.5 flex items-center justify-between gap-2">
-              <span className="font-line text-[18px] text-white tabular-nums">{fmtDate(latest.start, lang)}</span>
-              {faces.length > 0 && (
-                <span className="flex items-center gap-1">
-                  {faces.slice(0, 5).map(g => <RangerFace key={g} id={g} size={32} />)}
-                  {faces.length > 5 && <span className="ml-1 text-[11px] text-gray-400">+{faces.length - 5}</span>}
-                </span>
-              )}
-            </span>
-            <span className="mt-1.5 flex flex-wrap gap-1">
-              {latestKinds.map(([k, n]) => <KindBadge key={k} kind={k} count={n} small />)}
-            </span>
-          </Link>
+          <div className="md:w-[320px] shrink-0 rounded-xl bg-[#21173b] p-3 ring-1 ring-white/10">
+            <p className="text-[12px] text-gray-400">{T('อัปเดตล่าสุดที่ตรวจพบ', 'Latest detected update')}</p>
+            <p className="font-line text-[18px] leading-tight text-white tabular-nums">{fmtDate(latest.start, lang)}</p>
+            {faces.length > 0 && (
+              <ul className="mt-2 space-y-1.5">
+                {faces.slice(0, 3).map(g => (
+                  <li key={g} className="flex items-center gap-2">
+                    <RangerFace id={g} size={34} />
+                    <span className="min-w-0 flex-1 truncate text-[13px]"><RangerName id={g} /></span>
+                    <KindBadge kind={latest.r[g]} small />
+                  </li>
+                ))}
+                {faces.length > 3 && <li className="pl-1 text-[12px] text-gray-400">{T(`และอีก ${faces.length - 3} ตัว`, `and ${faces.length - 3} more`)}</li>}
+              </ul>
+            )}
+            {latestKinds.length > 0 && (
+              <p className="mt-2 flex flex-wrap items-center gap-1 text-[12px] text-gray-400">
+                {T('รวมรายการ', 'All changes')}:
+                {latestKinds.map(([k, n]) => <KindBadge key={k} kind={k} count={n} small />)}
+              </p>
+            )}
+            <Link href={`/update-history?u=${latest.id}`}
+              className="mt-2.5 flex h-10 items-center justify-center gap-1 rounded-lg bg-emerald-500/20 text-[13px] font-semibold text-emerald-100 ring-1 ring-emerald-300/40 transition-colors hover:bg-emerald-500/30">
+              {T('ดูอัปเดตนี้', 'View this update')}
+              <span className="material-icons-round text-[17px]" aria-hidden>arrow_forward</span>
+            </Link>
+          </div>
         )}
       </div>
 
@@ -508,14 +516,10 @@ function FilterBar({ f, update, qInput, setQInput, cats, toggleCat, years, month
   const preset = yearOn ? null : f.time === 'month' ? 'all' : f.time
   const chip = (on: boolean) => `inline-flex items-center gap-1 rounded-lg px-2.5 h-8 text-[12.5px] ring-1 transition-colors ${on ? 'bg-emerald-500/25 text-white ring-emerald-300/60' : 'bg-[#221840] text-gray-200 ring-white/[0.08] hover:bg-[#2d2152]'}`
   const tap = (p: Partial<Filters>) => { play(SFX.select); update(p) }
-  const Group = ({ icon, label, children }: { icon: string; label: string; children: React.ReactNode }) => (
-    <div className="space-y-1.5">
-      <p className="flex items-center gap-1 text-[12px] font-semibold text-gray-300">
-        <span className="material-icons-round text-[16px] text-gray-400" aria-hidden>{icon}</span>{label}
-      </p>
-      {children}
-    </div>
-  )
+  const yLabel = (y: string) => (lang === 'th' ? String(Number(y) + 543) : y)
+  const timeVal = yearOn ? T(`ปี ${yLabel(yearOn)}`, `Year ${yearOn}`) : (TIMES.find(([v]) => v === preset)?.[1] ?? '')
+  const yearVal = yearOn ? `${yLabel(yearOn)}${f.month ? ` · ${fmtMonth(`${yearOn}-${f.month.padStart(2, '0')}`, lang, 'short').replace(/\s*\d{4}$/, '')}` : ''}` : T('ทุกปี', 'All years')
+  const catVal = !f.cats.size ? T('ทุกหมวด', 'All') : f.cats.size <= 2 ? [...f.cats].map(c => catLabel(c)).join(', ') : T(`${f.cats.size} หมวด`, `${f.cats.size} categories`)
   return (
     <section className="rounded-2xl bg-[#170f2c] p-3 ring-1 ring-white/10 space-y-3">
       <label className="relative block">
@@ -526,7 +530,7 @@ function FilterBar({ f, update, qInput, setQInput, cats, toggleCat, years, month
           className="w-full rounded-xl bg-[#0f0920] pl-10 pr-3 h-11 text-[14.5px] text-white placeholder:text-gray-500 ring-1 ring-white/10 outline-none focus:ring-emerald-300/60" />
       </label>
 
-      <Group icon="schedule" label={T('ช่วงเวลา', 'Time')}>
+      <Group icon="schedule" label={T('ช่วงเวลา', 'Time')} value={timeVal} active={preset !== 'all'}>
         <div className="flex flex-wrap gap-1.5">
           {TIMES.map(([v, l]) => (
             <button key={v} aria-pressed={preset === v} className={chip(preset === v)} onClick={() => tap({ time: v, year: '', month: '', date: '' })}>{l}</button>
@@ -541,7 +545,7 @@ function FilterBar({ f, update, qInput, setQInput, cats, toggleCat, years, month
         )}
       </Group>
 
-      <Group icon="event" label={T(`ปี (${years.length} ปี)`, `Year (${years.length})`)}>
+      <Group icon="event" label={T(`ปี (${years.length} ปี)`, `Year (${years.length})`)} value={yearVal} active={!!yearOn}>
         <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7 lg:grid-cols-[repeat(14,minmax(0,1fr))]">
           {years.map(y => (
             <button key={y} aria-pressed={yearOn === y} onClick={() => tap(yearOn === y ? { time: 'all', year: '', month: '', date: '' } : { time: 'month', year: y, month: '', date: '' })}
@@ -572,7 +576,7 @@ function FilterBar({ f, update, qInput, setQInput, cats, toggleCat, years, month
         )}
       </Group>
 
-      <Group icon="category" label={T('หมวด', 'Category')}>
+      <Group icon="category" label={T('หมวด', 'Category')} value={catVal} active={f.cats.size > 0}>
         <div className="flex flex-wrap gap-1.5">
           <button aria-pressed={!f.cats.size} className={chip(!f.cats.size)} onClick={() => tap({ cats: new Set() })}>{T('ทุกหมวด', 'All')}</button>
           {cats.map(c => {
@@ -604,6 +608,27 @@ function FilterBar({ f, update, qInput, setQInput, cats, toggleCat, years, month
         )}
       </div>
     </section>
+  )
+}
+
+/** กลุ่มตัวกรอง: มือถือ = ดรอปดาวน์กดเปิด/ปิด (แสดงค่าที่เลือกอยู่) · จอ sm+ = เปิดตลอด */
+function Group({ icon, label, value, active, children }: { icon: string; label: string; value: string; active: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const { play } = useSound()
+  return (
+    <div className="space-y-1.5">
+      <button type="button" aria-expanded={open} onClick={() => { play(SFX.select); setOpen(o => !o) }}
+        className={`flex w-full items-center gap-1.5 rounded-xl px-3 h-11 text-left ring-1 sm:hidden ${active ? 'bg-emerald-500/15 ring-emerald-300/40' : 'bg-[#221840] ring-white/[0.08]'}`}>
+        <span className="material-icons-round text-[18px] text-gray-400" aria-hidden>{icon}</span>
+        <span className="text-[13px] font-semibold text-gray-300">{label}</span>
+        <span className={`ml-auto min-w-0 truncate text-[13px] ${active ? 'font-bold text-emerald-200' : 'text-white'}`}>{value}</span>
+        <span className={`material-icons-round text-[20px] text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden>expand_more</span>
+      </button>
+      <p className="hidden items-center gap-1 text-[12px] font-semibold text-gray-300 sm:flex">
+        <span className="material-icons-round text-[16px] text-gray-400" aria-hidden>{icon}</span>{label}
+      </p>
+      <div className={`${open ? 'block' : 'hidden'} space-y-1.5 sm:block`}>{children}</div>
+    </div>
   )
 }
 

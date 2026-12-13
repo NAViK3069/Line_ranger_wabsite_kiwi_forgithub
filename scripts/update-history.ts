@@ -46,6 +46,28 @@ function itemNames(gamedata: string): Map<string, Record<string, string>> {
   return m
 }
 
+/** ชื่อ + คำอธิบายในเกมของความสามารถ/สกิลที่อยู่ในประวัติ → text/<ภาษา>.json { code: { n, d } }
+ *  (เว็บมีข้อความเกมไทย/เกาหลี/จีน/ญี่ปุ่นอยู่แล้ว แต่อังกฤษไม่มี + ใช้ร่วมกันทุกภาษาให้ครบชุดเดียว) */
+function gameTexts(gamedata: string, codes: Set<string>): Record<string, Record<string, { n?: string; d?: string }>> {
+  const out: Record<string, Record<string, { n?: string; d?: string }>> = {}
+  const p = path.join(gamedata, 'lang', 'lang_unit.json')
+  if (!fs.existsSync(p)) return out
+  const d = readJson<Record<string, Record<string, Record<string, string>>>>(p)
+  for (const mt of ['ABILITY', 'SKILL']) for (const [lg, msgs] of Object.entries(d[mt] ?? {})) {
+    const k = LANG_KEY[lg]
+    if (!k) continue
+    const o = (out[k] ??= {})
+    for (const c of codes) {
+      const n = msgs[`${c}_nm`], ds = msgs[`${c}_desc`]
+      if (!n && !ds) continue
+      const e = (o[c] ??= {})
+      if (n && !e.n) e.n = n.replace(/\\n/g, ' ').trim()
+      if (ds && !e.d) e.d = ds
+    }
+  }
+  return out
+}
+
 export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}): { updates: number; records: number; overrides: number } | null {
   const src = path.join(opts.gamedata ?? (process.env.GAMEDATA_DIR || path.join(ROOT, '.gamedata')), 'history')
   const out = opts.out ?? path.join(ROOT, 'public', 'data', 'update-history')
@@ -64,6 +86,7 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
   for (const g of Object.values(rangerIdx)) g.u = []
   const totals: Partial<Record<UhKind, number>> = {}
   let records = 0, updates = 0
+  const textCodes = new Set<string>()
 
   const idxDir = path.join(src, 'indexes')
   for (const f of fs.readdirSync(idxDir).filter(n => /^updates-\d{4}\.json$/.test(n)).sort()) {
@@ -75,6 +98,12 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
       const c: UhUpdate['c'] = {}
       const per: Record<string, string[]> = {}
       for (const r of patch.records) {
+        if (r.table === 'ability' || r.table === 'skill') {
+          textCodes.add(r.entity.replace(/_X$/, ''))
+          textCodes.add(r.entity)
+          const cx = (r.ctx ?? r.row ?? {}) as Record<string, unknown>
+          for (const v of [cx.parent, cx.nameCode]) if (typeof v === 'string' && v) textCodes.add(v.replace(/_nm$/, ''))
+        }
         const o = overrides[r.id]
         if (o) {
           r.override = { note: o.note, by: o.by, was: { kind: r.kind, conf: r.conf } }
@@ -105,12 +134,14 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
     const f = path.join(src, extra)
     if (fs.existsSync(f)) { fs.mkdirSync(path.dirname(path.join(tmp, extra)), { recursive: true }); fs.copyFileSync(f, path.join(tmp, extra)) }
   }
+  let texts = 0
+  for (const [lg, m] of Object.entries(gameTexts(path.dirname(src), textCodes))) { writeJson(path.join(tmp, 'text', `${lg}.json`), m); texts = Math.max(texts, Object.keys(m).length) }
   manifest.totals = totals
   manifest.overrides = applied
   writeJson(path.join(tmp, 'manifest.json'), manifest)
   fs.rmSync(out, { recursive: true, force: true })
   fs.renameSync(tmp, out)
-  console.log(`  ✓ update-history: ${updates} อัปเดต · ${records} รายการ · ชื่อไอเทม ${named} · แก้ด้วยมือ ${applied}`)
+  console.log(`  ✓ update-history: ${updates} อัปเดต · ${records} รายการ · ชื่อไอเทม ${named} · ข้อความเกม ${texts} · แก้ด้วยมือ ${applied}`)
   return { updates, records, overrides: applied }
 }
 

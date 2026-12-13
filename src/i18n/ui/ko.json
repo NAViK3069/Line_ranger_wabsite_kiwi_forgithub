@@ -2656,5 +2656,14 @@
  "None (new effect)": "없음 (새 효과)",
  "Restructured, same effect — not a buff/nerf": "구조 변경, 효과 동일 — 버프/너프 아님",
  "Same": "동일",
- "Year ({0})": "연도 ({0})"
+ "Year ({0})": "연도 ({0})",
+ "Gear talent": "장비 재능",
+ "Gear talent (accessory)": "장비 재능 (장신구)",
+ "In game": "게임 내",
+ "{0} categories": "{0}개 분류",
+ "All years": "모든 연도",
+ "Year {0}": "{0}년",
+ "All changes": "전체 변경",
+ "and {0} more": "외 {0}명",
+ "View this update": "이 업데이트 보기"
 }

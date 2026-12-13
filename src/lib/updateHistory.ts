@@ -33,6 +33,27 @@ export const loadYear = (y: string) => getJson<UhUpdate[]>(`indexes/updates-${y}
 export const loadPatch = (id: string) => getJson<{ id: string; records: UhRecord[] }>(`patches/${yearOf(id)}/${id}.json`)
 export const loadRangerIndex = () => getJson<UhRangerIndex>('indexes/rangers.json')
 export const loadCoverage = () => getJson<UhCoverage>('metadata/coverage.json')
+/** ชื่อ/คำอธิบายในเกมของความสามารถ+สกิลในประวัติ (ภาษาที่เกมไม่มี เช่น id → อังกฤษ) */
+export type UhGameText = Record<string, { n?: string; d?: string }>
+export const loadGameText = (lang: string) =>
+  getJson<UhGameText>(`text/${['th', 'en', 'ko', 'zh', 'ja'].includes(lang) ? lang : 'en'}.json`).catch(() => ({}) as UhGameText)
+
+/** หาประโยคในคำอธิบายเกมที่มีตัวเลขนี้ + หน่วยที่ตามหลัง (วินาที / %) — ใช้บอกว่าค่าที่เปลี่ยนคืออะไรในเกม */
+const SEC_WORD = /^\s*(วินาที|วิ\b|seconds?|secs?\b|s\b|秒|초|detik)/i
+export function findInDesc(desc: string, v: unknown): { line: string; at: number; len: number; unit: 'sec' | '%' | null } | null {
+  if (typeof v !== 'number' || !Number.isFinite(v) || !desc) return null
+  const num = String(v)
+  const re = new RegExp(`(?<![\\d.,])${num.replace('.', '\\.')}(?![\\d]|[.,]\\d)`)
+  for (const raw of desc.replace(/\\n/g, '\n').split(/\n|(?<=[.!?。])\s+/)) {
+    const line = raw.replace(/^[\s*・]+/, '').trim()
+    const m = re.exec(line)
+    if (!m) continue
+    const rest = line.slice(m.index + num.length)
+    return { line, at: m.index, len: num.length, unit: SEC_WORD.test(rest) ? 'sec' : /^\s*%/.test(rest) ? '%' : null }
+  }
+  return null
+}
+
 export const loadEntities = () => getJson<Record<string, string[]>>('indexes/entities.json')
 
 /** u20261209-1530 / r20140211-0000 → 2026 */

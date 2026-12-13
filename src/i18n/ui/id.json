@@ -2656,5 +2656,14 @@
  "None (new effect)": "Tidak ada (efek baru)",
  "Restructured, same effect — not a buff/nerf": "Struktur diubah, efek sama — bukan buff/nerf",
  "Same": "Sama",
- "Year ({0})": "Tahun ({0})"
+ "Year ({0})": "Tahun ({0})",
+ "Gear talent": "Bakat gear",
+ "Gear talent (accessory)": "Bakat gear (aksesori)",
+ "In game": "Dalam game",
+ "{0} categories": "{0} kategori",
+ "All years": "Semua tahun",
+ "Year {0}": "Tahun {0}",
+ "All changes": "Semua perubahan",
+ "and {0} more": "dan {0} lainnya",
+ "View this update": "Lihat pembaruan ini"
 }

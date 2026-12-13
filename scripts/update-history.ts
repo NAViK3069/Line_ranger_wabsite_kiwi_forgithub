@@ -1,0 +1,117 @@
+/**
+ * update-history.ts — .gamedata/history → public/data/update-history (เรียกจาก emit-data.ts หรือรันเดี่ยว)
+ *
+ *   npx tsx scripts/update-history.ts
+ *
+ * - คัดลอกไฟล์ประวัติที่สคริปต์ส่วนตัวสร้าง (manifest / indexes / patches / metadata)
+ * - ใส่การแก้ด้วยมือจาก content/update-history/overrides.json (แยกจากข้อมูลที่สร้างอัตโนมัติ)
+ *   แล้วนับจำนวนต่อหมวด/ชนิด + ชนิดรวมต่อเรนเจอร์ใหม่ ให้ตัวเลขบนหน้าเว็บตรงกับที่แก้
+ * - ไม่มีโฟลเดอร์ history = ข้ามเงียบๆ (หน้าเว็บแสดง "ยังไม่มีข้อมูล")
+ */
+import fs from 'fs'
+import path from 'path'
+import type { UhKind, UhManifest, UhRangerIndex, UhRangerKind, UhRecord, UhUpdate } from '../src/lib/updateHistoryTypes'
+
+const ROOT = process.cwd()
+
+interface Override { kind?: UhKind; conf?: UhRecord['conf']; note?: string; by?: string }
+
+function combine(kinds: string[]): UhRangerKind {
+  const s = new Set(kinds.filter(k => k !== 'technical'))
+  if (s.has('buff') && s.has('nerf')) return 'mixed'
+  for (const k of ['new', 'removed', 'buff', 'nerf', 'adjust', 'resource'] as const) if (s.has(k)) return k
+  return 'technical'
+}
+
+const readJson = <T>(f: string): T => JSON.parse(fs.readFileSync(f, 'utf8')) as T
+function writeJson(f: string, v: unknown) {
+  fs.mkdirSync(path.dirname(f), { recursive: true })
+  fs.writeFileSync(f, JSON.stringify(v))
+}
+
+/** ชื่อไอเทม/เกียร์ในเกม (msgType ITEM / EQUIP ของ .gamedata/lang) — code_nm → { ภาษา: ข้อความ } */
+const LANG_KEY: Record<string, string> = { th: 'th', en: 'en', ko: 'ko', 'zh-Hant': 'zh', ja: 'ja' }
+function itemNames(gamedata: string): Map<string, Record<string, string>> {
+  const m = new Map<string, Record<string, string>>()
+  for (const f of ['lang_etc.json', 'lang_equip.json']) {
+    const p = path.join(gamedata, 'lang', f)
+    if (!fs.existsSync(p)) continue
+    const d = readJson<Record<string, Record<string, Record<string, string>>>>(p)
+    for (const mt of ['ITEM', 'EQUIP']) for (const [lg, codes] of Object.entries(d[mt] ?? {})) {
+      const k = LANG_KEY[lg]
+      if (!k) continue
+      for (const [code, msg] of Object.entries(codes)) if (msg) (m.get(code) ?? (m.set(code, {}), m.get(code)!))[k] = msg
+    }
+  }
+  return m
+}
+
+export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}): { updates: number; records: number; overrides: number } | null {
+  const src = path.join(opts.gamedata ?? (process.env.GAMEDATA_DIR || path.join(ROOT, '.gamedata')), 'history')
+  const out = opts.out ?? path.join(ROOT, 'public', 'data', 'update-history')
+  if (!fs.existsSync(path.join(src, 'manifest.json'))) { console.log('  · update-history: ไม่มี .gamedata/history — ข้าม'); return null }
+
+  const names = itemNames(path.dirname(src))
+  let named = 0
+  const ovFile = path.join(ROOT, 'content', 'update-history', 'overrides.json')
+  const overrides: Record<string, Override> = fs.existsSync(ovFile) ? (readJson<{ records?: Record<string, Override> }>(ovFile).records ?? {}) : {}
+  let applied = 0
+
+  const tmp = out + '.tmp'
+  fs.rmSync(tmp, { recursive: true, force: true })
+  const manifest = readJson<UhManifest>(path.join(src, 'manifest.json'))
+  const rangerIdx: UhRangerIndex = readJson<UhRangerIndex>(path.join(src, 'indexes', 'rangers.json'))
+  for (const g of Object.values(rangerIdx)) g.u = []
+  const totals: Partial<Record<UhKind, number>> = {}
+  let records = 0, updates = 0
+
+  const idxDir = path.join(src, 'indexes')
+  for (const f of fs.readdirSync(idxDir).filter(n => /^updates-\d{4}\.json$/.test(n)).sort()) {
+    const year = f.slice(8, 12)
+    const list = readJson<UhUpdate[]>(path.join(idxDir, f))
+    for (const u of list) {
+      const pf = path.join(src, 'patches', year, `${u.id}.json`)
+      const patch = readJson<{ id: string; records: UhRecord[] }>(pf)
+      const c: UhUpdate['c'] = {}
+      const per: Record<string, string[]> = {}
+      for (const r of patch.records) {
+        const o = overrides[r.id]
+        if (o) {
+          r.override = { note: o.note, by: o.by, was: { kind: r.kind, conf: r.conf } }
+          if (o.kind) r.kind = o.kind
+          if (o.conf) r.conf = o.conf
+          applied++
+        }
+        const nc = (r.row as Record<string, unknown> | undefined)?.itemNameCode ?? (r.ctx as Record<string, unknown> | undefined)?.itemNameCode
+        const nm = typeof nc === 'string' ? names.get(nc) : undefined
+        if (nm) { r.names = nm; named++ }
+        const cc = (c[r.cat] ??= {})
+        cc[r.kind] = (cc[r.kind] ?? 0) + 1
+        totals[r.kind] = (totals[r.kind] ?? 0) + 1
+        for (const g of r.rangers) (per[g] ??= []).push(r.kind)
+      }
+      u.c = c
+      u.r = Object.fromEntries(Object.entries(per).map(([g, ks]) => [g, combine(ks)]))
+      for (const [g, k] of Object.entries(u.r)) (rangerIdx[g] ??= { u: [], first: null }).u.push([u.id, k, per[g].length])
+      records += patch.records.length
+      updates++
+      writeJson(path.join(tmp, 'patches', year, `${u.id}.json`), patch)
+    }
+    writeJson(path.join(tmp, 'indexes', f), list)
+  }
+  for (const g of Object.values(rangerIdx)) g.u.sort((a, b) => (a[0] < b[0] ? 1 : -1))
+  writeJson(path.join(tmp, 'indexes', 'rangers.json'), rangerIdx)
+  for (const extra of ['indexes/entities.json', 'metadata/coverage.json']) {
+    const f = path.join(src, extra)
+    if (fs.existsSync(f)) { fs.mkdirSync(path.dirname(path.join(tmp, extra)), { recursive: true }); fs.copyFileSync(f, path.join(tmp, extra)) }
+  }
+  manifest.totals = totals
+  manifest.overrides = applied
+  writeJson(path.join(tmp, 'manifest.json'), manifest)
+  fs.rmSync(out, { recursive: true, force: true })
+  fs.renameSync(tmp, out)
+  console.log(`  ✓ update-history: ${updates} อัปเดต · ${records} รายการ · ชื่อไอเทม ${named} · แก้ด้วยมือ ${applied}`)
+  return { updates, records, overrides: applied }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) emitUpdateHistory()

@@ -51,11 +51,36 @@ function trackFor(path: string | null): string | null {
 
 const FADE_MS = 600
 
+/**
+ * พักเพลงพื้นหลังชั่วคราว (เช่น ป๊อปอัปฟังเสียงของเกม) — ไม่แตะค่าที่ผู้ใช้ตั้งไว้ (bgmOn)
+ * คืนฟังก์ชันปล่อย · พักซ้อนกันได้ (นับจำนวน) — ปล่อยครบทุกตัวเพลงค่อยกลับมา
+ */
+let holds = 0
+const HOLD_EVENT = 'bgm-hold'
+export function holdBgm(): () => void {
+  holds++
+  window.dispatchEvent(new Event(HOLD_EVENT))
+  let done = false
+  return () => {
+    if (done) return
+    done = true
+    holds = Math.max(0, holds - 1)
+    window.dispatchEvent(new Event(HOLD_EVENT))
+  }
+}
+
 export default function BackgroundMusic() {
   const path = usePathname()
   const { volume, bgmOn } = useSound()
   const [unlocked, setUnlocked] = useState(false)
   const [hidden, setHidden] = useState(false)
+  const [held, setHeld] = useState(false)
+  useEffect(() => {
+    const on = () => setHeld(holds > 0)
+    on()
+    window.addEventListener(HOLD_EVENT, on)
+    return () => window.removeEventListener(HOLD_EVENT, on)
+  }, [])
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const fadeRef = useRef<number | null>(null)
 
@@ -75,7 +100,7 @@ export default function BackgroundMusic() {
 
   const track = trackFor(path)
   const target = Math.max(0, Math.min(1, volume * BGM_LEVEL))
-  const want = unlocked && bgmOn && !hidden && target > 0 && !!track
+  const want = unlocked && bgmOn && !hidden && !held && target > 0 && !!track
 
   useEffect(() => {
     let a = audioRef.current

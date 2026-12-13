@@ -702,3 +702,20 @@ button,
 }
 @keyframes rp-spin { to { transform: rotate(360deg) } }
 @media (prefers-reduced-motion: reduce) { .rp-star, .rp-dot { animation: none; transform: translate(-50%,-50%); opacity: .8 } .rp-rays { animation: none } }
+
+/* ── Update History (/update-history) ── */
+/* ฟอนต์ไอคอนของ Google ตั้ง font-size: 24px นอก @layer → ชนะคลาส text-[..] ของ Tailwind เสมอ
+   ในส่วนนี้ให้ถอยกลับไปใช้ค่าจากคลาส (revert-layer) ไอคอนจึงเล็กตามที่ตั้ง ไม่ใหญ่กว่าข้อความ */
+.uh-root .material-icons-round { font-size: revert-layer; }
+.uh-line {
+  background: linear-gradient(180deg, rgba(52,211,153,.85), rgba(56,189,248,.6) 45%, rgba(167,139,250,.35));
+  box-shadow: 0 0 10px rgba(52,211,153,.55), 0 0 22px rgba(56,189,248,.25);
+}
+.uh-node { box-shadow: 0 0 10px currentColor; }
+@keyframes uh-bar { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+.uh-bar { transform-origin: left center; animation: uh-bar .6s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .uh-bar { animation: none; }
+}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

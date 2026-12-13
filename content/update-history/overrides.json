@@ -1,0 +1,4 @@
+{
+  "_doc": "Manual corrections for /update-history, kept separate from the generated history. Key = record id (shown on the page under 'Source'). Fields: kind (buff|nerf|adjust|new|removed|resource|technical), conf (confirmed|inferred|needs_review), note, by. Applied by scripts/update-history.ts during emit.",
+  "records": {}
+}

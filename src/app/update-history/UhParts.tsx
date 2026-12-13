@@ -1,0 +1,438 @@
+'use client'
+
+// ====================================================
+// ชิ้นส่วนของหน้า Update History — ป้ายชนิด/ความมั่นใจ · รูปเรนเจอร์ · ค่าก่อน→หลัง · เทียบสกิล · รายการหนึ่งแถว
+// ใช้ทั้งในหน้า /update-history และแท็บประวัติในป๊อปอัปเรนเจอร์ (src/components/UpdateHistoryTab.tsx)
+// ====================================================
+
+import { useEffect, useState, type ReactNode } from 'react'
+import { useLanguage } from '@/contexts/LanguageContext'
+import { apiFetch, LERICO_ORIGIN } from '@/lib/staticApi'
+import { skillEffectLabel } from '@/lib/skillDetail'
+import type { SkillGame } from '@/lib/rangerGameCalc'
+import { RangerTile, RoundFace, isGuardian, useBookRow } from './RangerTile'
+import SkillEffectDiff, { EFFECT_FIELDS, hasEffectCtx } from './SkillEffectDiff'
+import ImageLightbox from './ImageLightbox'
+import SoundPopup, { isSoundRec, soundInfo } from './SoundPopup'
+import { useRangerPopup } from './RangerPopup'
+import type { UhRangerKind, UhRecord } from '@/lib/updateHistoryTypes'
+import {
+  BOOL_FIELDS, CONF_STYLE, ELEMENT_IMG, KIND_STYLE, TYPE_IMG, abilityIcon, catLabel, catOf, fieldLabel, fmtDateTime, fmtDelta,
+  fmtNum, fmtValue, gearIcon, kindLabel, numDelta, rangerThumb, skillIcon, starImg,
+} from '@/lib/updateHistory'
+
+export function KindBadge({ kind, count, small }: { kind: UhRangerKind; count?: number; small?: boolean }) {
+  const s = KIND_STYLE[kind]
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full ${s.bg} ${s.text} ring-1 ${s.ring} ${small ? 'px-2 text-[11.5px] leading-[20px]' : 'px-2.5 text-[12.5px] leading-[24px]'} font-bold whitespace-nowrap`}>
+      <span className={`material-icons-round ${small ? 'text-[13px]' : 'text-[15px]'}`} aria-hidden>{s.icon}</span>
+      {kindLabel(kind)}{count !== undefined && <span className="tabular-nums opacity-90">{count}</span>}
+    </span>
+  )
+}
+
+export function ConfBadge({ conf }: { conf: UhRecord['conf'] }) {
+  const { T } = useLanguage()
+  const s = CONF_STYLE[conf]
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-md px-1.5 text-[11px] leading-[20px] font-semibold ring-1 ${s.cls}`}
+      title={T('ระดับความมั่นใจของการจัดประเภท (ยืนยันแล้ว / อนุมาน / รอตรวจสอบ)', 'How sure the classification is (Confirmed / Inferred / Needs Review)')}>
+      <span className="material-icons-round text-[12.5px]" aria-hidden>{s.icon}</span>{T(s.th, s.en)}
+    </span>
+  )
+}
+
+export function CatChip({ cat, n }: { cat: string; n?: number }) {
+  const c = catOf(cat)
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-md bg-[#261b44] px-2 text-[12px] leading-[22px] text-gray-200 ring-1 ring-white/10 whitespace-nowrap">
+      <span className="h-2 w-2 rounded-full" style={{ background: c.hex }} aria-hidden />
+      {catLabel(cat)}{n !== undefined && <span className="tabular-nums text-gray-400">{n}</span>}
+    </span>
+  )
+}
+
+/** รูปที่โหลดไม่ขึ้น → ซ่อน (ไม่โชว์กรอบรูปเสีย) */
+export function Img({ src, alt = '', className = '', fallback }: { src: string | null; alt?: string; className?: string; fallback?: ReactNode }) {
+  const [bad, setBad] = useState(false)
+  if (!src || bad) return <>{fallback ?? null}</>
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={alt} loading="lazy" decoding="async" draggable={false} className={className} onError={() => setBad(true)} />
+}
+
+/** รูปเรนเจอร์ = การ์ดแบบเทียร์ลิสต์ (RangerTile.tsx) · kind ไม่ใช้แล้ว (คงไว้ให้ที่เรียกเดิมไม่ต้องแก้) */
+/** popup = กดแล้วเปิดป๊อปอัปเรนเจอร์ (เฉพาะในหน้าที่มี RangerPopupProvider) */
+export function RangerFace({ id, size = 44, className = '', popup = true, enemy = false }: { id: string; size?: number; kind?: UhRangerKind; className?: string; popup?: boolean; enemy?: boolean }) {
+  const open = useRangerPopup()
+  const { tRanger } = useLanguage()
+  // ผู้พิทักษ์ / บอส / ศัตรู → รูปวงกลม (ไม่มีหน้ารายละเอียดเรนเจอร์ให้เปิด)
+  if (isGuardian(id) || enemy) return <RoundFace id={id} size={size} className={className} tone={isGuardian(id) ? 'guardian' : 'enemy'} title={tRanger(id, '') || undefined} />
+  return <RangerTile id={id} size={size} className={className} onClick={popup && open ? () => open(id) : undefined} />
+}
+
+/** แถบเทียบค่า ก่อน/หลัง (ความยาวเทียบกับค่าที่มากกว่า) */
+function Bars({ before, after, kind }: { before: number; after: number; kind: UhRangerKind }) {
+  const max = Math.max(Math.abs(before), Math.abs(after)) || 1
+  const col = KIND_STYLE[kind].hex
+  return (
+    <div className="mt-1 grid gap-[3px]" aria-hidden>
+      <div className="h-[4px] rounded-full bg-[#261b44] overflow-hidden"><div className="h-full rounded-full bg-white/35 uh-bar" style={{ width: `${(Math.abs(before) / max) * 100}%` }} /></div>
+      <div className="h-[4px] rounded-full bg-[#261b44] overflow-hidden"><div className="h-full rounded-full uh-bar" style={{ width: `${(Math.abs(after) / max) * 100}%`, background: col }} /></div>
+    </div>
+  )
+}
+
+function BoolIcon({ v }: { v: unknown }) {
+  const on = v === 1 || v === true
+  if (v === null || v === undefined) return <span className="material-icons-round text-[16px] text-gray-500" aria-hidden>remove</span>
+  return <span className={`material-icons-round text-[16px] ${on ? 'text-emerald-300' : 'text-rose-300'}`} aria-hidden>{on ? 'check_circle' : 'cancel'}</span>
+}
+
+/** ค่าก่อน → หลัง ของหนึ่งฟิลด์ (+ ผลต่าง / % / แถบเทียบ) */
+export function ValueChange({ field, before, after, kind, raw }: { field: string; before: unknown; after: unknown; kind: UhRangerKind; raw: boolean }) {
+  const { lang } = useLanguage()
+  const nd = numDelta(before, after)
+  const isBool = BOOL_FIELDS.has(field) && [0, 1, null, true, false].includes(before as never) && [0, 1, null, true, false].includes(after as never)
+  const s = KIND_STYLE[kind]
+  return (
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+        <span className="text-[13px] text-gray-300">{fieldLabel(field, raw)}</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] tabular-nums">
+        {isBool && <BoolIcon v={before} />}
+        <span className="text-gray-300 line-through decoration-white/25 break-words whitespace-pre-line">{fmtValue(field, before, lang)}</span>
+        <span className="material-icons-round text-[15px] text-gray-500" aria-hidden>arrow_forward</span>
+        {isBool && <BoolIcon v={after} />}
+        <span className={`font-bold ${s.text} break-words whitespace-pre-line`}>{fmtValue(field, after, lang)}</span>
+        {nd && !isBool && (
+          <span className={`rounded px-1.5 text-[12px] font-semibold ${s.bg} ${s.text}`}>
+            {fmtDelta(field, nd.d, lang)}{nd.pct !== null && <> ({nd.pct > 0 ? '+' : ''}{fmtNum(+nd.pct.toFixed(2), lang)}%)</>}
+          </span>
+        )}
+      </div>
+      {nd && !isBool && <Bars before={before as number} after={after as number} kind={kind} />}
+    </div>
+  )
+}
+
+// ── วัตถุดิบวิวัฒนาการ (unit_evln_mtrl): ชื่อ/รูปจาก Materials Book · ไอเทม u…-… = ใช้เรนเจอร์เป็นวัตถุดิบ ──
+type MatName = Record<string, string>
+let matPromise: Promise<Map<string, MatName>> | null = null
+let matCache: Map<string, MatName> | null = null
+function loadMaterials(): Promise<Map<string, MatName>> {
+  matPromise ??= apiFetch('/api/materials-book').then(r => r.json())
+    .then((d: { items?: { c: string; name: MatName }[] }) => (matCache = new Map((d.items ?? []).map(x => [x.c, x.name]))))
+    .catch(() => { matPromise = null; return new Map() })
+  return matPromise
+}
+function useMaterials(on: boolean): Map<string, MatName> | null {
+  const [m, setM] = useState<Map<string, MatName> | null>(matCache)
+  useEffect(() => { if (on && !m) { let a = true; loadMaterials().then(x => a && setM(x)); return () => { a = false } } }, [on, m])
+  return m
+}
+const matIcon = (code: string) => `${LERICO_ORIGIN}/res/evolve_items/evolve_material_${code}.png`
+const isUnitCode = (c: string) => /^u\d+[a-z]?-/.test(c)
+const EVO_MAT: Record<string, { th: string; en: string }> = {
+  EVOLUTION: { th: 'วัตถุดิบวิวัฒนาการ', en: 'Evolution material' }, HYPER: { th: 'วัตถุดิบไฮเปอร์', en: 'Hyper material' },
+  TRANSCEND: { th: 'วัตถุดิบอัลตร้า', en: 'Ultra material' }, ELEMENT: { th: 'วัตถุดิบเปลี่ยนธาตุ', en: 'Element material' },
+}
+
+/** ไอคอนของสิ่งที่เปลี่ยน (สกิล/ความสามารถ/เกียร์/เรนเจอร์) จากรูปเกมจริง */
+export function EntityIcon({ rec, size = 42 }: { rec: UhRecord; size?: number }) {
+  const ctx = (rec.ctx ?? rec.row ?? {}) as Record<string, unknown>
+  let src: string | null = null
+  if (rec.table === 'skill') src = skillIcon(ctx.iconResourcePath, (ctx.parent as string) ?? rec.entity)
+  else if (rec.table === 'ability') src = abilityIcon(ctx.iconResourcePath, rec.entity)
+  else if (rec.table === 'game_item_equip') src = gearIcon(rec.entity)
+  else if (rec.table === 'unit' || rec.table === 'unit_reinforce_rate') src = rangerThumb(rec.entity)
+  else if (rec.table === 'game_item') {
+    const t = String(ctx.itemType ?? '')
+    if (t === 'PROFILE_IMAGE') src = `${LERICO_ORIGIN}/res/user_profile_img/${rec.entity}.png`
+    else if (t === 'EV_MTRL') src = matIcon(rec.entity)
+  } else if (rec.table === 'unit_evln_mtrl') {
+    const mc = String(ctx.materialItemCode ?? '')
+    if (isUnitCode(mc)) return <RangerFace id={mc} size={size} />
+    if (mc) src = matIcon(mc)
+  }
+  const c = catOf(rec.cat)
+  return (
+    <span className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#120a24] ring-1 ring-white/10" style={{ width: size, height: size }}>
+      <Img src={src} className="h-full w-full object-contain"
+        fallback={<span className="material-icons-round text-[22px]" style={{ color: c.hex }} aria-hidden>{c.icon}</span>} />
+    </span>
+  )
+}
+
+/** ชื่อผลของสกิลย่อยจากชนิดในตาราง (เช่น DMG → ความเสียหาย · BUFF ATK → เพิ่มพลังโจมตี) — ไม่มีข้อมูล = '' */
+function skillEffect(ctx: Record<string, unknown>): string {
+  const t = ctx.skillType
+  if (typeof t !== 'string' || !t || t === 'NONE') return ''
+  return skillEffectLabel({ skillType: t, buffFactorType: String(ctx.buffFactorType ?? 'NONE') } as SkillGame, '')
+}
+
+/** ชื่อที่ผู้เล่นรู้จักของสิ่งที่เปลี่ยน */
+export function useEntityName() {
+  const { T, lang, tRanger, tSkill, tAbility, tGear } = useLanguage()
+  const mats = useMaterials(true)
+  /** สกิล: ชื่อในเกม · สกิลย่อย = ชื่อสกิลหลัก · ผลของสกิลย่อย (จากชนิดในตาราง) */
+  const skillName = (e: string, ctx: Record<string, unknown>): string => {
+    const n = tSkill(e, '')
+    if (n) return n
+    // สกิลย่อย: ctx.parent (ข้อมูลใหม่) หรือตัดท้าย _a/_b/_c… (ข้อมูลเก่าที่ไม่มี parent)
+    const guess = e.replace(/_[a-z]\d?$/, '')
+    const parent = (ctx.parent as string | undefined) ?? (guess !== e && tSkill(guess, '') ? guess : undefined)
+    const nameCode = typeof ctx.nameCode === 'string' ? ctx.nameCode.replace(/_nm$/, '') : ''
+    const byCode = nameCode ? tSkill(nameCode, '') : ''
+    const eff = skillEffect(ctx)
+    if (parent) return `${tSkill(parent, '') || byCode || parent} · ${eff || e.slice(parent.length + 1) || e}`
+    if (byCode) return eff ? `${byCode} · ${eff}` : byCode
+    return eff ? `${eff} (${e})` : e
+  }
+  /** ข้อความในเกม (lang_*): key = "SKILL|ko|usk1471_ma_na_desc" → ชื่อสิ่งนั้น · ส่วนของข้อความ · ภาษา */
+  const textName = (rec: UhRecord): string | null => {
+    const [type, lng, code] = rec.key.split('|')
+    if (!code) return null
+    const m = code.match(/^(.*?)(_na)?_(desc|nm|snm)$/)
+    if (!m) return null
+    const base = m[1]
+    const name = type === 'SKILL' ? skillName(base, {})
+      : type === 'UNIT' ? tRanger(base, '')
+      : type === 'EQUIP' ? tGear(base, '')
+      : type === 'ABILITY' ? tAbility(base, '') : ''
+    if (!name || name === base) return null
+    const part = m[3] === 'desc' ? (m[2] ? T('คำอธิบาย (ร่างพิเศษ)', 'Description (special form)') : T('คำอธิบาย', 'Description'))
+      : m[3] === 'snm' ? T('ชื่อย่อ', 'Short name') : T('ชื่อ', 'Name')
+    return `${name} · ${part}${lng ? ` (${lng.toUpperCase()})` : ''}`
+  }
+  return (rec: UhRecord): string => {
+    const e = rec.entity
+    const ctx = (rec.ctx ?? rec.row ?? {}) as Record<string, unknown>
+    if (rec.names) return rec.names[lang] || rec.names.en || e
+    if (rec.cat === 'localization' && rec.key.includes('|')) return textName(rec) ?? e
+    if (rec.table === 'unit_evln_mtrl') {
+      const mc = String(ctx.materialItemCode ?? '')
+      const t = EVO_MAT[String(ctx.evolveMaterialType ?? '')]
+      const n = isUnitCode(mc) ? tRanger(mc, mc) : (mats?.get(mc)?.[lang] || mats?.get(mc)?.en || mc)
+      return n ? `${t ? T(t.th, t.en) : T('วัตถุดิบ', 'Material')} · ${n}` : e
+    }
+    if (rec.table === 'unit' || rec.table === 'unit_reinforce_rate') return tRanger(e, e)
+    if (rec.table === 'skill') return skillName(e, ctx)
+    if (rec.table === 'ability') return tAbility(e, e)
+    if (rec.table === 'game_item_equip') return tGear(e, e)
+    if (rec.table === 'game_item') return mats?.get(e)?.[lang] || mats?.get(e)?.en || e
+    return e
+  }
+}
+
+/** แหล่งที่มาของรายการ (ไฟล์ · เวลา · แฮช · กฎ · id) */
+export function SourceLine({ rec }: { rec: UhRecord }) {
+  const { T, lang } = useLanguage()
+  return (
+    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-gray-500 font-mono">
+      <span title={T('ไฟล์ที่ใช้เทียบ', 'Files compared')}>{rec.src.prev ?? '∅'} → {rec.src.file}</span>
+      {rec.src.sha && <span title="sha256">#{rec.src.sha}</span>}
+      <span>{fmtDateTime(rec.src.ts, lang)}{rec.src.stamp ? ' *' : ''}</span>
+      <span title={T('กฎที่ใช้จัดประเภท', 'Classification rule')}>{rec.rule}</span>
+      <span title="record id">{rec.id}</span>
+      {rec.src.missingBetween ? <span className="text-amber-300/80">{T(`ข้ามรุ่นที่ถอดไม่ได้ ${rec.src.missingBetween} รุ่น`, `${rec.src.missingBetween} unreadable version(s) skipped`)}</span> : null}
+      {rec.override && <span className="text-sky-300/80">{T('แก้ไขด้วยมือ', 'Manual override')}{rec.override.note ? `: ${rec.override.note}` : ''}</span>}
+    </div>
+  )
+}
+
+/** รายการเดียว (ใช้ในการ์ดอัปเดตและแท็บเรนเจอร์) */
+export function RecordRow({ rec, raw, showSource, showRangers = true, note }: { rec: UhRecord; raw: boolean; showSource: boolean; showRangers?: boolean; note?: ReactNode }) {
+  const { T } = useLanguage()
+  const name = useEntityName()(rec)
+  const s = KIND_STYLE[rec.kind]
+  const book = useBookRow(rec.rangers[0] ?? '')
+  let body: ReactNode = null
+  if (rec.op === 'mod' && rec.field && hasEffectCtx(rec) && EFFECT_FIELDS.has(rec.field)) body = <SkillEffectDiff recs={[rec]} grade={book?.grade ?? null} />
+  else if (rec.op === 'mod' && rec.field) body = <ValueChange field={rec.field} before={rec.before} after={rec.after} kind={rec.kind} raw={raw} />
+  else if (rec.op === 'modrow' && rec.changes) {
+    body = (
+      <div className="grid gap-1.5 sm:grid-cols-2">
+        {Object.entries(rec.changes).slice(0, 12).map(([f, [a, b]]) => <ValueChange key={f} field={f} before={a} after={b} kind={rec.kind} raw={raw} />)}
+        {Object.keys(rec.changes).length > 12 && <span className="text-[11px] text-gray-500">+{Object.keys(rec.changes).length - 12}</span>}
+      </div>
+    )
+  } else if (rec.op === 'ins' || rec.op === 'del') {
+    body = <RowFacts rec={rec} raw={raw} />
+  } else if (rec.op === 'sum' && rec.summary) {
+    const m = rec.summary
+    body = (
+      <div className="text-[12.5px] text-gray-300">
+        <span className="tabular-nums">{T(`เพิ่ม ${m.inserted} · ลบ ${m.deleted} · แก้ ${m.modified} แถว`, `${m.inserted} added · ${m.deleted} removed · ${m.modified} changed rows`)}</span>
+        {m.groupCount > 0 && m.keyCols && <span className="text-gray-500"> · {T(`${m.groupCount} กลุ่ม (${m.keyCols[0]})`, `${m.groupCount} groups (${m.keyCols[0]})`)}</span>}
+        {Object.keys(m.fields).length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-1">
+            {Object.entries(m.fields).slice(0, 10).map(([f, n]) => <span key={f} className="rounded bg-[#231840] px-1.5 text-[11px] text-gray-300">{fieldLabel(f, raw)} <span className="text-gray-500">{n}</span></span>)}
+          </div>
+        )}
+      </div>
+    )
+  } else if (rec.op === 'schema' || rec.op === 'meta') {
+    body = <div className="text-[12.5px] text-gray-300">{fieldLabel(rec.field ?? '', raw)}: <span className="font-mono">{String(rec.before ?? '∅')}</span> → <span className="font-mono">{String(rec.after ?? '∅')}</span></div>
+  } else if (rec.res) {
+    body = <ResourceFacts rec={rec} />
+  }
+  return (
+    <li className="uh-rec group relative rounded-xl bg-[#21173b] p-3 ring-1 ring-white/[0.07] hover:bg-[#261b44] transition-colors">
+      <span className={`absolute left-0 top-3 bottom-3 w-[3px] rounded-r ${s.dot}`} aria-hidden />
+      <div className="flex items-start gap-3 pl-1">
+        {isSoundRec(rec) ? <SoundButton rec={rec} /> : <EntityIcon rec={rec} />}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-bold text-[15px] leading-snug text-white break-words">{name}</span>
+            <KindBadge kind={rec.kind} small />
+            <ConfBadge conf={rec.conf} />
+            <span className="text-[11.5px] text-gray-500">{catLabel(rec.cat)}</span>
+            {showSource && <span className="text-[11px] text-gray-500 font-mono">{rec.entity} · {rec.table}</span>}
+          </div>
+          <div className="mt-1.5">{body}</div>
+          {showRangers && rec.table !== 'unit' && (rec.rangers.length > 0 || (rec.owners?.length ?? 0) > 0) && (
+            <Owners ids={rec.rangers.length ? rec.rangers : rec.owners!} enemy={!rec.rangers.length}
+              label={rec.table === 'skill' || rec.table === 'ability' ? T('เจ้าของ', 'Owner') : T('มีผลกับ', 'Affects')} />
+          )}
+          {showSource && <SourceLine rec={rec} />}
+        </div>
+      </div>
+      {note}
+    </li>
+  )
+}
+
+/** รูปเจ้าของสกิล/ค่า — เรนเจอร์กดเปิดป๊อปอัปได้ · ศัตรู/บอส/ผู้พิทักษ์ แสดงรูปอย่างเดียว */
+function Owners({ ids, label, enemy }: { ids: string[]; label: string; enemy: boolean }) {
+  const { tRanger } = useLanguage()
+  const max = 8
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <span className="text-[12px] text-gray-400">{label}</span>
+      {ids.slice(0, max).map(id => <RangerFace key={id} id={id} size={38} popup={!enemy} enemy={enemy} />)}
+      {ids.length > max && <span className="text-[12px] text-gray-400">+{ids.length - max}</span>}
+      {ids.length === 1 && tRanger(ids[0], '') && <span className="text-[13px] text-gray-200">{tRanger(ids[0], '')}</span>}
+    </div>
+  )
+}
+
+/** คอลัมน์รหัส/ไฟล์รูปที่ผู้เล่นไม่ต้องเห็น (ยังดูได้ในโหมดแหล่งที่มา) */
+const HIDDEN_COLS = new Set(['iconResourcePath', 'nameCode', 'descriptionCode', 'language', 'registered', 'modified', 'created', 'unitCode', 'materialItemCode', 'evolveMaterialType', 'itemNameCode'])
+/** ข้อความในเกมมี "\\n" เป็นตัวอักษร → ขึ้นบรรทัดจริง */
+export const gameText = (t: string) => t.replace(/\\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+
+function RowFacts({ rec, raw }: { rec: UhRecord; raw: boolean }) {
+  const { T, lang } = useLanguage()
+  const row = (rec.row ?? {}) as Record<string, unknown>
+  if (rec.table === 'unit') {
+    const g = Number(row.grade) || 0
+    const el = String(row.unitElement ?? '').toLowerCase()
+    const ty = String(row.unitCategoryType ?? '')
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-gray-300">
+        {g > 0 && <Img src={starImg(g, rec.entity)} className="h-4 w-auto" alt={`${g}★`} />}
+        {ELEMENT_IMG[el] && <Img src={ELEMENT_IMG[el]} className="h-5 w-5" alt={el} />}
+        {TYPE_IMG[ty] && <Img src={TYPE_IMG[ty]} className="h-5 w-5" alt={ty} />}
+        {typeof row.initialHp === 'number' && <span>HP {fmtNum(row.initialHp, lang)}</span>}
+        {typeof row.initialAttack === 'number' && <span>ATK {fmtNum(row.initialAttack, lang)}</span>}
+        {typeof row.summonEnergy === 'number' && <span>{T('ค่าเรียก', 'Cost')} {fmtNum(row.summonEnergy, lang)}</span>}
+        {rec.op === 'ins' && <span className="text-sky-300/80">{T('เห็นครั้งแรกในข้อมูล (ไม่ใช่วันเปิดตัวทางการ)', 'First seen in data (not an official release date)')}</span>}
+      </div>
+    )
+  }
+  if (typeof row.msg === 'string') return <div className="whitespace-pre-line text-[13.5px] leading-relaxed text-gray-300">{gameText(row.msg)}</div>
+  const entries = Object.entries(row).filter(([k, v]) => v !== null && v !== '' && v !== rec.entity && !HIDDEN_COLS.has(k)).slice(0, 8)
+  if (!entries.length) return null
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-gray-300">
+      {entries.map(([k, v]) => <span key={k}><span className="text-gray-500">{fieldLabel(k, raw)}</span> {fmtValue(k, v, lang, row)}</span>)}
+    </div>
+  )
+}
+
+/** ปุ่มฟังเสียง (แทนไอคอนของแถว) → ป๊อปอัปเล่นเสียง */
+function SoundButton({ rec, size = 42 }: { rec: UhRecord; size?: number }) {
+  const { T } = useLanguage()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={e => { e.stopPropagation(); setOpen(true) }} aria-label={T('ฟังเสียง', 'Listen')} title={T('ฟังเสียง', 'Listen')}
+        className="group/snd relative inline-flex shrink-0 items-center justify-center rounded-lg bg-cyan-400/15 text-cyan-100 ring-1 ring-cyan-300/40 hover:bg-cyan-400/30"
+        style={{ width: size, height: size }}>
+        <span className="material-icons-round text-[26px] transition-transform group-hover/snd:scale-110" aria-hidden>play_arrow</span>
+      </button>
+      {open && <SoundPopup rec={rec} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
+function ResourceFacts({ rec }: { rec: UhRecord }) {
+  const { T, lang, tRanger } = useLanguage()
+  const r = rec.res!
+  const kb = (b: number) => `${fmtNum(+(b / 1024).toFixed(1), lang)} KB`
+  const fl = r.files
+  const snd = isSoundRec(rec) ? soundInfo(rec.entity) : null
+  const sndName = snd?.ranger ? tRanger(snd.ranger, '') : ''
+  return (
+    <div className="text-[13px] text-gray-300">
+      {snd && (snd.kind || sndName) && (
+        <p className="mb-0.5 flex flex-wrap items-center gap-1.5 text-[13.5px] text-cyan-100">
+          {snd.ranger && <RangerFace id={snd.ranger} size={26} />}
+          {snd.kind && <span>{T(...snd.kind)}</span>}
+          {sndName && <span className="text-white">{sndName}</span>}
+        </p>
+      )}
+      {rec.op === 'res-first'
+        ? <span>{T('ไฟล์แรกที่มีในรายการไฟล์', 'First file in the listing')} · {kb(r.size)}</span>
+        : <span>{T('แพ็กเกจเปลี่ยน', 'Package changed')} · {r.prevSize !== null ? kb(r.prevSize) : '?'} → {kb(r.size)}</span>}
+      {fl ? (
+        <>
+          <span className="text-gray-400"> · {T(`รูปใหม่ ${fl.nNew} · เปลี่ยน ${fl.nChanged}`, `${fl.nNew} new · ${fl.nChanged} changed images`)}{fl.nRemoved ? T(` · ลบ ${fl.nRemoved}`, ` · ${fl.nRemoved} removed`) : ''}</span>
+          {fl.new.length > 0 && <ImageGrid folder={r.folder} names={fl.new} total={fl.nNew} label={T('ใหม่', 'New')} tone="text-sky-200" />}
+          {fl.changed.length > 0 && <ImageGrid folder={r.folder} names={fl.changed} total={fl.nChanged} label={T('เปลี่ยน', 'Changed')} tone="text-amber-100" />}
+        </>
+      ) : r.ext === 'zip' && <span className="text-gray-500"> · {T('ไม่ได้เปิดดูไฟล์ข้างใน (รายงานเฉพาะว่าแพ็กเกจเปลี่ยน)', 'Contents not inspected (package change only)')}</span>}
+    </div>
+  )
+}
+
+/** รูปในแพ็กเกจที่เพิ่ม/เปลี่ยน — รูปจาก lerico /res/<folder>/<ชื่อไฟล์> (เป็นรุ่นล่าสุดของไฟล์นั้น) · ชื่อสกิล/ความสามารถถ้ารู้ */
+function ImageGrid({ folder, names, total, label, tone }: { folder: string; names: string[]; total: number; label: string; tone: string }) {
+  const { T, tSkill, tAbility } = useLanguage()
+  const [all, setAll] = useState(false)
+  const [view, setView] = useState<number | null>(null)
+  const SHOW = 24
+  const list = all ? names : names.slice(0, SHOW)
+  const title = (n: string) => {
+    const base = n.replace(/\.[a-z]+$/i, '')
+    const sk = base.match(/^skill_icon_(.+)$/)
+    const ab = base.match(/^(.+)_icon$/)
+    const name = sk ? tSkill(sk[1], '') : folder === 'ability_icon' && ab ? tAbility(ab[1], '') : ''
+    return name ? `${name} · ${n}` : n
+  }
+  return (
+    <div className="mt-2">
+      <p className={`text-[12px] font-semibold ${tone}`}>{label} {total}</p>
+      <div className="mt-1 flex flex-wrap gap-1.5">
+        {list.map((n, k) => (
+          <button key={n} type="button" onClick={e => { e.stopPropagation(); setView(k) }} title={title(n)} aria-label={title(n)}
+            className="inline-flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg bg-[#120a24] ring-1 ring-white/10 hover:ring-white/40">
+            <Img src={`${LERICO_ORIGIN}/res/${folder}/${n}`} alt={n} className="max-h-full max-w-full object-contain"
+              fallback={<span className="material-icons-round text-[18px] text-white/20">image</span>} />
+          </button>
+        ))}
+        {names.length > SHOW && (
+          <button type="button" onClick={() => setAll(v => !v)} className="h-12 rounded-lg bg-[#231840] px-3 text-[12px] text-gray-300 ring-1 ring-white/10 hover:bg-white/10">
+            {all ? T('ย่อ', 'Less') : `+${names.length - SHOW}`}
+          </button>
+        )}
+        {total > names.length && <span className="self-center text-[12px] text-gray-500">{T(`(แสดง ${names.length} จาก ${total})`, `(showing ${names.length} of ${total})`)}</span>}
+      </div>
+      {view !== null && (
+        <ImageLightbox label={label} index={view} onClose={() => setView(null)}
+          items={names.map(n => ({ src: `${LERICO_ORIGIN}/res/${folder}/${n}`, name: n, title: title(n) === n ? undefined : title(n).split(' · ')[0] }))} />
+      )}
+    </div>
+  )
+}

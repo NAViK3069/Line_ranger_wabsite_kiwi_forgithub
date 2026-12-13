@@ -21,17 +21,27 @@ export default function HomePage() {
         <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl" />
       </div>
 
-      {/* About Me + Folder + Donate + Language — มุมขวาบน
-          มือถือ: แถว 1 = About/Folder/Donate (wrap ได้กันล้นจอ), แถว 2 = Language
-          เดสก์ท็อป: ทุกปุ่มแถวเดียวกัน (Language ซ้ายสุด) */}
+      {/* About Me + Update History + Folder + Donate + Language — มุมขวาบน
+          มือถือ: แถว 1 = 4 ปุ่มกว้างเท่ากันเต็มแถว (ไอคอน + ชื่อสั้น), แถว 2 = เสียง/ภาษา ชิดขวา
+          เดสก์ท็อป: ทุกปุ่มแถวเดียวกัน (เสียง/ภาษา ขวาสุด) */}
       <div className="fixed top-2 right-2 left-2 sm:left-auto z-50 flex flex-col sm:flex-row items-end sm:items-center gap-1.5">
-        <div className="flex items-center flex-wrap justify-end gap-1.5">
+        <div className="w-full sm:w-auto grid grid-cols-4 sm:flex items-center sm:justify-end gap-1.5">
           <Link
             href="/about"
-            className="px-3 py-1.5 sm:px-4 sm:py-2 card-glass text-gray-400 hover:text-white text-xs sm:text-sm rounded-xl flex items-center gap-1.5 transition-all hover:bg-white/10 border border-white/5"
+            className="h-9 sm:h-auto px-1.5 sm:px-4 sm:py-2 card-glass justify-center sm:justify-start whitespace-nowrap min-w-0 text-gray-400 hover:text-white text-xs sm:text-sm rounded-xl flex items-center gap-1 sm:gap-1.5 transition-all hover:bg-white/10 border border-white/5"
           >
             <span className="material-icons-round text-sm sm:text-base">person</span>
             About
+          </Link>
+          {/* ประวัติอัปเดต — บัฟ / เนิร์ฟ / เรนเจอร์ใหม่ ทุกการเปลี่ยนแปลง (/update-history) */}
+          <Link
+            href="/update-history"
+            className="h-9 sm:h-auto px-1.5 sm:px-4 sm:py-2 card-glass justify-center sm:justify-start whitespace-nowrap min-w-0 text-emerald-300 hover:text-emerald-200 text-xs sm:text-sm rounded-xl flex items-center gap-1 sm:gap-1.5 transition-all hover:bg-emerald-500/10 border border-emerald-400/20"
+          >
+            <span className="material-icons-round text-sm sm:text-base">history</span>
+            {/* มือถือ: ชื่อสั้น ให้ 4 ปุ่มอยู่แถวเดียว */}
+            <span className="sm:hidden">Update</span>
+            <span className="hidden sm:inline">Update History</span>
           </Link>
           {/* Folder — ลิงก์ไปหน้า /res (ดู ResFolderLink.tsx) */}
           <ResFolderLink />
@@ -39,14 +49,14 @@ export default function HomePage() {
             href="https://ko-fi.com/navik3069"
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3 py-1.5 sm:px-4 sm:py-2 card-glass text-sky-300 hover:text-sky-200 text-xs sm:text-sm rounded-xl flex items-center gap-1.5 transition-all hover:bg-sky-500/10 border border-sky-500/20"
+            className="h-9 sm:h-auto px-1.5 sm:px-4 sm:py-2 card-glass justify-center sm:justify-start whitespace-nowrap min-w-0 text-sky-300 hover:text-sky-200 text-xs sm:text-sm rounded-xl flex items-center gap-1 sm:gap-1.5 transition-all hover:bg-sky-500/10 border border-sky-500/20"
           >
             <span className="material-icons-round text-sm sm:text-base">local_cafe</span>
             Donate
           </a>
         </div>
-        {/* language: มือถือ = แถวถัดไป, เดสก์ท็อป = แถวเดียวกัน (sm:order-first ให้อยู่ซ้ายสุดบน desktop) */}
-        <div className="flex items-center gap-1.5 sm:order-first">
+        {/* เสียง/ภาษา: มือถือ = แถวถัดไป ชิดขวา, เดสก์ท็อป = แถวเดียวกัน ขวาสุด */}
+        <div className="flex items-center gap-1.5">
           <LanguageSwitcher />
         </div>
       </div>

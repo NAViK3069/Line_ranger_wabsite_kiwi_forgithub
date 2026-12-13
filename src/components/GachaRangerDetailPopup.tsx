@@ -9,12 +9,16 @@
 // ====================================================
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import RangerStatPanel, { type RangerPanelMode } from './RangerStatPanel'
 import TalentSection from './TalentSection'
 import EvolutionSection from './EvolutionSection'
 import LabSection from './LabSection'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useSound } from '@/contexts/SoundContext'
+
+// ประวัติอัปเดต — แยก chunk, โหลดข้อมูลเมื่อเลื่อนมาเห็นเท่านั้น
+const UpdateHistorySection = dynamic(() => import('./UpdateHistorySection'), { ssr: false })
 
 interface Props {
   rangerId: string
@@ -180,6 +184,9 @@ export default function GachaRangerDetailPopup({
               bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
             }}
           />
+
+          {/* ประวัติอัปเดต (บัฟ / เนิร์ฟ / ปรับ) ของร่างนี้หรือทั้งสาย */}
+          <UpdateHistorySection rangerId={viewId} />
         </div>
       </div>
     </div>

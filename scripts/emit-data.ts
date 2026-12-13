@@ -34,7 +34,7 @@ import { isHiddenRanger } from '../src/lib/hiddenRangers'
 const ROOT = process.cwd()
 const OUT = path.join(ROOT, 'public', 'data')
 const CONTENT_ONLY = process.argv.includes('--content-only')
-// --only=leagues,gear (คั่นด้วย ,) → เขียนเฉพาะส่วนนั้น: global | leagues | gear | rangers | evolve | res | cast | calendar
+// --only=leagues,gear (คั่นด้วย ,) → เขียนเฉพาะส่วนนั้น: global | leagues | gear | rangers | evolve | res | cast | calendar | history
 const ONLY = new Set((process.argv.find(a => a.startsWith('--only='))?.slice(7) ?? '').split(',').filter(Boolean))
 const want = (section: string) => ONLY.size === 0 || ONLY.has(section)
 const CONCURRENCY = 16
@@ -294,6 +294,11 @@ async function emitGameData() {
   if (want('cast')) await emitCastTimes(rangerIds)
   // ปฏิทินอีเว้นท์: ต้องมาหลัง /res (ใช้วันที่โฟลเดอร์ของเรนเจอร์ใน res/root-units.json เป็นเดือนที่ออก)
   if (want('calendar') || want('res')) await emit(await route('calendar'), '/api/calendar')
+  // ประวัติอัปเดต (/update-history): .gamedata/history → /data/update-history (+ การแก้ด้วยมือใน content/update-history)
+  if (want('history')) {
+    const { emitUpdateHistory } = await import('./update-history')
+    emitUpdateHistory()
+  }
 }
 
 // ── เวลาร่ายสกิล (cast time) ของเรนเจอร์ทุกร่าง → /data/ranger-cast-time/<id>.json ──

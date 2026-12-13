@@ -15,6 +15,10 @@ import AwakeningTalentRanking from './AwakeningTalentRanking'
 import GearDetailPopup from './GearDetailPopup'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useSound } from '@/contexts/SoundContext'
+import dynamic from 'next/dynamic'
+
+// ประวัติอัปเดต — แยก chunk, โหลดข้อมูลเมื่อเลื่อนมาเห็นเท่านั้น
+const UpdateHistorySection = dynamic(() => import('./UpdateHistorySection'), { ssr: false })
 
 interface GearItem {
   slot: string
@@ -482,6 +486,9 @@ export default function RangerDetailPopup({
                   scrollBodyTop()
                 }}
               />
+
+              {/* ประวัติอัปเดต (บัฟ / เนิร์ฟ / ปรับ) */}
+              <UpdateHistorySection rangerId={viewId} />
 
               {/* Individual Gear Rankings — mt-3 ให้ offset เท่า Talents (พอเป็น divider แรกตอนไม่มีพรสวรรค์) */}
               <section className="mt-3">

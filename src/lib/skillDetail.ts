@@ -94,6 +94,9 @@ const ELEMENT: Dict = {
   LIGHT: { th: 'แสง', en: 'Light' }, DARK: { th: 'มืด', en: 'Dark' }, NONE: { th: 'ไร้ธาตุ', en: 'None' },
 }
 
+/** ชื่อค่าพลัง (buffFactorType) ในภาษาปัจจุบัน — ไม่รู้จัก = undefined */
+export const statLabel = (code: string): string | undefined => lx(STAT[code])
+
 /** ชื่อผลของสกิล (หลัก/ย่อย) จากชนิดในตาราง */
 export function skillEffectLabel(s: SkillGame, lang: string): string {
   if (s.skillType === 'BUFF' || s.skillType === 'DEBUFF') {

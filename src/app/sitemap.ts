@@ -18,6 +18,7 @@ const PAGES: [path: string, freq: Freq, priority: number][] = [
   ['/rangers-pass',       'weekly',  0.7],
   ['/machine-upgrade-book', 'weekly', 0.7],
   ['/calendar',           'daily',   0.8],
+  ['/update-history',     'daily',   0.8],
   ['/materials-book',     'weekly',  0.7],
   ['/main-stage',         'weekly',  0.7],
   ['/special-stage',      'daily',   0.7],

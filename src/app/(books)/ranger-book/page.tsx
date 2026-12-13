@@ -230,7 +230,14 @@ export default function PublicRangerBookPage() {
   useEffect(() => {
     apiFetch('/api/ranger-book')
       .then(r => r.json())
-      .then(d => { setRangers(d.rangers ?? []); setLoading(false) })
+      .then(d => {
+        const list: RangerRecord[] = d.rangers ?? []
+        setRangers(list); setLoading(false)
+        // ?r=<รหัสเรนเจอร์> → เปิดป๊อปอัปเรนเจอร์ตัวนั้นทันที (ลิงก์จากหน้า Update History) · &tab=history = เลื่อนไปที่ประวัติอัปเดต
+        const r = new URLSearchParams(location.search).get('r')
+        const hit = r ? list.find(x => x.id === r) : undefined
+        if (hit) setDetailRanger(hit)
+      })
       .catch(() => setLoading(false))
   }, [])
 
@@ -689,7 +696,10 @@ export default function PublicRangerBookPage() {
           rangerName={detailRanger.name}
           rangerImageUrl={`https://rangers.lerico.net/res/${detailRanger.id}/${detailRanger.id}-thum.png`}
           mode="book"
-          onClose={() => setDetailRanger(null)}
+          onClose={() => {
+            setDetailRanger(null)
+            if (new URLSearchParams(location.search).has('r')) history.replaceState(null, '', location.pathname)
+          }}
         />
       )}
     </div>

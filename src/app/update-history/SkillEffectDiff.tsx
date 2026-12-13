@@ -76,7 +76,7 @@ const label = (r: Row) => {
 }
 
 const YesNo = ({ v, T }: { v: boolean; T: (a: string, b: string) => string }) => (
-  <span className={`inline-flex items-center gap-0.5 ${v ? 'text-emerald-200' : 'text-gray-500'}`}>
+  <span className={`inline-flex items-center gap-0.5 ${v ? 'text-emerald-200' : 'text-rose-300'}`}>
     <span className="material-icons-round text-[16px]" aria-hidden>{v ? 'check' : 'close'}</span>{v ? T('ใช่', 'Yes') : T('ไม่', 'No')}
   </span>
 )

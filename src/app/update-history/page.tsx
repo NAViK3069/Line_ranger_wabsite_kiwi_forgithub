@@ -453,7 +453,9 @@ function Hero({ man, updates, loadedAll, onGo }: { man: UhManifest; updates: UhU
         </div>
         <div className="col-span-2 row-start-1 min-w-0 sm:col-span-1 sm:col-start-2 sm:self-end">
           <h1 className="flex items-center gap-2 font-line text-[24px] sm:text-[32px] leading-tight text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.35)]">
-            <span className="material-icons-round text-[26px] sm:text-[32px] text-emerald-300" aria-hidden>history</span>
+            {/* ไอคอนภารกิจของเกม (event_mission_icon · pop_mission_frame_user_level.png) */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/home-icons/update-history.webp" alt="" width={36} height={36} draggable={false} className="h-8 w-8 shrink-0 rounded-lg ring-1 ring-amber-200/30 sm:h-10 sm:w-10" />
             Update History
           </h1>
           <p className="mt-1.5 text-[13px] sm:text-[14px] leading-relaxed text-gray-200">
@@ -464,9 +466,10 @@ function Hero({ man, updates, loadedAll, onGo }: { man: UhManifest; updates: UhU
           {latest && (
             <div className="col-start-2 row-start-2 self-center pb-2 sm:self-start sm:pb-3">
             <Link href={`/update-history?u=${latest.id}`} onClick={e => { e.preventDefault(); play(SFX.select); onGo(latest.id) }}
-              className={`relative mt-1 inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold leading-snug text-[#2a1650] shadow-lg shadow-black/40 transition-transform duration-300 hover:bg-emerald-50 sm:text-[13.5px] ${talking ? 'scale-105' : 'scale-100'}`}>
+              className={`relative mt-1 inline-flex max-w-full flex-col items-start sm:flex-row sm:flex-wrap sm:items-center gap-x-1.5 gap-y-0.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold leading-snug text-[#2a1650] shadow-lg shadow-black/40 transition-transform duration-300 hover:bg-emerald-50 sm:text-[13.5px] ${talking ? 'scale-105' : 'scale-100'}`}>
               <span className="absolute -left-1.5 bottom-3 h-3 w-3 rotate-45 bg-white" aria-hidden />
-              <span>{T('อัปเดตล่าสุด', 'Latest update')} <b className="tabular-nums">{fmtDate(latest.start, lang)}</b></span>
+              {/* มือถือ: วันที่ขึ้นบรรทัดใหม่ทั้งก้อน (ไม่ขาดกลางวันที่) */}
+              <span>{T('อัปเดตล่าสุด', 'Latest update')}<br className="sm:hidden" /><span className="hidden sm:inline"> </span><b className="whitespace-nowrap tabular-nums">{fmtDate(latest.start, lang)}</b></span>
               <span className="inline-flex items-center gap-0.5 text-emerald-700">{T('ดูอัปเดตนี้', 'View this update')}<span className="material-icons-round text-[16px]" aria-hidden>arrow_forward</span></span>
             </Link>
             </div>

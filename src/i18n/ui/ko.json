@@ -2736,5 +2736,7 @@
  "Stage type (level {n})": "스테이지 종류 (레벨 {n})",
  "Tile type": "칸 종류",
  "Tower boss damage reduction": "타워 보스 피해 감소",
- "Latest update": "최신 업데이트"
+ "Latest update": "최신 업데이트",
+ "No details in the game data": "게임 데이터에 세부 정보 없음",
+ "Sub-effects {0} → {1}": "하위 효과 {0} → {1}개"
 }

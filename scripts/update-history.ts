@@ -92,6 +92,8 @@ function gearAttrs(gamedata: string): Map<string, { type: string; names: Record<
 const SKILL_REF = /[sS]kill(Code)?\d*$|[sS]killCode\d*$/
 /** ช่องที่ค่าเป็นรหัสความสามารถ (abilityCode2 / iconAbilityCode / awakeAbilityCategoryCode4 / ability_cd …) */
 const ABILITY_REF = /[aA]bility(Category)?(Code|Icon)\d*$|^ability_cd$/
+/** ช่องที่ค่าเป็นรายการรหัสย่อยคั่นด้วยจุลภาค */
+const SUB_LIST = /^sub(Skills|Abilities)$/
 const rowsOf = (f: string): Record<string, unknown>[] => {
   if (!fs.existsSync(f)) return []
   const raw = readJson<unknown>(f)
@@ -158,8 +160,22 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
       // ค่าก่อนของทุกช่องที่เปลี่ยนในอัปเดตเดียวกัน (ต่อความสามารถ) — เว็บใช้สรุป "ผลในเกม ก่อน → หลัง" ให้ตรง
       const prevOf = new Map<string, Record<string, unknown>>()
       for (const r of patch.records) if (r.table === 'ability' && r.op === 'mod' && r.field) (prevOf.get(r.entity) ?? (prevOf.set(r.entity, {}), prevOf.get(r.entity)!))[r.field] = r.before
+      // แถวเต็มของสกิล/ความสามารถที่เพิ่ม/ลบในอัปเดตนี้ (ใช้บอกรายละเอียดของรหัสในรายการ subSkills/subAbilities)
+      const rowInPatch = new Map<string, Record<string, unknown>>()
+      for (const r of patch.records) if ((r.table === 'skill' || r.table === 'ability') && r.row) rowInPatch.set(`${r.table}|${r.entity}`, r.row as Record<string, unknown>)
       for (const r of patch.records) {
         if (r.table === 'ability' && prevOf.has(r.entity)) r.prev = prevOf.get(r.entity)
+        // ช่องรายการรหัสย่อย → แนบรายละเอียดของทุกรหัส (ในแพตช์ก่อน · ไม่มีก็ใช้ตารางปัจจุบัน)
+        if (r.op === 'mod' && r.field && SUB_LIST.test(r.field) && (r.table === 'skill' || r.table === 'ability')) {
+          const codes = [r.before, r.after].flatMap(v => (typeof v === 'string' ? v.split(',') : [])).map(x => x.trim()).filter(Boolean)
+          const rows: Record<string, Record<string, unknown>> = {}
+          for (const c of new Set(codes)) {
+            const row = rowInPatch.get(`${r.table}|${c}`) ?? (r.table === 'skill' ? skillRow : abRow).get(c)
+            if (row) rows[c] = Object.fromEntries(Object.entries(row).filter(([k, v]) => v !== null && v !== '' && !/^(regDate|modDate|registered|modified|attackedEffect.*)$/.test(k)))
+            textCodes.add(c)
+          }
+          r.refRows = rows
+        }
         if (r.table === 'ability' || r.table === 'skill') {
           textCodes.add(r.entity.replace(/_X$/, '').replace(/_[a-z]$/, ''))
           textCodes.add(r.entity)

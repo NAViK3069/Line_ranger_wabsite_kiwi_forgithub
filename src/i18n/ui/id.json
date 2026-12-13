@@ -2736,5 +2736,7 @@
  "Stage type (level {n})": "Jenis stage (level {n})",
  "Tile type": "Jenis petak",
  "Tower boss damage reduction": "Pengurangan damage bos menara",
- "Latest update": "Pembaruan terbaru"
+ "Latest update": "Pembaruan terbaru",
+ "No details in the game data": "Tidak ada detail di data game",
+ "Sub-effects {0} → {1}": "Efek tambahan {0} → {1}"
 }

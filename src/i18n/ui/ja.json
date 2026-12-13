@@ -2736,5 +2736,7 @@
  "Stage type (level {n})": "ステージの種類(レベル{n})",
  "Tile type": "マスの種類",
  "Tower boss damage reduction": "タワーボスのダメージ軽減",
- "Latest update": "最新アップデート"
+ "Latest update": "最新アップデート",
+ "No details in the game data": "ゲームデータに詳細なし",
+ "Sub-effects {0} → {1}": "サブ効果 {0} → {1}"
 }

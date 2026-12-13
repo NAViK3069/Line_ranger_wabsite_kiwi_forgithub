@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import type { UhRangerKind, UhRecord } from '@/lib/updateHistoryTypes'
 import { KIND_STYLE, evoOf, fieldLabel, fmtDate, fmtValue, skillIcon } from '@/lib/updateHistory'
-import { ConfBadge, Img, KindBadge, RangerFace, RecordRow, SourceLine, ValueChange, gameText, useEntityName } from './UhParts'
+import { ConfBadge, Img, KindBadge, RangerFace, RecordRow, SourceLine, ValueChange, gameText, isSubList, useEntityName } from './UhParts'
 import { useBookRow, isGuardian, guardianStar, useTRanger } from './RangerTile'
 import { useRangerPopup } from './RangerPopup'
 import SkillEffectDiff, { EFFECT_FIELDS, hasEffectCtx } from './SkillEffectDiff'
@@ -92,7 +92,7 @@ export function RangerChangeCard({ id, recs, all, date, raw, showSource, kind }:
         <div className="grid gap-3 sm:grid-cols-2 rounded-xl bg-[#140c27] p-3 ring-1 ring-white/[0.06]">
           {stats.map(r => (
             <div key={r.id}>
-              <ValueChange field={r.field!} before={r.before} after={r.after} kind={r.kind} raw={raw} />
+              <ValueChange rec={r} field={r.field!} before={r.before} after={r.after} kind={r.kind} raw={raw} />
               <div className="mt-0.5 flex items-center gap-1"><ConfBadge conf={r.conf} /></div>
               {showSource && <SourceLine rec={r} />}
             </div>
@@ -154,8 +154,8 @@ export function SkillCompare({ code, recs, raw, showSource, grade = null }: { co
       )}
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         {sorted.filter(r => !hasEffectCtx(r) || !EFFECT_FIELDS.has(r.field!)).map(r => (
-          <div key={r.id} className="rounded-lg bg-[#1f1538] p-2 ring-1 ring-white/[0.06]">
-            <ValueChange field={r.field!} before={r.before} after={r.after} kind={r.kind} raw={raw} />
+          <div key={r.id} className={`rounded-lg bg-[#1f1538] p-2 ring-1 ring-white/[0.06] ${isSubList(r) && !raw ? 'sm:col-span-2' : ''}`}>
+            <ValueChange rec={r} field={r.field!} before={r.before} after={r.after} kind={r.kind} raw={raw} />
             <div className="mt-1 flex flex-wrap items-center gap-1"><KindBadge kind={r.kind} small /><ConfBadge conf={r.conf} /></div>
             {showSource && <SourceLine rec={r} />}
           </div>

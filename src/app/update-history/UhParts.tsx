@@ -8,11 +8,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { apiFetch, LERICO_ORIGIN } from '@/lib/staticApi'
-import { abilityEffectText, abilityFieldMeaning, skillEffectLabel, statLabel } from '@/lib/skillDetail'
+import { TALENT_STAT, abilityEffectText, abilityFieldMeaning, skillEffectLabel, statLabel } from '@/lib/skillDetail'
 import type { AbilityGame } from '@/lib/rangerGameCalc'
 import type { SkillGame } from '@/lib/rangerGameCalc'
 import { RangerTile, RoundFace, isGuardian, useBookRow, useTRanger } from './RangerTile'
-import SkillEffectDiff, { EFFECT_FIELDS, hasEffectCtx } from './SkillEffectDiff'
+import SkillEffectDiff, { EFFECT_FIELDS, hasEffectCtx, skillRowFacts } from './SkillEffectDiff'
 import ImageLightbox from './ImageLightbox'
 import SoundPopup, { isSoundRec, soundInfo } from './SoundPopup'
 import { useRangerPopup } from './RangerPopup'
@@ -138,6 +138,86 @@ function RangerListChange({ label, before, after }: { label: ReactNode; before: 
   )
 }
 
+/** แถวความสามารถ (จากตาราง) → ข้อมูลที่ abilityEffect ใช้ */
+function abilityGameOf(code: string, c: Record<string, unknown>): AbilityGame {
+  const str = (k: string) => (typeof c[k] === 'string' && c[k] ? (c[k] as string) : 'NONE')
+  return {
+    code, actionType: str('actionType'), aptitudeType: str('aptitudeType'), searchType: str('searchType'),
+    activeOnType: str('activeOnType'), activeWhenType: str('activeWhenType'), cond1Type: 'NONE', cond1Value: '', cond2Type: 'NONE', cond2Value: '',
+    probability: Number(c.activeProbability ?? 1), factorType: str('factorType'), factorApplyType: str('factorApplyType'),
+    buffFactorType: str('buffFactorType'), buffFactor: Number(c.buffFactor ?? 0), subBuffFactor: Number(c.subBuffFactor ?? 0),
+  }
+}
+
+/** รายการรหัสย่อย (subSkills / subAbilities) เปลี่ยน → ผลที่เพิ่ม / ถูกลบ / คงเดิม พร้อมไอคอน ชื่อผล และค่าทั้งหมด */
+function SubListChange({ rec, label }: { rec: UhRecord; label: ReactNode }) {
+  const { T, lang } = useLanguage()
+  const list = (v: unknown) => (typeof v === 'string' ? v.split(',').map(x => x.trim()).filter(Boolean) : [])
+  const b = list(rec.before), a = list(rec.after)
+  const add = a.filter(x => !b.includes(x)), del = b.filter(x => !a.includes(x)), keep = a.filter(x => b.includes(x))
+  const ctx = (rec.ctx ?? {}) as Record<string, unknown>
+  const isSkill = rec.table === 'skill'
+  const item = (code: string, tone: 'add' | 'del' | 'keep') => {
+    const r = rec.refRows?.[code]
+    const icon = isSkill ? skillIcon(r?.iconResourcePath || ctx.iconResourcePath, rec.entity) : abilityIcon(r?.iconResourcePath || ctx.iconResourcePath, abilityBase(rec.entity))
+    let title = code, facts: [string, string][] = []
+    if (r && isSkill) { const x = skillRowFacts(r, T); title = x.label !== '–' ? x.label : code; facts = x.facts }
+    else if (r) {
+      const ag = abilityGameOf(code, r)
+      const t = abilityEffectText(ag, lang)
+      const bft = typeof r.buffFactorType === 'string' && r.buffFactorType !== 'NONE' ? r.buffFactorType : ''
+      const tl = TALENT_STAT[bft]
+      title = (bft && (statLabel(bft) ?? (tl ? T(tl[0], tl[1]) : null))) || (t && t !== '—' ? t.split(' · ')[0] : code)
+      if (t && t !== '—') facts = t.split(' · ').map(p => ['', p] as [string, string])
+      else {
+        // ไม่มีประโยคสรุป → อ่านทีละช่องตามความหมายเดียวกับป๊อปอัปเรนเจอร์ (abilityFieldMeaning)
+        const fmt = (v: number, u: 'pct' | 'sec' | 'num') => u === 'pct' ? `${fmtNum(+(v * 100).toFixed(2), lang)}%` : u === 'sec' ? T(`${fmtNum(v, lang)} วินาที`, `${fmtNum(v, lang)}s`) : fmtNum(v, lang)
+        for (const f of ['buffFactor', 'subBuffFactor', 'activeProbability']) {
+          const v = Number(r[f] ?? 0)
+          if (!v || (f === 'activeProbability' && v >= 1)) continue
+          const m = abilityFieldMeaning(ag, f) ?? (f === 'subBuffFactor' ? { label: T('ระยะเวลา', 'Duration'), unit: 'sec' as const } : null)
+          if (m) facts.push([m.label === title ? '' : m.label, fmt(v, m.unit)])
+        }
+      }
+    }
+    const cls = tone === 'add' ? 'bg-emerald-400/10 ring-emerald-300/35' : tone === 'del' ? 'bg-rose-400/10 ring-rose-300/35' : 'bg-[#1f1538] ring-white/[0.08]'
+    return (
+      <li key={code} className={`flex gap-2.5 rounded-lg p-2 ring-1 ${cls}`}>
+        <Img src={icon} alt="" className="h-9 w-9 shrink-0 rounded-md bg-black/40 object-contain ring-1 ring-white/10"
+          fallback={<span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-black/40 ring-1 ring-white/10"><span className="material-icons-round text-[18px] text-gray-500" aria-hidden>{isSkill ? 'bolt' : 'auto_fix_high'}</span></span>} />
+        <div className="min-w-0 flex-1">
+          <p className={`text-[13.5px] font-bold leading-snug ${tone === 'del' ? 'text-rose-100 line-through decoration-rose-300/50' : 'text-white'}`}>{title}</p>
+          {facts.length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {facts.map(([k, v], i) => (
+                <span key={i} className="rounded-md bg-black/25 px-1.5 text-[12px] leading-[20px] text-gray-200 ring-1 ring-white/[0.06]">
+                  {k && <span className="text-gray-400">{k} </span>}<b className="font-semibold">{v}</b>
+                </span>
+              ))}
+            </div>
+          )}
+          {!r && <p className="mt-0.5 text-[11.5px] text-gray-500">{T('ไม่มีรายละเอียดในข้อมูลเกม', 'No details in the game data')}</p>}
+        </div>
+      </li>
+    )
+  }
+  const group = (ids: string[], t: string, icon: string, cls: string, tone: 'add' | 'del' | 'keep') => ids.length > 0 && (
+    <div className="mt-2">
+      <p className={`flex items-center gap-1 text-[12px] font-semibold ${cls}`}><span className="material-icons-round text-[15px]" aria-hidden>{icon}</span>{t} {ids.length}</p>
+      <ul className="mt-1 grid gap-1.5 sm:grid-cols-2">{ids.map(c => item(c, tone))}</ul>
+    </div>
+  )
+  return (
+    <div className="min-w-0">
+      {label}
+      <p className="text-[14px] text-gray-300">{T(`ผลย่อย ${b.length} → ${a.length} อย่าง`, `Sub-effects ${b.length} → ${a.length}`)}</p>
+      {group(add, T('เพิ่มผลใหม่', 'Added'), 'add_circle', 'text-emerald-300', 'add')}
+      {group(del, T('ถูกลบออก', 'Removed'), 'remove_circle', 'text-rose-300', 'del')}
+      {group(keep, T('คงเดิม', 'Unchanged'), 'check_circle', 'text-gray-400', 'keep')}
+    </div>
+  )
+}
+
 /** สรุปผลในเกม ก่อน → หลัง: แยกเป็นส่วน ๆ (คั่นด้วย ·) · ส่วนที่เปลี่ยนเป็นตัวหนาสีเหลือง */
 function EffectSummary({ before, after }: { before: string; after: string }) {
   const { T } = useLanguage()
@@ -251,8 +331,12 @@ function BoolIcon({ v }: { v: unknown }) {
 /** ค่าก่อน → หลัง ของหนึ่งฟิลด์ (+ ผลต่าง / % / แถบเทียบ) */
 const FIELD_IMG: Record<string, string> = { maxTalentGrade: '/gacha/images/tlt4.png', talentGroup: '/gacha/images/tlt4.png' }
 
-export function ValueChange({ field, before, after, kind, raw, desc, quote = true, pct = false, label, sec = false }: { field: string; before: unknown; after: unknown; kind: UhRangerKind; raw: boolean; desc?: string; quote?: boolean; pct?: boolean; label?: string; sec?: boolean }) {
+/** ช่องรายการรหัสย่อย (subSkills / subAbilities) */
+export const isSubList = (rec: UhRecord) => !!rec.field && /^sub(Skills|Abilities)$/.test(rec.field)
+
+export function ValueChange({ field, before, after, kind, raw, desc, quote = true, pct = false, label, sec = false, rec }: { field: string; before: unknown; after: unknown; kind: UhRangerKind; raw: boolean; desc?: string; quote?: boolean; pct?: boolean; label?: string; sec?: boolean; rec?: UhRecord }) {
   const { lang, T } = useLanguage()
+  if (rec && !raw && isSubList(rec)) return <SubListChange rec={rec} label={<span className="text-[13px] text-gray-300">{fieldLabel(field, raw)}</span>} />
   const hit0 = desc ? findInDesc(desc, after, /^buffFactor$|Factor$/.test(field) && field !== 'subBuffFactor') : null
   if (hit0?.scale === 100) pct = true
   const fieldImg = FIELD_IMG[field] ?? statImg(field)
@@ -520,7 +604,7 @@ export function RecordRow({ rec, raw, showSource, showRangers = true, note }: { 
   const book = useBookRow(rec.rangers[0] ?? '')
   let body: ReactNode = null
   if (rec.op === 'mod' && rec.field && hasEffectCtx(rec) && EFFECT_FIELDS.has(rec.field)) body = <SkillEffectDiff recs={[rec]} grade={book?.grade ?? null} />
-  else if (rec.op === 'mod' && rec.field) body = <ValueChange field={rec.field} before={rec.before} after={rec.after} kind={rec.kind} raw={raw} desc={desc} quote={rec.table !== 'ability' || isSub} pct={pct || meaning(rec.field)?.unit === 'pct'} sec={meaning(rec.field)?.unit === 'sec'} label={labelOf(rec.field, rec.after)} />
+  else if (rec.op === 'mod' && rec.field) body = <ValueChange rec={rec} field={rec.field} before={rec.before} after={rec.after} kind={rec.kind} raw={raw} desc={desc} quote={rec.table !== 'ability' || isSub} pct={pct || meaning(rec.field)?.unit === 'pct'} sec={meaning(rec.field)?.unit === 'sec'} label={labelOf(rec.field, rec.after)} />
   else if (rec.op === 'modrow' && rec.changes) {
     body = (
       <div className="grid gap-1.5 sm:grid-cols-2">

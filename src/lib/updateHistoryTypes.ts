@@ -62,6 +62,8 @@ export interface UhRecord {
   /** พรสวรรค์หลัก: ผลทั้งชุดก่อน/หลัง (แถวหลัก + ผลย่อยตามลำดับรหัส) — null = ไม่มีแถวหลักในรุ่นนั้น */
   /** ความสามารถ: ค่าก่อนของทุกช่องที่เปลี่ยนในอัปเดตเดียวกัน (ใช้สรุปผลก่อน → หลัง) */
   prev?: Record<string, unknown>
+  /** ช่องที่เป็นรายการรหัส (subSkills / subAbilities): รายละเอียดของแต่ละรหัสที่อยู่ในรายการก่อน/หลัง */
+  refRows?: Record<string, Record<string, unknown>>
   tal?: { root: string; before: UhTalEff[] | null; after: UhTalEff[] | null }
   src: UhSource
   v: number

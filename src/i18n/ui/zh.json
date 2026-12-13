@@ -2736,5 +2736,7 @@
  "Stage type (level {n})": "關卡類型 (等級 {n})",
  "Tile type": "格子類型",
  "Tower boss damage reduction": "塔王傷害減免",
- "Latest update": "最新更新"
+ "Latest update": "最新更新",
+ "No details in the game data": "遊戲資料中沒有詳細資訊",
+ "Sub-effects {0} → {1}": "子效果 {0} → {1} 個"
 }

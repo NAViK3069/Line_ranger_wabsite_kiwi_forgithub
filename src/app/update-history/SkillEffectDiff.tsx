@@ -181,6 +181,14 @@ export default function SkillEffectDiff({ recs, grade = null, extra }: { recs: U
   )
 }
 
+/** สรุปแถวสกิลหนึ่งแถว (ใช้กับรหัสในรายการสกิลย่อย): เอฟเฟกต์ · ค่าสัมประสิทธิ์ · ระยะเวลา · ระยะ · โอกาส */
+export function skillRowFacts(r: Row, T: (a: string, b: string) => string): { label: string; facts: [string, string][] } {
+  const facts: [string, string][] = [[T('ค่าสัมประสิทธิ์', 'Coefficient'), effectValue(r, null, T)], [T('ระยะเวลา', 'Duration'), duration(r, null, T)]]
+  if (n(r.range)) facts.push([T('ระยะ', 'Range'), num(n(r.range))])
+  if (n(r.probability) && n(r.probability) < 1) facts.push([T('โอกาส', 'Chance'), pct(n(r.probability))])
+  return { label: label(r), facts: facts.filter(([, v]) => v && v !== '–') }
+}
+
 /** ctx ของรายการมีตัวเลขพอให้แสดงแบบตารางไหม (ข้อมูลเก่าไม่มี) */
 export const hasEffectCtx = (rec: UhRecord) => {
   const c = (rec.ctx ?? {}) as Row

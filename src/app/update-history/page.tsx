@@ -444,14 +444,14 @@ function Hero({ man, updates, loadedAll, onGo }: { man: UhManifest; updates: UhU
       <span className="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-emerald-400/15 blur-3xl" aria-hidden />
       <span className="pointer-events-none absolute -right-10 -bottom-24 h-56 w-72 rounded-full bg-fuchsia-500/15 blur-3xl" aria-hidden />
       <span className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:14px_14px]" aria-hidden />
-      {/* มือถือ: ชื่อ+คำอธิบายเต็มกว้างด้านบน · แถวล่าง = บอลลูน + ลีโอนาร์ด | จอกว้าง: ข้อความซ้าย ลีโอนาร์ดขวา (หันซ้ายเข้าหาข้อความ) */}
-      <div className="relative grid grid-cols-[minmax(0,1fr)_128px] items-end gap-x-2 sm:grid-cols-[minmax(0,1fr)_210px] sm:gap-x-4">
+      {/* มือถือ: ชื่อ+คำอธิบายเต็มกว้างด้านบน · แถวล่าง = ลีโอนาร์ด + บอลลูน | จอกว้าง: ลีโอนาร์ดซ้าย ข้อความขวา */}
+      <div className="relative grid grid-cols-[128px_minmax(0,1fr)] items-end gap-x-2 sm:grid-cols-[210px_minmax(0,1fr)] sm:gap-x-4">
         {/* ลีโอนาร์ด (ฉากสอนเล่น) · ตอนพูด บอลลูนเด้ง */}
-        <div className="relative col-start-2 row-start-2 -mb-4 h-[160px] sm:row-span-2 sm:row-start-1 sm:-mb-5 sm:h-[250px]">
+        <div className="relative col-start-1 row-start-2 -mb-4 h-[160px] sm:row-span-2 sm:row-start-1 sm:-mb-5 sm:h-[250px]">
           <span className="pointer-events-none absolute inset-x-3 bottom-2 h-4 rounded-[50%] bg-black/50 blur-[5px]" aria-hidden />
           <LeonardMascot className="relative h-full w-full" onTalk={setTalking} />
         </div>
-        <div className="col-span-2 row-start-1 min-w-0 sm:col-span-1 sm:col-start-1">
+        <div className="col-span-2 row-start-1 min-w-0 sm:col-span-1 sm:col-start-2">
           <h1 className="flex items-center gap-2 font-line text-[24px] sm:text-[32px] leading-tight text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.35)]">
             <span className="material-icons-round text-[26px] sm:text-[32px] text-emerald-300" aria-hidden>history</span>
             Update History
@@ -462,10 +462,10 @@ function Hero({ man, updates, loadedAll, onGo }: { man: UhManifest; updates: UhU
           </p>
         </div>
           {latest && (
-            <div className="col-start-1 row-start-2 self-center justify-self-end pb-2 text-right sm:self-start sm:justify-self-start sm:pb-3 sm:text-left">
+            <div className="col-start-2 row-start-2 self-center pb-2 sm:self-start sm:pb-3">
             <Link href={`/update-history?u=${latest.id}`} onClick={e => { e.preventDefault(); play(SFX.select); onGo(latest.id) }}
               className={`relative mt-1 inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold leading-snug text-[#2a1650] shadow-lg shadow-black/40 transition-transform duration-300 hover:bg-emerald-50 sm:text-[13.5px] ${talking ? 'scale-105' : 'scale-100'}`}>
-              <span className="absolute -right-1.5 bottom-3 h-3 w-3 rotate-45 bg-white" aria-hidden />
+              <span className="absolute -left-1.5 bottom-3 h-3 w-3 rotate-45 bg-white" aria-hidden />
               <span>{T('อัปเดตล่าสุด', 'Latest update')} <b className="tabular-nums">{fmtDate(latest.start, lang)}</b></span>
               <span className="inline-flex items-center gap-0.5 text-emerald-700">{T('ดูอัปเดตนี้', 'View this update')}<span className="material-icons-round text-[16px]" aria-hidden>arrow_forward</span></span>
             </Link>

@@ -190,7 +190,7 @@ export const FIELD_LABEL: Record<string, L2> = {
   enhanceVal: { th: 'ค่าเสริม', en: 'Enhance value' }, enhanceType: { th: 'ชนิดการเสริม', en: 'Enhance type' },
   grth_val1: { th: 'ค่าเพิ่ม 1', en: 'Growth 1' }, grth_val2: { th: 'ค่าเพิ่ม 2', en: 'Growth 2' }, grth_cost: { th: 'ค่าอัป', en: 'Upgrade cost' },
   minValue: { th: 'ค่าต่ำสุด', en: 'Min value' }, maxValue: { th: 'ค่าสูงสุด', en: 'Max value' },
-  maxEnchant: { th: 'เสริมแกร่งสูงสุด', en: 'Max enchant' }, equipGrade: { th: 'เกรดเกียร์', en: 'Gear grade' },
+  maxEnchant: { th: 'เสริมแกร่งสูงสุด', en: 'Max enchant' }, equipGrade: { th: 'เกรดเกียร์', en: 'Gear grade' }, equipType: { th: 'ชนิดเกียร์', en: 'Gear type' },
   specialOptionCode: { th: 'ออปชันพิเศษ', en: 'Special option' }, msg: { th: 'ข้อความ', en: 'Text' },
   awakeAbilityRate1: { th: 'อัตราออปชันปลุกพลัง 1', en: 'Awakening rate 1' },
   registered: { th: 'วันที่ลงทะเบียน (เทคนิค)', en: 'Registered (technical)' }, modified: { th: 'วันที่แก้ไข (เทคนิค)', en: 'Modified (technical)' },
@@ -239,6 +239,10 @@ function enumLabel(field: string, v: string, row?: Record<string, unknown>): str
   }
   if (field === 'buffFactorType') return v === 'NONE' ? tr('ไม่มี', 'None') : statLabel(v) ?? null
   if (field === 'targetType' && TARGET_TYPE[v]) return trT(TARGET_TYPE[v])
+  if (field === 'equipType') {
+    const E: Record<string, [string, string]> = { WEAPON: ['อาวุธ', 'Weapon'], ARMOR: ['ชุดเกราะ', 'Armor'], ACC: ['เครื่องประดับ', 'Accessory'] }
+    return E[v] ? tr(...E[v]) : null
+  }
   return null
 }
 

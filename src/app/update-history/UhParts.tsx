@@ -133,8 +133,25 @@ function BoolIcon({ v }: { v: unknown }) {
 }
 
 /** ค่าก่อน → หลัง ของหนึ่งฟิลด์ (+ ผลต่าง / % / แถบเทียบ) */
-export function ValueChange({ field, before, after, kind, raw, desc, quote = true }: { field: string; before: unknown; after: unknown; kind: UhRangerKind; raw: boolean; desc?: string; quote?: boolean }) {
+export function ValueChange({ field, before, after, kind, raw, desc, quote = true, pct = false }: { field: string; before: unknown; after: unknown; kind: UhRangerKind; raw: boolean; desc?: string; quote?: boolean; pct?: boolean }) {
   const { lang, T } = useLanguage()
+  if (pct && typeof before === 'number' && typeof after === 'number') {
+    const s = KIND_STYLE[kind]
+    const p = (v: number) => `${fmtNum(+(v * 100).toFixed(2), lang)}%`
+    const d = +((after - before) * 100).toFixed(2)
+    return (
+      <div className="min-w-0">
+        <span className="text-[13px] text-gray-300">{fieldLabel(field, raw)}</span>
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] tabular-nums">
+          <span className="text-gray-300 line-through decoration-white/25">{p(before)}</span>
+          <span className="material-icons-round text-[15px] text-gray-500" aria-hidden>arrow_forward</span>
+          <span className={`font-bold ${s.text}`}>{p(after)}</span>
+          {d !== 0 && <span className={`rounded px-1.5 text-[12px] font-semibold ${s.bg} ${s.text}`}>{d > 0 ? '+' : '−'}{fmtNum(Math.abs(d), lang)}%</span>}
+        </div>
+        <Bars before={before} after={after} kind={kind} />
+      </div>
+    )
+  }
   const hit = desc ? findInDesc(desc, after) : null
   const u = hit?.unit === 'sec' ? ` ${T('วินาที', 'sec')}` : hit?.unit === '%' ? '%' : ''
   const nd = numDelta(before, after)
@@ -267,7 +284,10 @@ export function useEntityName() {
   return (rec: UhRecord): string => {
     const e = rec.entity
     const ctx = (rec.ctx ?? rec.row ?? {}) as Record<string, unknown>
-    if (rec.names) return rec.names[lang] || rec.names.en || e
+    if (rec.names) {
+      const n = rec.names[lang] || rec.names.en || e
+      return /^unit_eqip_(skl_plus_)?attr$/.test(rec.table) ? `${T('ออปชันเกียร์', 'Gear option')}: ${n}` : n
+    }
     if (rec.cat === 'localization' && rec.key.includes('|')) return textName(rec) ?? e
     if (rec.table === 'unit_evln_mtrl') {
       const mc = String(ctx.materialItemCode ?? '')
@@ -309,15 +329,17 @@ export function RecordRow({ rec, raw, showSource, showRangers = true, note }: { 
   const name = useEntityName()(rec)
   const gt = useGameText()
   const desc = rec.table === 'ability' || rec.table === 'skill' ? textOf(gt, rec)?.d : undefined
+  const rt = String(((rec.ctx ?? {}) as Record<string, unknown>).reinforceType ?? '')
+  const pct = /^unit_eqip_(skl_plus_)?attr$/.test(rec.table) && /(_MUL|PROB|RATE)/.test(rt)
   const s = KIND_STYLE[rec.kind]
   const book = useBookRow(rec.rangers[0] ?? '')
   let body: ReactNode = null
   if (rec.op === 'mod' && rec.field && hasEffectCtx(rec) && EFFECT_FIELDS.has(rec.field)) body = <SkillEffectDiff recs={[rec]} grade={book?.grade ?? null} />
-  else if (rec.op === 'mod' && rec.field) body = <ValueChange field={rec.field} before={rec.before} after={rec.after} kind={rec.kind} raw={raw} desc={desc} quote={rec.table !== 'ability'} />
+  else if (rec.op === 'mod' && rec.field) body = <ValueChange field={rec.field} before={rec.before} after={rec.after} kind={rec.kind} raw={raw} desc={desc} quote={rec.table !== 'ability'} pct={pct} />
   else if (rec.op === 'modrow' && rec.changes) {
     body = (
       <div className="grid gap-1.5 sm:grid-cols-2">
-        {Object.entries(rec.changes).slice(0, 12).map(([f, [a, b]]) => <ValueChange key={f} field={f} before={a} after={b} kind={rec.kind} raw={raw} desc={desc} quote={rec.table !== 'ability'} />)}
+        {Object.entries(rec.changes).slice(0, 12).map(([f, [a, b]]) => <ValueChange key={f} field={f} before={a} after={b} kind={rec.kind} raw={raw} desc={desc} quote={rec.table !== 'ability'} pct={pct} />)}
         {Object.keys(rec.changes).length > 12 && <span className="text-[11px] text-gray-500">+{Object.keys(rec.changes).length - 12}</span>}
       </div>
     )
@@ -355,14 +377,19 @@ export function RecordRow({ rec, raw, showSource, showRangers = true, note }: { 
             {showSource && <span className="text-[11px] text-gray-500 font-mono">{rec.entity} · {rec.table}</span>}
           </div>
           {desc && rec.table === 'ability' && <DescText desc={desc} values={rec.op === 'mod' ? (rec.field ? [rec.after] : Object.values(rec.changes ?? {}).map(c => c[1])) : []} />}
-          <div className="mt-1.5">{body}</div>
+        </div>
+      </div>
+      {/* รายละเอียด = ชั้นแยกเต็มความกว้างใต้หัวรายการ */}
+      {(body || showRangers || showSource) && (
+        <div className="mt-2.5 space-y-2 rounded-lg bg-[#1a1030] p-2.5 ring-1 ring-white/[0.06] empty:hidden">
+          {body}
           {showRangers && rec.table !== 'unit' && (rec.rangers.length > 0 || (rec.owners?.length ?? 0) > 0) && (
             <Owners ids={rec.rangers.length ? rec.rangers : rec.owners!} enemy={!rec.rangers.length}
               label={rec.table === 'skill' || rec.table === 'ability' ? T('เจ้าของ', 'Owner') : T('มีผลกับ', 'Affects')} />
           )}
           {showSource && <SourceLine rec={rec} />}
         </div>
-      </div>
+      )}
       {note}
     </li>
   )

@@ -68,12 +68,34 @@ function gameTexts(gamedata: string, codes: Set<string>): Record<string, Record<
   return out
 }
 
+/** ออปชันเกียร์ (unit_eqip_attr / unit_eqip_skl_plus_attr): attrNo → ชนิดค่า (reinforceType) + ชื่อในเกม GEAR_ATTR_<ชนิด>_nm */
+function gearAttrs(gamedata: string): Map<string, { type: string; names: Record<string, string> }> {
+  const m = new Map<string, { type: string; names: Record<string, string> }>()
+  const lp = path.join(gamedata, 'lang', 'lang_equip.json')
+  const eq = fs.existsSync(lp) ? (readJson<Record<string, Record<string, Record<string, string>>>>(lp).EQUIP ?? {}) : {}
+  for (const t of ['unit_eqip_attr', 'unit_eqip_skl_plus_attr']) {
+    const f = path.join(gamedata, 'db', `${t}.json`)
+    if (!fs.existsSync(f)) continue
+    const raw = readJson<unknown>(f)
+    const rows = (Array.isArray(raw) ? raw : ((raw as { rows?: unknown[] }).rows ?? [])) as Record<string, unknown>[]
+    for (const r of rows) {
+      const type = String(r.reinforceType ?? r.skillFactorApplyType ?? '')
+      if (!type || r.attrNo == null) continue
+      const names: Record<string, string> = {}
+      for (const [lg, msgs] of Object.entries(eq)) { const k = LANG_KEY[lg]; const n = msgs[`GEAR_ATTR_${type}_nm`]; if (k && n) names[k] = n }
+      m.set(`${t}|${r.attrNo}`, { type, names })
+    }
+  }
+  return m
+}
+
 export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}): { updates: number; records: number; overrides: number } | null {
   const src = path.join(opts.gamedata ?? (process.env.GAMEDATA_DIR || path.join(ROOT, '.gamedata')), 'history')
   const out = opts.out ?? path.join(ROOT, 'public', 'data', 'update-history')
   if (!fs.existsSync(path.join(src, 'manifest.json'))) { console.log('  · update-history: ไม่มี .gamedata/history — ข้าม'); return null }
 
   const names = itemNames(path.dirname(src))
+  const attrs = gearAttrs(path.dirname(src))
   let named = 0
   const ovFile = path.join(ROOT, 'content', 'update-history', 'overrides.json')
   const overrides: Record<string, Override> = fs.existsSync(ovFile) ? (readJson<{ records?: Record<string, Override> }>(ovFile).records ?? {}) : {}
@@ -110,6 +132,11 @@ export function emitUpdateHistory(opts: { gamedata?: string; out?: string } = {}
           if (o.kind) r.kind = o.kind
           if (o.conf) r.conf = o.conf
           applied++
+        }
+        const ga = attrs.get(`${r.table}|${r.entity}`)
+        if (ga) {
+          r.ctx = { ...(r.ctx ?? {}), reinforceType: ga.type }
+          if (Object.keys(ga.names).length) { r.names = ga.names; named++ }
         }
         const nc = (r.row as Record<string, unknown> | undefined)?.itemNameCode ?? (r.ctx as Record<string, unknown> | undefined)?.itemNameCode
         const nm = typeof nc === 'string' ? names.get(nc) : undefined

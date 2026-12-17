@@ -2738,5 +2738,21 @@
  "Tower boss damage reduction": "타워 보스 피해 감소",
  "Latest update": "최신 업데이트",
  "No details in the game data": "게임 데이터에 세부 정보 없음",
- "Sub-effects {0} → {1}": "하위 효과 {0} → {1}개"
+ "Sub-effects {0} → {1}": "하위 효과 {0} → {1}개",
+ "Internal stage name (dev)": "내부 스테이지 이름 (개발용)",
+ "Hearts per play": "1회 플레이당 하트",
+ "Effect chance": "효과 발동 확률",
+ "Effect duration": "효과 지속 시간",
+ "Effect value": "효과 수치",
+ "Gear affected": "적용 장비",
+ " (max)": " (최대)",
+ " (min)": " (최소)",
+ "No duration": "지속 시간 없음",
+ " · per enhance level": " · 강화 1단계당",
+ "Gear skill": "장비 스킬",
+ "In-game effect": "게임 내 효과",
+ "Major talent": "주요 재능",
+ "Rangers with this talent": "이 재능을 가진 레인저",
+ "Talent step": "재능 단계",
+ "Gear details": "장비 상세 보기"
 }

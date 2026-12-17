@@ -2738,5 +2738,21 @@
  "Tower boss damage reduction": "塔王傷害減免",
  "Latest update": "最新更新",
  "No details in the game data": "遊戲資料中沒有詳細資訊",
- "Sub-effects {0} → {1}": "子效果 {0} → {1} 個"
+ "Sub-effects {0} → {1}": "子效果 {0} → {1} 個",
+ "Internal stage name (dev)": "內部關卡名稱（開發用）",
+ "Hearts per play": "每次遊玩消耗愛心",
+ "Effect chance": "效果觸發機率",
+ "Effect duration": "效果持續時間",
+ "Effect value": "效果數值",
+ "Gear affected": "適用裝備",
+ " (max)": " (最大)",
+ " (min)": " (最小)",
+ "No duration": "無持續時間",
+ " · per enhance level": " · 每強化1級",
+ "Gear skill": "裝備技能",
+ "In-game effect": "遊戲內效果",
+ "Major talent": "主要天賦",
+ "Rangers with this talent": "擁有此天賦的遊俠",
+ "Talent step": "天賦階段",
+ "Gear details": "查看裝備詳情"
 }

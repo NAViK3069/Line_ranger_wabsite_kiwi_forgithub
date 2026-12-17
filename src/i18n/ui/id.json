@@ -2738,5 +2738,21 @@
  "Tower boss damage reduction": "Pengurangan damage bos menara",
  "Latest update": "Pembaruan terbaru",
  "No details in the game data": "Tidak ada detail di data game",
- "Sub-effects {0} → {1}": "Efek tambahan {0} → {1}"
+ "Sub-effects {0} → {1}": "Efek tambahan {0} → {1}",
+ "Internal stage name (dev)": "Nama tahap internal (pengembang)",
+ "Hearts per play": "Hati per main",
+ "Effect chance": "Peluang efek",
+ "Effect duration": "Durasi efek",
+ "Effect value": "Nilai efek",
+ "Gear affected": "Gear yang terpengaruh",
+ " (max)": " (maks)",
+ " (min)": " (min)",
+ "No duration": "Tanpa durasi",
+ " · per enhance level": " · per level peningkatan",
+ "Gear skill": "Skill gear",
+ "In-game effect": "Efek dalam game",
+ "Major talent": "Bakat utama",
+ "Rangers with this talent": "Ranger dengan bakat ini",
+ "Talent step": "Bakat tahap",
+ "Gear details": "Detail gear"
 }

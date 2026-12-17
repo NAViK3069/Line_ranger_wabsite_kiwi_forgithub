@@ -2738,5 +2738,21 @@
  "Tower boss damage reduction": "タワーボスのダメージ軽減",
  "Latest update": "最新アップデート",
  "No details in the game data": "ゲームデータに詳細なし",
- "Sub-effects {0} → {1}": "サブ効果 {0} → {1}"
+ "Sub-effects {0} → {1}": "サブ効果 {0} → {1}",
+ "Internal stage name (dev)": "内部ステージ名（開発用）",
+ "Hearts per play": "1回のプレイに必要なハート",
+ "Effect chance": "効果発動確率",
+ "Effect duration": "効果時間",
+ "Effect value": "効果値",
+ "Gear affected": "対象装備",
+ " (max)": " (最大)",
+ " (min)": " (最小)",
+ "No duration": "持続時間なし",
+ " · per enhance level": " · 強化1段階ごと",
+ "Gear skill": "装備スキル",
+ "In-game effect": "ゲーム内効果",
+ "Major talent": "メイン才能",
+ "Rangers with this talent": "この才能を持つレンジャー",
+ "Talent step": "才能ステップ",
+ "Gear details": "装備の詳細"
 }

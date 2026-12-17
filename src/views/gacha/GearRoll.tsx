@@ -32,7 +32,7 @@ interface GearEntry {
 }
 interface GuaranteedGearEntry { name: string; grade: string; type?: string; imgUrl?: string | null }
 interface HistoryRow          { no: number; gear: GearEntry }
-type ChristmasTierRates = Partial<Record<'5' | '6' | '7' | '8', number>>
+type ChristmasTierRates = Partial<Record<'5' | '6' | '7' | '8' | '9', number>>
 
 // ─── Constants ────────────────────────────────────
 const GRADE_COLORS: Record<string, string> = {
@@ -85,7 +85,7 @@ function pickChristmasSlot(pool: GearEntry[], tierRates: ChristmasTierRates): Ge
   const christmasGears = pool.filter(g => g.isChristmas)
   if (christmasGears.length === 0) return null
 
-  const stars: Array<'5' | '6' | '7' | '8'> = ['5', '6', '7', '8']
+  const stars: Array<'5' | '6' | '7' | '8' | '9'> = ['5', '6', '7', '8', '9']
   const weights = stars.map(s => Math.max(0, Number(tierRates[s]) || 0))
   const totalWeight = weights.reduce((s, w) => s + w, 0)
 

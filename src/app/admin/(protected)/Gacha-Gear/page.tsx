@@ -17,7 +17,7 @@ interface GearEntry {
   special?: boolean    // ไฮไลท์พื้นหลังทอง+ขอบทองในตาราง Gear Drop Rates (แค่ UI ไม่กระทบเรทจริง)
 }
 interface GuaranteedGearEntry { id: string; name: string; grade: string }
-type ChristmasTierRates = { '5': number; '6': number; '7': number; '8': number }
+type ChristmasTierRates = { '5': number; '6': number; '7': number; '8': number; '9': number }
 
 interface GearPoolSummary {
   id: string
@@ -38,8 +38,9 @@ const GRADE_COLORS: Record<string, string> = {
   '6star': 'text-blue-300',
   '7star': 'text-purple-300',
   '8star': 'text-yellow-300',
+  '9star': 'text-amber-300',
 }
-const GRADE_OPTIONS = ['5star', '6star', '7star', '8star']
+const GRADE_OPTIONS = ['5star', '6star', '7star', '8star', '9star']
 
 const TYPE_LABELS: Record<string, string> = { wpn: 'Weapon', amr: 'Armor', acc: 'Accessory', '?': '?' }
 const TYPE_COLORS: Record<string, string> = { wpn: 'text-red-400', amr: 'text-blue-400', acc: 'text-green-400', '?': 'text-gray-400' }
@@ -147,7 +148,7 @@ export default function AdminGearPoolsPage() {
 
   // Christmas mode state
   const [poolMode, setPoolMode] = useState<'normal' | 'christmas'>('normal')
-  const [christmasTierRates, setChristmasTierRates] = useState<ChristmasTierRates>({ '5': 0, '6': 0, '7': 0, '8': 0 })
+  const [christmasTierRates, setChristmasTierRates] = useState<ChristmasTierRates>({ '5': 0, '6': 0, '7': 0, '8': 0, '9': 0 })
 
   // แทนที่ข้อความ (เช่นบัฟเรท 0.12 → 1.25) — ใช้กับช่องโค้ดข้อมูลตู้ และตารางข้อมูลอัตราสุ่ม
   const [replaceNew, setReplaceNew] = useState('')
@@ -241,6 +242,7 @@ export default function AdminGearPoolsPage() {
         '6': Number(tr['6']) || 0,
         '7': Number(tr['7']) || 0,
         '8': Number(tr['8']) || 0,
+        '9': Number(tr['9']) || 0,
       })
     } catch {
       setError('โหลดข้อมูลตู้กาชาเกียร์ไม่สำเร็จ')
@@ -355,7 +357,7 @@ export default function AdminGearPoolsPage() {
     setResults(null); setError('')
     setTextInput(''); setTextErrors([]); setEditingIdx(null); setEditPoolId(null)
     setGuaranteedGears([]); setEditingGuarIdx(null); setBadge('none'); setCopied(false); setGuarText('')
-    setPoolMode('normal'); setChristmasTierRates({ '5': 0, '6': 0, '7': 0, '8': 0 })
+    setPoolMode('normal'); setChristmasTierRates({ '5': 0, '6': 0, '7': 0, '8': 0, '9': 0 })
     setReplaceNew(''); setReplaceOld(''); setReplaceMsg(''); setListMsg('')
   }
 
@@ -865,7 +867,7 @@ export default function AdminGearPoolsPage() {
 
         {/* ★ โหมดตู้คริสต์มาส: Tier Rates สำหรับ Guaranteed Slot */}
         {poolMode === 'christmas' && (() => {
-          const total = (Number(christmasTierRates['5']) || 0) + (Number(christmasTierRates['6']) || 0) + (Number(christmasTierRates['7']) || 0) + (Number(christmasTierRates['8']) || 0)
+          const total = (Number(christmasTierRates['5']) || 0) + (Number(christmasTierRates['6']) || 0) + (Number(christmasTierRates['7']) || 0) + (Number(christmasTierRates['8']) || 0) + (Number(christmasTierRates['9']) || 0)
           return (
             <div className="card-glass p-4 sm:p-6 border border-red-400/30 bg-gradient-to-br from-red-500/5 to-green-500/5">
               <div className="flex items-center gap-2 mb-1">
@@ -875,8 +877,8 @@ export default function AdminGearPoolsPage() {
               <p className="text-xs text-gray-500 mb-4">
                 เมื่อสุ่ม 5+1 ครั้ง ช่องที่ 6 จะบังคับสุ่มเฉพาะเกียร์ที่ติ๊ก <span className="text-red-300">Christmas</span> ในตาราง โดยใช้เรทด้านล่างตามระดับดาว — ถ้ารวมไม่ครบ 100% ระบบจะ normalize แบบน้ำหนัก (weighted)
               </p>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {(['5', '6', '7', '8'] as const).map(star => (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                {(['5', '6', '7', '8', '9'] as const).map(star => (
                   <div key={star} className="bg-white/5 border border-white/10 rounded-xl p-3">
                     <div className="flex items-center gap-2 mb-2">
                       {/* eslint-disable-next-line @next/next/no-img-element */}

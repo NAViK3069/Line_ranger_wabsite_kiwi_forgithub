@@ -4696,7 +4696,7 @@
         "rangerId": "u1363e-cony"
       }
     ],
-    "isActive": false,
+    "isActive": true,
     "isNew": false,
     "isEvent": true,
     "isTest": false,
@@ -4704,7 +4704,7 @@
     "imageUrl": "https://game.line-scdn.net/inhouse/lgrangers/resources/gachagroup/bg/gacha_rangers_ultra_6_ENTHKR_20261217103707745.png",
     "sortOrder": 1,
     "createdAt": "2026-12-17T05:46:37.736Z",
-    "updatedAt": "2026-12-17T05:55:33.101Z",
+    "updatedAt": "2026-12-17T06:16:48.415Z",
     "description": null,
     "startDate": null,
     "endDate": null

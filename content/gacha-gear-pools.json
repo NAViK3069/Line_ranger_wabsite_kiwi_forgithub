@@ -3,7 +3,7 @@
     "id": "cmobwvlm30000sht5s27t6lor",
     "name": "Odds UP for Christmas Gear!  Get 1 of the 19 types when you use the 5+1 Gacha!",
     "imageUrl": "https://game.line-scdn.net/inhouse/lgrangers/resources/gachagroup/bg/gacha_gear_special_2_ENTHKR_20261217104055832.png",
-    "isActive": false,
+    "isActive": true,
     "isNew": false,
     "isEvent": true,
     "isTest": false,
@@ -937,7 +937,7 @@
       }
     ],
     "createdAt": "2026-04-23T20:05:35.596Z",
-    "updatedAt": "2026-12-17T06:11:44.340Z",
+    "updatedAt": "2026-12-17T06:11:53.204Z",
     "christmasTierRates": {
       "5": 47,
       "6": 46,

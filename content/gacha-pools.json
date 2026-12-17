@@ -2344,52 +2344,71 @@
   },
   {
     "id": "cmxr4zoyw6c360u19161n",
-    "name": "My Hero Academia Anime Izuku, Katsuki Odds UP! (สำเนา)",
+    "name": "My Hero Academia Anime Flyer Ranger Ochaco Odds UP!",
     "rangers": [
       {
-        "name": "Izuku",
+        "name": "Ochaco",
         "grade": "8star",
-        "rate": 1.32,
-        "rangerId": "u1649e-mi",
+        "rate": 1.75,
+        "rangerId": "u1658e-ur",
         "special": true,
         "confetti": true
       },
       {
-        "name": "UA High 1-A Izuku",
+        "name": "UA High 1-A Ochaco",
         "grade": "8+star",
-        "rate": 0.18,
-        "rangerId": "u1649u-mi",
+        "rate": 0.25,
+        "rangerId": "u1658u-ur",
         "special": true,
         "confetti": true
       },
       {
-        "name": "Katsuki",
-        "grade": "8star",
-        "rate": 1.32,
-        "rangerId": "u1653e-ba",
-        "special": true,
-        "confetti": true
-      },
-      {
-        "name": "UA High 1-A Katsuki",
-        "grade": "8+star",
-        "rate": 0.18,
-        "rangerId": "u1653u-ba",
-        "special": true,
-        "confetti": true
-      },
-      {
-        "name": "Shoto",
+        "name": "Mail Carrier PEW",
         "grade": "8star",
         "rate": 0.12,
-        "rangerId": "u1655e-to",
+        "rangerId": "u1562e-pew",
         "confetti": true
       },
       {
-        "name": "UA High 1-A Shoto",
-        "grade": "8+star",
-        "rate": 0.02,
-        "rangerId": "u1655u-to",
+        "name": "Cocoa Elle",
+        "grade": "8star",
+        "rate": 0.12,
+        "rangerId": "u1459e-elle",
+        "confetti": true
+      },
+      {
+        "name": "Fairy Cony",
+        "grade": "8star",
+        "rate": 0.12,
+        "rangerId": "u1363e-cony",
+        "confetti": true
+      },
+      {
+        "name": "Little Santa Sally",
+        "grade": "8star",
+        "rate": 0.12,
+        "rangerId": "u1285e-sally",
+        "confetti": true
+      },
+      {
+        "name": "Chimney Santa Brown",
+        "grade": "8star",
+        "rate": 0.12,
+        "rangerId": "u1212e-brown",
+        "confetti": true
+      },
+      {
+        "name": "Christmas MERRY",
+        "grade": "8star",
+        "rate": 0.12,
+        "rangerId": "u1160e-merry",
+        "confetti": true
+      },
+      {
+        "name": "BELLA Choo Choo",
+        "grade": "8star",
+        "rate": 0.12,
+        "rangerId": "u1108e-bella",
         "confetti": true
       },
       {
@@ -4657,19 +4676,24 @@
     ],
     "guaranteedRangers": [
       {
-        "name": "Izuku",
+        "name": "Ochaco",
         "grade": "8star",
-        "rangerId": "u1649e-mi"
+        "rangerId": "u1658e-ur"
       },
       {
-        "name": "Katsuki",
+        "name": "Mail Carrier PEW",
         "grade": "8star",
-        "rangerId": "u1653e-ba"
+        "rangerId": "u1562e-pew"
       },
       {
-        "name": "Shoto",
+        "name": "Cocoa Elle",
         "grade": "8star",
-        "rangerId": "u1655e-to"
+        "rangerId": "u1459e-elle"
+      },
+      {
+        "name": "Fairy Cony",
+        "grade": "8star",
+        "rangerId": "u1363e-cony"
       }
     ],
     "isActive": false,
@@ -4677,10 +4701,10 @@
     "isEvent": true,
     "isTest": false,
     "isFrog": false,
-    "imageUrl": "https://game.line-scdn.net/inhouse/lgrangers/resources/gachagroup/bg/gacha_rangers_ultra_3_ENTHKR_20261130072727352.png",
+    "imageUrl": "https://game.line-scdn.net/inhouse/lgrangers/resources/gachagroup/bg/gacha_rangers_ultra_6_ENTHKR_20261217103707745.png",
     "sortOrder": 1,
     "createdAt": "2026-12-17T05:46:37.736Z",
-    "updatedAt": "2026-12-17T05:46:37.736Z",
+    "updatedAt": "2026-12-17T05:55:33.101Z",
     "description": null,
     "startDate": null,
     "endDate": null

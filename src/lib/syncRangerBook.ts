@@ -69,7 +69,7 @@ async function syncGearBook(): Promise<number> {
     return 0
   }
 
-  // ช่องของเกียร์ที่ชื่อรหัสไม่บอกช่อง (รุ่นเก่า เช่น eq_2310_est_18) → equipType ของเกม
+  // ช่องของเกียร์ = equipType ของเกม (WEAPON / ARMOR / ACC)
   const EQUIP_SLOT: Record<string, string> = { WEAPON: 'WPN', ARMOR: 'AMR', ACC: 'ACC' }
   const slotFromGame = new Map<string, string>()
   for (const e of gameTable<{ itemCode?: string; equipType?: string }>('game_item_equip')) {
@@ -84,7 +84,8 @@ async function syncGearBook(): Promise<number> {
       id:             item.itemCode,
       name:           item.name,
       grade:          item.grade,
-      slot:           item.slot ?? slotFromGame.get(item.itemCode) ?? null,
+      // ช่องจาก equipType ของเกมก่อน (ตรงกับชื่อรหัส _wpn_/_amr_/_acc_ ทุกชิ้น ณ 12.4.x) — ชื่อรหัสเป็นทางสำรอง
+      slot:           slotFromGame.get(item.itemCode) ?? item.slot ?? null,
       iconUrl:        `https://rangers.lerico.net/res/gear_icon/${item.itemCode}_icon.png`,
       switchableType: effects?.switchable?.trigType ?? null,
       syncedAt:       now,

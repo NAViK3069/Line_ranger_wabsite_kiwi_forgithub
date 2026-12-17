@@ -144,7 +144,8 @@ async function emitGameData() {
   console.log('[emit] global files')
   await emit(await route('ranger-book'), '/api/ranger-book')
   await emit(await route('gear-book'), '/api/gear-book')
-  await emit(await route('ranger-abilities'), '/api/ranger-abilities')
+  // ตัวกรอง Ranger Book (โค้ดเกมล้วน ไม่ขึ้นกับภาษา) — แทน ranger-abilities + ranger-skill-effects/<lang>
+  await emit(await route('ranger-filters'), '/api/ranger-filters')
   await emit(await route('ranger-faces'), '/api/ranger-faces')
   // Infinity Tower: ทุกชั้น + ศัตรูรายชั้น (ข้อมูลเกม endless_*)
   await emit(await route('infinity-tower'), '/api/infinity-tower')
@@ -220,8 +221,6 @@ async function emitGameData() {
   // ดัชนีค้นหาหลายภาษา (ชื่อเรนเจอร์/เกียร์/ไอเทม ทุกภาษาของเกม) — ช่องค้นหาโหลดตอนเริ่มพิมพ์
   const searchRoute = await route('search/[kind]')
   for (const kind of ['rangers', 'gears', 'items']) await emit(searchRoute, `/api/search/${kind}`, { kind })
-  const sfx = await route('ranger-skill-effects')
-  for (const lang of GAME_LANGS) await emit(sfx, `/api/ranger-skill-effects?lang=${lang}`)
 
   }
 

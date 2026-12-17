@@ -2,17 +2,20 @@
 
 // ====================================================
 // Public Gear Book — ดูข้อมูลเกียร์ทั้งหมด (ไม่ต้อง login)
+// ตัวกรองทุกหมวดมาจากโค้ด/ฟิลด์ของเกม (gear-book.json: fx + fxLabels — ดู buildGearBookPayload ใน src/lib/bookPayloads.ts)
 // ====================================================
 
 import { tr } from '@/i18n/ui'
 import { apiFetch } from '@/lib/staticApi'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import GearDetailPopup from '@/components/GearDetailPopup'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { makeTextMatcher, useSearchIndex } from '@/lib/searchIndex'
 import Pagination from '@/components/Pagination'
-
 import { usePageLoading } from '@/lib/pageLoading'
+import type { GearFx, GearFxLabel } from '@/lib/bookPayloads'
+import { ActiveFilters, FilterButton, FilterSheet, countSelected, useFacets, type Facet, type FacetModes, type FacetState } from '@/components/book/BookFilter'
+
 // ── Types ─────────────────────────────────────────────
 interface GearBookItem {
   id:             string
@@ -21,20 +24,10 @@ interface GearBookItem {
   slot:           string | null
   iconUrl:        string
   switchableType: string | null
-  // คีย์เอฟเฟกต์ของชิ้นนี้ (b = พื้นฐาน, w = สลับได้, s = Skill+) — ดู buildGearBookPayload
-  fx?:            Partial<Record<FxGroup, string[]>>
+  /** โค้ดของเกมสำหรับตัวกรอง (ข้อมูลรุ่นเก่าเป็นคีย์ชื่อ — ใช้ไม่ได้เมื่อไม่มี fxLabels) */
+  fx?:            GearFx
   syncedAt:       string
   updatedAt:      string
-}
-
-type FxGroup = 'b' | 'w' | 's'
-
-interface GearFilters {
-  grades:      number[]
-  slots:       string[]
-  switchables: string[]
-  fx:          string[]          // "กลุ่ม|ชื่อที่แปลแล้ว" เช่น "b|พลังชีวิต (%)"
-  fxMode:      'or' | 'and'
 }
 
 interface SelectedGear {
@@ -45,12 +38,29 @@ interface SelectedGear {
   slot:    string
 }
 
+interface Row { g: GearBookItem; v: Record<string, string[]> }
+const NONE: string[] = []
+
 // ── Constants ─────────────────────────────────────────
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100]
 
-const GRADE_LIST  = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-const SLOT_LIST   = ['WPN', 'AMR', 'ACC']
-const SWITCH_LIST = ['STR', 'AGI', 'INT', 'FIRE', 'TREE', 'WATER', 'LIGHT', 'DARK']
+// game_item_equip.equipType → ช่อง · ป้าย = GEAR_TYPE_TEXT_<type> (ชื่อในเกม)
+const SLOT_LIST = [
+  { value: 'WPN', key: 'GEAR_TYPE_TEXT_WEAPON', en: 'Weapons' },
+  { value: 'AMR', key: 'GEAR_TYPE_TEXT_ARMOR', en: 'Armor' },
+  { value: 'ACC', key: 'GEAR_TYPE_TEXT_ACC', en: 'Accessories' },
+]
+// unit_eqip_attr.unitEquipRandOptTrigType — ป้าย = ชนิด (ARENA_TYPE_*) / ธาตุ (UNIT_ELEMENT_*) ในเกม
+const SWITCH_LIST = [
+  { value: 'STR', key: 'ARENA_TYPE_STR', en: 'Strength' },
+  { value: 'AGI', key: 'ARENA_TYPE_AGI', en: 'Agility' },
+  { value: 'INT', key: 'ARENA_TYPE_INT', en: 'Intelligence' },
+  { value: 'FIRE', key: 'UNIT_ELEMENT_FIRE', en: 'Fire' },
+  { value: 'WATER', key: 'UNIT_ELEMENT_WATER', en: 'Water' },
+  { value: 'TREE', key: 'UNIT_ELEMENT_TREE', en: 'Wood' },
+  { value: 'LIGHT', key: 'UNIT_ELEMENT_LIGHT', en: 'Light' },
+  { value: 'DARK', key: 'UNIT_ELEMENT_DARK', en: 'Dark' },
+]
 
 const SLOT_IMG: Record<string, string> = {
   WPN: '/gacha/images/gear_weapon.png',
@@ -74,21 +84,6 @@ const TRIG_IMG: Record<string, string> = {
   LIGHT: '/gacha/images/Light.png',
   DARK:  '/gacha/images/Dark.png',
 }
-
-const EMPTY_FILTERS: GearFilters = { grades: [], slots: [], switchables: [], fx: [], fxMode: 'or' }
-
-const FX_GROUPS: { key: FxGroup; label: string }[] = [
-  { key: 'b', label: 'Basic Effects' },
-  { key: 'w', label: 'Switchable Effects' },
-  { key: 's', label: 'Skill+' },
-]
-
-// ── Helpers ────────────────────────────────────────────
-function toggleItem<T>(arr: T[], item: T): T[] {
-  return arr.includes(item) ? arr.filter(x => x !== item) : [...arr, item]
-}
-
-
 
 // ── Sub-components ─────────────────────────────────────
 function SlotImage({ slot, className = 'h-4 object-contain' }: { slot: string; className?: string }) {
@@ -121,19 +116,17 @@ function TrigImage({ trigType }: { trigType: string | null }) {
 
 // ── Main Page ──────────────────────────────────────────
 export default function PublicGearBookPage() {
-  const { t, tGear, tStat } = useLanguage()
+  const { t, T, tGear, tStat } = useLanguage()
   const [items, setItems]           = useState<GearBookItem[]>([])
-  const [fxNames, setFxNames]       = useState<Record<string, string>>({})
-  // กล่องค่าเกียร์ที่กางอยู่ — เริ่มต้นพับไว้ทั้งหมด
-  const [fxOpen, setFxOpen]         = useState<FxGroup[]>([])
-  const [fxQuery, setFxQuery]       = useState<Partial<Record<FxGroup, string>>>({})
+  const [fxLabels, setFxLabels]     = useState<Record<string, GearFxLabel> | null>(null)
   const [loading, setLoading]       = useState(true)
   usePageLoading(loading)
   const [error, setError]           = useState('')
   const [search, setSearch]         = useState('')
   // ชื่อเกียร์ทุกภาษาของเกม — โหลดตอนเริ่มพิมพ์ (พิมพ์ภาษาไหนก็เจอ)
   const searchIdx = useSearchIndex('gears', !!search.trim())
-  const [filters, setFilters]       = useState<GearFilters>(EMPTY_FILTERS)
+  const [sel, setSel]               = useState<FacetState>({})
+  const [modes, setModes]           = useState<FacetModes>({})
   const [filterOpen, setFilterOpen] = useState(false)
   const [selectedGear, setSelectedGear] = useState<SelectedGear | null>(null)
   const [pageSize, setPageSize]     = useState(25)
@@ -141,93 +134,82 @@ export default function PublicGearBookPage() {
 
   useEffect(() => {
     setLoading(true)
-    // ?v=3 = รุ่นที่มี fx สำหรับตัวกรองค่าเกียร์ — กัน browser/CDN ใช้ JSON รุ่นเก่าที่แคชไว้
-    apiFetch('/api/gear-book?v=3')
+    // ?v=4 = รุ่นที่ fx เป็นโค้ดเกม + fxLabels — กัน browser/CDN ใช้ JSON รุ่นเก่าที่แคชไว้
+    apiFetch('/api/gear-book?v=4')
       .then(r => r.json())
       .then(data => {
         if (data.error) { setError(data.error); return }
         setItems(data.items ?? [])
-        setFxNames(data.fxNames ?? {})
+        // ไม่มี fxLabels = ไฟล์รุ่นเก่า (ก่อน Daily Data รอบถัดไป) → ปิดหมวดค่าเกียร์ไว้ก่อน
+        setFxLabels(data.fxLabels && typeof data.fxLabels === 'object' ? data.fxLabels : null)
       })
-      .catch(() => setError('โหลดข้อมูลล้มเหลว'))
+      .catch(() => setError(tr('โหลดข้อมูลล้มเหลว', 'Failed to load data')))
       .finally(() => setLoading(false))
   }, [])
 
-  // ล็อก body scroll บนมือถือเมื่อเปิด Filter popup
-  useEffect(() => {
-    if (!filterOpen) return
-    if (!window.matchMedia('(max-width: 639px)').matches) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
-  }, [filterOpen])
+  useEffect(() => { setPage(0) }, [search, sel, modes, pageSize])
 
-  const activeFilterCount = filters.grades.length + filters.slots.length + filters.switchables.length + filters.fx.length
-  useEffect(() => { setPage(0) }, [search, filters, pageSize])
+  const prop = useCallback((key: string, en: string) => t('property', key, en).replace(/\\n|\n/g, ' ').trim(), [t])
+  /** ชื่อในเกมของคีย์ใน fxLabels (EQUIP) — ค่าพื้นฐาน/Switchable ต่อท้าย (%) / (+) ตาม _MUL / _ADD ของโค้ด */
+  const fxName = useCallback((code: string) => {
+    const l = fxLabels?.[code]
+    const name = (l ? t('equip', l[0], l[1] || code) : code).replace(/\\n|\n/g, ' ').replace(/\s+/g, ' ').trim()
+    if (/_MUL$/.test(code)) return `${name} (%)`
+    if (/_ADD$/.test(code)) return `${name} (+)`
+    if (l?.[2] === 'sec') return `${name} · ${T('เพิ่มเวลา', 'duration')}`
+    return name
+  }, [fxLabels, t, T])
 
-  // ── ตัวกรองค่าเกียร์: รวมตามชื่อที่แปลแล้ว (คนละคีย์แต่ชื่อเดียวกัน = ตัวเลือกเดียว) ──
-  // ค่า % กับค่าบวกของ stat เดียวกันชื่อแปลตรงกัน → ต่อท้าย (%) / (+) เฉพาะชื่อที่ชนกันจริง
-  const fxLabel = useMemo(() => {
-    const base = (k: string) => {
-      const name = fxNames[k] ?? k.replace(/^~/, '')
-      // Skill+ บางตัวลงท้ายด้วยตัวแปร "N%" ของค่า — ตัดทิ้งในชื่อตัวเลือก
-      return (k.startsWith('~') ? name : t('equip', k, name)).replace(/\s*N\s*%$/, '').trim()
+  const rows = useMemo<Row[]>(() => items.map(g => {
+    const fx = fxLabels ? g.fx : undefined
+    return {
+      g,
+      v: {
+        slot: g.slot ? [g.slot] : NONE,
+        grade: g.grade != null ? [String(g.grade)] : NONE,
+        sw: g.switchableType ? [g.switchableType] : NONE,
+        b: fx?.b ?? NONE,
+        w: fx?.w ?? NONE,
+        s: fx?.s ?? NONE,
+        p: fx?.p ? [fx.p] : NONE,
+      },
     }
-    const kind = (k: string) => /_MUL_nm$/.test(k) ? ' (%)' : /_ADD_nm$/.test(k) ? ' (+)' : ''
-    const kinds = new Map<string, Set<string>>()
-    for (const k of Object.keys(fxNames)) {
-      const b = base(k)
-      if (!kinds.has(b)) kinds.set(b, new Set())
-      kinds.get(b)!.add(kind(k))
-    }
-    return (k: string) => {
-      const b = base(k)
-      return (kinds.get(b)?.size ?? 0) > 1 ? b + kind(k) : b
-    }
-  }, [fxNames, t])
+  }), [items, fxLabels])
 
-  const itemFx = useMemo(() => {
-    const m = new Map<string, Set<string>>()
-    for (const i of items) {
+  const facets = useMemo<Facet<Row>[]>(() => {
+    const val = (k: string) => (row: Row) => row.v[k]
+    const waiting = !fxLabels
+    // ตัวเลือกของหมวดค่าเกียร์ = โค้ดที่มีจริงในเกียร์ทั้งหมด
+    const codesOf = (k: 'b' | 'w' | 's' | 'p') => {
       const set = new Set<string>()
-      for (const { key } of FX_GROUPS) for (const k of i.fx?.[key] ?? []) set.add(`${key}|${fxLabel(k)}`)
-      m.set(i.id, set)
+      for (const r of rows) for (const c of r.v[k]) set.add(c)
+      return [...set].map(code => ({ code, label: fxName(code) })).sort((a, b) => a.label.localeCompare(b.label))
     }
-    return m
-  }, [items, fxLabel])
+    return [
+      { key: 'slot', title: tStat('Slot'), values: val('slot'), layout: 'chips',
+        options: SLOT_LIST.map(s => ({ code: s.value, label: prop(s.key, s.en), icon: SLOT_IMG[s.value] })) },
+      { key: 'grade', title: tStat('Grade'), values: val('grade'), layout: 'chips', iconOnly: true,
+        options: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(g => ({ code: String(g), label: `${g}★`, icon: STAR_IMG[g] })) },
+      { key: 'sw', title: T('เงื่อนไข Switchable', 'Switchable condition'), values: val('sw'), layout: 'chips',
+        options: [
+          ...SWITCH_LIST.map(s => ({ code: s.value, label: prop(s.key, s.en).replace(/\s*Type$/i, ''), icon: TRIG_IMG[s.value] })),
+        ] },
+      { key: 'b', title: tStat('Basic Effects'), values: val('b'), layout: 'list', modes: true, loading: waiting, options: codesOf('b') },
+      { key: 'w', title: tStat('Switchable Effects'), values: val('w'), layout: 'list', modes: true, loading: waiting, options: codesOf('w') },
+      { key: 's', title: t('equip', 'GEAR_SKILLPLUS', 'SKILL+'), values: val('s'), layout: 'list', modes: true, loading: waiting, options: codesOf('s') },
+      { key: 'p', title: 'SPEC+', values: val('p'), layout: 'list', loading: waiting, options: codesOf('p') },
+    ]
+  }, [rows, fxLabels, fxName, prop, t, T, tStat])
 
-  const fxOptions = useMemo(() => {
-    const out: Record<FxGroup, string[]> = { b: [], w: [], s: [] }
-    const seen = new Set<string>()
-    for (const set of itemFx.values()) for (const tok of set) {
-      if (seen.has(tok)) continue
-      seen.add(tok)
-      out[tok[0] as FxGroup].push(tok.slice(2))
-    }
-    for (const g of FX_GROUPS) out[g.key].sort((a, b) => a.localeCompare(b, 'th'))
-    return out
-  }, [itemFx])
-
-  const filtered = useMemo(() => {
-    let list = items
-    if (filters.grades.length > 0)
-      list = list.filter(i => i.grade != null && filters.grades.includes(i.grade))
-    if (filters.slots.length > 0)
-      list = list.filter(i => i.slot != null && filters.slots.includes(i.slot))
-    if (filters.switchables.length > 0)
-      list = list.filter(i => i.switchableType != null && filters.switchables.includes(i.switchableType))
-    if (filters.fx.length > 0) {
-      list = list.filter(i => {
-        const set = itemFx.get(i.id)
-        if (!set) return false
-        return filters.fxMode === 'and' ? filters.fx.every(f => set.has(f)) : filters.fx.some(f => set.has(f))
-      })
-    }
-    // ค้นหาได้ทั้งชื่อทุกภาษา (ดัชนี), ชื่อบนหน้า, และ id
+  // ค้นหาได้ทั้งชื่อทุกภาษา (ดัชนี), ชื่อบนหน้า, และ id
+  const searched = useMemo(() => {
     const match = makeTextMatcher(search, searchIdx)
-    if (match) list = list.filter(i => match(i.id, i.name, tGear(i.id, i.name), i.id))
-    return list
-  }, [items, filters, search, itemFx, tGear, searchIdx])
+    return match ? rows.filter(r => match(r.g.id, r.g.name, tGear(r.g.id, r.g.name), r.g.id)) : rows
+  }, [rows, search, searchIdx, tGear])
+  const { filtered: fRows, counts } = useFacets(searched, facets, sel, modes)
+  const filtered = useMemo(() => fRows.map(r => r.g), [fRows])
+  const activeFilterCount = countSelected(sel)
+  const closeFilter = useCallback(() => setFilterOpen(false), [])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const safePage   = Math.min(page, totalPages - 1)
@@ -238,7 +220,7 @@ export default function PublicGearBookPage() {
   return (
     <div>
       {/* Header */}
-      <div className="mb-6">
+      <div className="mb-4">
         <h1 className="text-2xl font-black text-white flex items-center gap-2">
           <span className="material-icons-round text-purple-400">inventory_2</span>
           Gear Book
@@ -246,198 +228,38 @@ export default function PublicGearBookPage() {
         <p className="text-sm text-gray-400 mt-0.5">{tStat('All gears')} {items.length} {tStat('gears')}</p>
       </div>
 
-      {/* Sticky Search + Filter */}
-      <div className="sticky top-12 z-20 -mx-4 px-4 py-2.5 bg-[#1A0A2E]/95 backdrop-blur-md border-b border-white/10 mb-4">
-        <div className="flex gap-2">
-          <div className="relative flex-1">
+      {/* Search + Filter (ไม่ติดหัวจอ — ไม่บังรายการ) */}
+      <div className="mb-4">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
             <span className="material-icons-round absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg pointer-events-none">search</span>
             <input
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={tStat('Search gear name or ID...')}
-              className="w-full pl-10 pr-9 py-2 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-purple-500/50 transition-all"
+              className="w-full h-10 pl-10 pr-9 rounded-xl bg-[#231a3d] border border-white/15 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-purple-400 transition-all"
             />
             {search && (
-              <button onClick={() => setSearch('')}
+              <button onClick={() => setSearch('')} aria-label={T('ล้างคำค้น', 'Clear search')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors">
                 <span className="material-icons-round text-base">close</span>
               </button>
             )}
           </div>
-
-          {/* Filter button */}
-          <button
-            onClick={() => setFilterOpen(v => !v)}
-            className={`h-[38px] flex items-center gap-1 px-3 rounded-xl border text-xs font-bold transition-colors shrink-0 ${
-              activeFilterCount > 0
-                ? 'border-purple-400 bg-purple-500/20 text-purple-300'
-                : 'border-white/20 bg-white/5 text-gray-400 hover:border-purple-400/50 hover:text-purple-300'
-            }`}
-          >
-            <span className="material-icons-round leading-none" style={{ fontSize: 16 }}>tune</span>
-            <span className="hidden sm:inline">FILTER</span>
-            {activeFilterCount > 0 && (
-              <span className="bg-purple-500 text-white text-[10px] leading-none rounded-full w-4 h-4 flex items-center justify-center shrink-0">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-          {activeFilterCount > 0 && (
-            <button
-              onClick={() => setFilters(EMPTY_FILTERS)}
-              className="h-[38px] w-[38px] flex items-center justify-center rounded-xl bg-white/5 border border-white/15 text-gray-400 hover:text-white transition-colors shrink-0"
-              aria-label="ล้าง filter"
-            >
-              <span className="material-icons-round leading-none" style={{ fontSize: 18 }}>filter_alt_off</span>
-            </button>
-          )}
+          <FilterButton count={activeFilterCount} onClick={() => setFilterOpen(true)} />
         </div>
+        <ActiveFilters facets={facets} sel={sel} onChange={setSel} />
       </div>
 
-      {/* ── Filter Modal (floating overlay) ── */}
-      {filterOpen && (
-        <div
-          className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-          onClick={e => { if (e.target === e.currentTarget) setFilterOpen(false) }}
-        >
-          <div className="w-full max-w-4xl max-h-[85vh] overflow-y-auto rounded-2xl bg-[#1A0A2E] border border-white/15 shadow-2xl">
-            {/* Modal header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <span className="material-icons-round text-purple-400 text-lg">tune</span>
-                <span className="font-bold text-white text-sm">{tStat('Filter')}</span>
-                {activeFilterCount > 0 && (
-                  <span className="bg-purple-500 text-white text-xs rounded-full px-1.5 py-0.5">{activeFilterCount}</span>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                {activeFilterCount > 0 && (
-                  <button
-                    onClick={() => setFilters(EMPTY_FILTERS)}
-                    className="text-xs text-gray-400 hover:text-white px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
-                  >
-                    {tStat('Clear all')}
-                  </button>
-                )}
-                <button onClick={() => setFilterOpen(false)} className="text-gray-400 hover:text-white transition-colors">
-                  <span className="material-icons-round text-xl">close</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Filter sections */}
-            <div className="p-5 space-y-5">
-              {/* Grade */}
-              <div>
-                <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider mb-2">Grade</p>
-                <div className="flex flex-wrap gap-2">
-                  {GRADE_LIST.map(g => (
-                    <button key={g}
-                      onClick={() => setFilters(f => ({ ...f, grades: toggleItem(f.grades, g) }))}
-                      className={`p-1 rounded-lg border transition-colors ${filters.grades.includes(g) ? 'border-yellow-400 bg-yellow-400/20' : 'border-white/15 bg-white/5 hover:border-white/30'}`}
-                    >
-                      {STAR_IMG[g]
-                        // eslint-disable-next-line @next/next/no-img-element
-                        ? <img loading="lazy" decoding="async" src={STAR_IMG[g]} alt={`${g}★`} className="h-4 object-contain" onError={e => { (e.target as HTMLImageElement).style.display='none' }} />
-                        : <span className="text-xs text-gray-400 px-1">{g}★</span>
-                      }
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Slot */}
-              <div>
-                <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider mb-2">{tStat('Slot')}</p>
-                <div className="flex flex-wrap gap-2">
-                  {SLOT_LIST.map(s => (
-                    <button key={s}
-                      onClick={() => setFilters(f => ({ ...f, slots: toggleItem(f.slots, s) }))}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors ${filters.slots.includes(s) ? 'border-yellow-400 bg-yellow-400/20 text-yellow-200' : 'border-white/15 bg-white/5 text-gray-300 hover:border-white/30'}`}
-                    >
-                      <SlotImage slot={s} className="h-4 object-contain" />
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Switchable */}
-              <div>
-                <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider mb-2">{tStat('Display Condition')}</p>
-                <div className="flex flex-wrap gap-2">
-                  {SWITCH_LIST.map(sw => (
-                    <button key={sw}
-                      onClick={() => setFilters(f => ({ ...f, switchables: toggleItem(f.switchables, sw) }))}
-                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-colors ${filters.switchables.includes(sw) ? 'border-yellow-400 bg-yellow-400/20 text-yellow-200' : 'border-white/15 bg-white/5 text-gray-300 hover:border-white/30'}`}
-                    >
-                      {TRIG_IMG[sw]
-                        // eslint-disable-next-line @next/next/no-img-element
-                        ? <img loading="lazy" decoding="async" src={TRIG_IMG[sw]} alt={sw} className="h-4 object-contain" />
-                        : null}
-                      {sw}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* ค่าเกียร์ — ติ๊กได้หลายค่า, OR = มีค่าใดค่าหนึ่ง / AND = ต้องมีครบ */}
-              {FX_GROUPS.map((g, gi) => fxOptions[g.key].length > 0 && (
-                <div key={g.key} className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <button onClick={() => setFxOpen(o => toggleItem(o, g.key))}
-                      className="flex-1 flex items-center gap-1.5 min-w-0 text-left text-xs text-gray-300 hover:text-white font-bold">
-                      <span className={`material-icons-round transition-transform ${fxOpen.includes(g.key) ? 'rotate-90' : ''}`} style={{ fontSize: 18 }}>chevron_right</span>
-                      <span className="truncate">{tStat(g.label)}</span>
-                      {filters.fx.some(f => f.startsWith(`${g.key}|`)) && (
-                        <span className="bg-purple-500 text-white text-[10px] rounded-full px-1.5 py-0.5 shrink-0">
-                          {filters.fx.filter(f => f.startsWith(`${g.key}|`)).length}
-                        </span>
-                      )}
-                    </button>
-                    {gi === 0 && (
-                      <div className="flex rounded-lg overflow-hidden border border-white/15 text-xs font-bold shrink-0">
-                        {(['or', 'and'] as const).map(m => (
-                          <button key={m}
-                            onClick={() => setFilters(f => ({ ...f, fxMode: m }))}
-                            title={tStat(m === 'or' ? 'Match any (OR)' : 'Match all (AND)')}
-                            className={`px-3 py-1 transition-colors ${filters.fxMode === m ? 'bg-purple-500 text-white' : 'bg-white/5 text-gray-400 hover:text-white'}`}
-                          >
-                            {m.toUpperCase()}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  {fxOpen.includes(g.key) && <>
-                  <div className="relative mt-2">
-            <span className="material-icons-round absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" style={{ fontSize: 16 }}>search</span>
-            <input type="text" value={fxQuery[g.key] ?? ''} onChange={e => setFxQuery(q => ({ ...q, [g.key]: e.target.value }))} placeholder={tStat('Search')}
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-purple-500/50" />
-          </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 mt-2">
-                    {fxOptions[g.key].filter(l => l.toLowerCase().includes((fxQuery[g.key] ?? '').trim().toLowerCase())).map(label => {
-                      const tok = `${g.key}|${label}`
-                      const on = filters.fx.includes(tok)
-                      return (
-                        <label key={tok} title={label}
-                          className={`flex items-center gap-2 min-w-0 cursor-pointer text-sm py-0.5 px-1.5 -mx-1.5 rounded-md transition-colors ${on ? 'bg-purple-500/20 text-yellow-200' : 'text-gray-300 hover:text-white hover:bg-white/5'}`}>
-                          <input type="checkbox" checked={on}
-                            onChange={() => setFilters(f => ({ ...f, fx: toggleItem(f.fx, tok) }))}
-                            className="w-4 h-4 shrink-0 accent-purple-500" />
-                          <span className="truncate">{label}</span>
-                        </label>
-                      )
-                    })}
-                  </div>
-                  </>}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      <FilterSheet open={filterOpen} onClose={closeFilter} facets={facets} sel={sel} modes={modes} counts={counts}
+        total={filtered.length} unit={tStat('gears')} onChange={setSel}
+        onMode={(k, m) => setModes(x => ({ ...x, [k]: m }))}
+        note={!loading && !fxLabels ? (
+          <p className="rounded-lg border border-amber-400/40 bg-[#3a2a10] px-3 py-2 text-xs text-amber-200">
+            {T('ข้อมูลตัวกรองบางหมวดยังไม่พร้อม (รออัปเดตข้อมูลรอบถัดไป) — หมวดพื้นฐานยังใช้ได้', 'Some filter data is not ready yet (waiting for the next data update) — the basic filters still work')}
+          </p>
+        ) : null} />
 
       {/* Loading / Error / Empty */}
       {loading && (
@@ -482,15 +304,22 @@ export default function PublicGearBookPage() {
 
           {filtered.length === 0 ? (
             <div className="card-glass rounded-2xl p-8 text-center text-gray-400">
-              ไม่พบเกียร์ที่ตรงกับการค้นหา
+              {T('ไม่พบเกียร์ที่ตรงกับการค้นหา', 'No gear matches your search')}
             </div>
           ) : (
             <div className="card-glass rounded-2xl overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm table-fixed">
+                  <colgroup>
+                    <col className="w-12 sm:w-[4.5rem]" />
+                    <col />
+                    <col className="w-24 hidden sm:table-column" />
+                    <col className="w-20 sm:w-28" />
+                    <col className="w-24 hidden sm:table-column" />
+                  </colgroup>
                   <thead>
                     <tr className="border-b border-white/10 text-xs text-gray-400 uppercase tracking-wider">
-                      <th className="py-3 px-2 sm:px-3 text-left w-12 sm:w-14">{tStat('Img')}</th>
+                      <th className="py-3 px-2 sm:px-3 text-left">{tStat('Img')}</th>
                       <th className="py-3 px-1 sm:px-4 text-left">{tStat('Gear name')}</th>
                       <th className="py-3 px-2 sm:px-4 text-center hidden sm:table-cell">{tStat('Slot')}</th>
                       <th className="py-3 px-2 sm:px-4 text-center">{tStat('Switchable')}</th>

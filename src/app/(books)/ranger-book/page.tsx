@@ -2,19 +2,20 @@
 
 // ====================================================
 // Public Ranger Book — ดูข้อมูลเรนเจอร์ทั้งหมด (ไม่ต้อง login)
+// ตัวกรองทุกหมวดมาจากโค้ด/ฟิลด์ของเกม (ranger-book.json + ranger-filters.json — src/server/api/ranger-filters)
 // ====================================================
 
 import { tr } from '@/i18n/ui'
-import { gameLangOf } from '@/i18n/langs'
 import { apiFetch } from '@/lib/staticApi'
 import { makeRangerMatcher, useRangerNames } from '@/lib/rangerSearch'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import GachaRangerDetailPopup from '@/components/GachaRangerDetailPopup'
-import type { AbilityOption } from '@/server/api/ranger-abilities/route'
-import type { SkillFxPayload } from '@/server/api/ranger-skill-effects/route'
+import type { RangerFiltersPayload } from '@/server/api/ranger-filters/route'
 import { useLanguage } from '@/contexts/LanguageContext'
 import Pagination from '@/components/Pagination'
 import { usePageLoading } from '@/lib/pageLoading'
+import { ActiveFilters, FilterButton, FilterSheet, countSelected, useFacets, type Facet, type FacetModes, type FacetState } from '@/components/book/BookFilter'
+import { RANGER_FX_LABEL, RANGER_FX_GROUP, RANGER_KIND_LABEL, ELEMENT_SWAP } from './labels'
 
 
 interface RangerRecord {
@@ -34,17 +35,17 @@ interface RangerRecord {
 }
 
 // ─── Constants ────────────────────────────────────
-const GRADE_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 const EVOLUTION_LIST = [
-  { value: 'normal', label: 'Normal Ranger', color: 'text-yellow-300 border-yellow-500 bg-yellow-500/20' },
-  { value: 'ultra',  label: 'Ultra Ranger',  color: 'text-cyan-300 border-cyan-500 bg-cyan-500/20'  },
-  { value: 'hyper',  label: 'Hyper Ranger',  color: 'text-pink-300 border-pink-500 bg-pink-500/20'   },
+  { value: 'normal', label: 'Normal Ranger', color: 'text-yellow-300 border-yellow-500 bg-yellow-500/20', tone: 'bg-yellow-600' },
+  { value: 'ultra',  label: 'Ultra Ranger',  color: 'text-cyan-300 border-cyan-500 bg-cyan-500/20', tone: 'bg-cyan-700' },
+  { value: 'hyper',  label: 'Hyper Ranger',  color: 'text-pink-300 border-pink-500 bg-pink-500/20', tone: 'bg-pink-700' },
 ]
 const TYPE_LIST = [
-  { value: 'AGI', img: '/gacha/images/Agi.png'  },
-  { value: 'STR', img: '/gacha/images/Str.png'  },
-  { value: 'INT', img: '/gacha/images/Int.png'  },
+  { value: 'STR', img: '/gacha/images/Str.png', key: 'ARENA_TYPE_STR', en: 'Strength' },
+  { value: 'AGI', img: '/gacha/images/Agi.png', key: 'ARENA_TYPE_AGI', en: 'Agility' },
+  { value: 'INT', img: '/gacha/images/Int.png', key: 'ARENA_TYPE_INT', en: 'Intelligence' },
 ]
+// unitType ของเกม — ป้ายในตาราง
 const ROLE_LIST = [
   { value: 'ATTACK',  label: 'Attack',  color: 'text-red-300 border-red-500 bg-red-500/20'         },
   { value: 'SPLASH',  label: 'Splash',  color: 'text-orange-300 border-orange-500 bg-orange-500/20' },
@@ -54,13 +55,19 @@ const ROLE_LIST = [
   { value: 'SUPPORT', label: 'Support', color: 'text-purple-300 border-purple-500 bg-purple-500/20' },
   { value: 'SPECIAL', label: 'Special', color: 'text-pink-300 border-pink-500 bg-pink-500/20'       },
 ]
+// unitElement ของเกม (tree เก็บเป็น wood ใน ranger-book) — ป้าย = UNIT_ELEMENT_<x>
 const ELEMENT_LIST = [
-  { value: 'fire',  label: 'Fire',  img: '/gacha/images/Fire.png'  },
-  { value: 'water', label: 'Water', img: '/gacha/images/Water.png' },
-  { value: 'wood',  label: 'Wood',  img: '/gacha/images/Tree.png'  },
-  { value: 'light', label: 'Light', img: '/gacha/images/Light.png' },
-  { value: 'dark',  label: 'Dark',  img: '/gacha/images/Dark.png'  },
-  { value: 'none',  label: 'None',  img: null                       },
+  { value: 'fire',  key: 'UNIT_ELEMENT_FIRE',  label: 'Fire',  img: '/gacha/images/Fire.png'  },
+  { value: 'water', key: 'UNIT_ELEMENT_WATER', label: 'Water', img: '/gacha/images/Water.png' },
+  { value: 'wood',  key: 'UNIT_ELEMENT_TREE',  label: 'Wood',  img: '/gacha/images/Tree.png'  },
+  { value: 'light', key: 'UNIT_ELEMENT_LIGHT', label: 'Light', img: '/gacha/images/Light.png' },
+  { value: 'dark',  key: 'UNIT_ELEMENT_DARK',  label: 'Dark',  img: '/gacha/images/Dark.png'  },
+  { value: 'none',  key: 'UNIT_ELEMENT_NONE',  label: 'None',  img: null                       },
+]
+// attackSpeedType / moveSpeedType — ป้าย = PROFILE_SPEED_<x>
+const SPEED_LIST = [
+  { value: 'VERYFAST', en: 'Very Fast' }, { value: 'FAST', en: 'Fast' }, { value: 'NORMAL', en: 'Normal' },
+  { value: 'SLOW', en: 'Slow' }, { value: 'VERYSLOW', en: 'Very Slow' },
 ]
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100]
 
@@ -99,133 +106,29 @@ function roleBadge(role: string | null) {
   return ROLE_LIST.find(x => x.value === role) ?? null
 }
 
-interface Filters {
-  grades: number[]
-  evolutions: string[]
-  types: string[]
-  roles: string[]
-  elements: string[]
-  abilities: string[]      // เก็บเป็น ability code
-  skillFx: string[]        // โค้ดเอฟเฟกต์สกิล (fx<index>) — ผูกกับภาษาที่โหลดมา
-  /** OR = มีอันใดอันหนึ่ง / AND = ต้องมีครบ — ใช้กับทั้ง Ability และความสามารถสกิล (แต่ละหมวดคิดแยก แล้วต้องผ่านทั้งสองหมวด) */
-  fxMode: 'or' | 'and'
-}
-const EMPTY_FILTERS: Filters = { grades: [], evolutions: [], types: [], roles: [], elements: [], abilities: [], skillFx: [], fxMode: 'or' }
+interface Row { r: RangerRecord; v: Record<string, string[]> }
+const NONE: string[] = []
 
-/** กล่องติ๊กเลือกแบบเดียวกับตัวกรองค่าเกียร์ใน Gear Book — กดหัวกล่องเพื่อพับ/กาง (เริ่มต้นพับไว้) */
-function CheckGrid({ title, loading, loadingText, searchText, options, selected, onToggle, modeToggle }: {
-  title: string
-  loading: boolean
-  loadingText: string
-  searchText: string
-  options: { code: string; label: string; badge?: string; icon?: string; count?: number }[]
-  selected: string[]
-  onToggle: (code: string) => void
-  modeToggle?: React.ReactNode
-}) {
-  const [open, setOpen] = useState(false)
-  // ค้นหาในกล่อง — โชว์หลังกางกล่องแล้วเท่านั้น
-  const [q, setQ] = useState('')
-  const shown = useMemo(() => {
-    const k = q.trim().toLowerCase()
-    return k ? options.filter(o => o.label.toLowerCase().includes(k)) : options
-  }, [options, q])
-  return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-      <div className="flex items-center justify-between gap-2">
-        <button onClick={() => setOpen(o => !o)} className="flex-1 flex items-center gap-1.5 min-w-0 text-left text-xs text-gray-300 hover:text-white font-bold">
-          <span className={`material-icons-round transition-transform ${open ? 'rotate-90' : ''}`} style={{ fontSize: 18 }}>chevron_right</span>
-          <span className="truncate">{title}</span>
-          {selected.length > 0 && (
-            <span className="bg-purple-500 text-white text-[10px] rounded-full px-1.5 py-0.5 shrink-0">{selected.length}</span>
-          )}
-        </button>
-        {modeToggle}
-      </div>
-      {!open ? null : loading && options.length === 0 ? (
-        <p className="text-xs text-gray-500 py-2 mt-2">{loadingText}</p>
-      ) : (
-        <>
-          <div className="relative mt-2">
-            <span className="material-icons-round absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" style={{ fontSize: 16 }}>search</span>
-            <input type="text" value={q} onChange={e => setQ(e.target.value)} placeholder={searchText}
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-purple-500/50" />
-          </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 mt-2">
-          {shown.map(o => {
-            const on = selected.includes(o.code)
-            return (
-              <label key={o.code} title={o.label}
-                className={`flex items-center gap-2 min-w-0 cursor-pointer text-sm py-0.5 px-1.5 -mx-1.5 rounded-md transition-colors ${on ? 'bg-purple-500/20 text-yellow-200' : 'text-gray-300 hover:text-white hover:bg-white/5'}`}>
-                <input type="checkbox" checked={on} onChange={() => onToggle(o.code)} className="w-4 h-4 shrink-0 accent-purple-500" />
-                {o.icon && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img decoding="async" src={o.icon} alt="" loading="lazy" className="w-6 h-6 object-contain shrink-0"
-                    onError={e => { (e.target as HTMLImageElement).style.visibility = 'hidden' }} />
-                )}
-                <span className="truncate">{o.label}</span>
-                {o.badge && (
-                  <span className="shrink-0 text-[9px] font-bold px-1 rounded bg-amber-400/20 text-amber-300 border border-amber-400/30">{o.badge}</span>
-                )}
-                {/* จำนวนเรนเจอร์ — ชิดขวาสุดของแถว */}
-                {o.count != null && (
-                  <span className="ml-auto pl-2 shrink-0 text-[11px] text-gray-500 tabular-nums">{o.count}</span>
-                )}
-              </label>
-            )
-          })}
-        </div>
-        </>
-      )}
-    </div>
-  )
-}
-
-interface AbilityData {
-  abilities: AbilityOption[]
-  /** unitCode → index ของ ability ใน abilities[] */
-  byRanger: Record<string, number[]>
-}
-// โหลดครั้งเดียวต่อ session — 55KB ไม่ต้องยิงซ้ำทุกครั้งที่เปิดป๊อปอัพ
-let abilityCache: AbilityData | null = null
-
-// ⚠️ ต้องบวกเลขนี้ทุกครั้งที่แก้วิธีตั้งชื่อ/จัดกลุ่ม ability ใน /api/ranger-abilities
-// คำตอบของ API ถูก cache ในเบราว์เซอร์ 7 วัน แก้ฝั่ง server เฉยๆ คนที่เคยเปิดจะยังเห็นของเก่า
-// จนกว่าจะหมดอายุ — เลขนี้อยู่ใน URL พอเปลี่ยนก็กลายเป็นคนละรายการ cache ทันที
-// (เคยเจอมาแล้วกับ /res สมัยที่ยังเป็น API บนเซิร์ฟเวอร์)
-// v2 = เลิกเชื่อ nameCode ก่อน `${code}_nm` ซึ่งทำให้กลุ่มคนละเรื่องถูกยุบรวมกัน
-//      (Delicious in Dungeon โดนรวมเข้า Chained Soldier / Attack on Titan2 เข้า Re:ZERO
-//       / GACHIAKUTA เข้า CHAINSAW MAN)
-// v3 = รวม Awakening ability (aab*) เข้ามาด้วย + เพิ่ม nameCode/group/awaken ในแต่ละตัวเลือก
-const ABILITY_RULES_VERSION = 3
-
-// ตัวกรองความสามารถสกิล (ไม่สนตัวเลข) — แยกตามภาษา, โหลดตอนเปิดป๊อปอัพครั้งแรก
-// ⚠ แก้วิธีแตกข้อความใน /api/ranger-skill-effects เมื่อไหร่ต้องบวกเลขนี้ (เหตุผลเดียวกับ ABILITY_RULES_VERSION)
-const SKILL_FX_RULES_VERSION = 5
-const skillFxCache: Record<string, SkillFxPayload> = {}
-
-function toggleItem<T>(arr: T[], item: T): T[] {
-  return arr.includes(item) ? arr.filter(x => x !== item) : [...arr, item]
-}
-
+// โหลดครั้งเดียวต่อ session
+let filtersCache: RangerFiltersPayload | null = null
+// ⚠ ต้องตรงกับ RANGER_FILTERS_VERSION ใน src/server/api/ranger-filters/route.ts (อยู่ใน URL กันแคชเก่า)
+const FILTERS_VERSION = 1
 
 export default function PublicRangerBookPage() {
-  const { t, lang: uiLangNow, tRanger, tStat, tAbility } = useLanguage()
-  /** ภาษาของข้อความเกม (สกิล) — อินโดฯ ไม่มีในเกม → อังกฤษ */
-  const lang = gameLangOf(uiLangNow)
+  const { t, T, tRanger, tStat, tAbility } = useLanguage()
   const [rangers, setRangers] = useState<RangerRecord[]>([])
   const [loading, setLoading] = useState(true)
   usePageLoading(loading)
   const [search, setSearch] = useState('')
   const [filterOpen, setFilterOpen] = useState(false)
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
+  const [sel, setSel] = useState<FacetState>({})
+  const [modes, setModes] = useState<FacetModes>({})
   const [detailRanger, setDetailRanger] = useState<RangerRecord | null>(null)
   const [pageSize, setPageSize] = useState(25)
   const [page, setPage] = useState(0)
-  const [abilityData, setAbilityData] = useState<AbilityData | null>(abilityCache)
-  const [abilityLoading, setAbilityLoading] = useState(false)
-  const [skillFxData, setSkillFxData] = useState<SkillFxPayload | null>(null)
-  const [skillFxLoading, setSkillFxLoading] = useState(false)
+  const [fdata, setFdata] = useState<RangerFiltersPayload | null>(filtersCache)
+  const [fLoading, setFLoading] = useState(false)
+  const [fError, setFError] = useState(false)
 
   useEffect(() => {
     apiFetch('/api/ranger-book')
@@ -241,128 +144,145 @@ export default function PublicRangerBookPage() {
       .catch(() => setLoading(false))
   }, [])
 
-  useEffect(() => { setPage(0) }, [search, filters, pageSize])
+  useEffect(() => { setPage(0) }, [search, sel, modes, pageSize])
 
   // ชื่อไทย + อังกฤษ สำหรับค้นข้ามภาษา — โหลดตอนเริ่มพิมพ์ค้นหาครั้งแรก (src/lib/rangerSearch.ts)
   const names = useRangerNames(search.trim() !== '')
 
-  // โหลดตอนเปิดหน้าต่าง Filter ครั้งแรกเท่านั้น — คนที่ไม่ได้ใช้ตัวกรองไม่ต้องโหลดอะไรเพิ่ม
+  // ข้อมูลตัวกรองชุดใหญ่ (Ability / เอฟเฟกต์สกิล / ความเร็ว …) — โหลดตอนเปิดหน้าต่างตัวกรองครั้งแรก
   useEffect(() => {
-    if (!filterOpen || abilityCache) return
-    setAbilityLoading(true)
+    if (!filterOpen || filtersCache) return
     let cancelled = false
-    apiFetch(`/api/ranger-abilities?v=${ABILITY_RULES_VERSION}`)
-      .then(r => r.json() as Promise<AbilityData>)
+    setFLoading(true); setFError(false)
+    apiFetch(`/api/ranger-filters?v=${FILTERS_VERSION}`)
+      .then(r => (r.ok ? r.json() as Promise<RangerFiltersPayload> : null))
       .then(d => {
-        if (!d?.abilities?.length) return
-        // ⚠ ห้ามเรียง abilities ใหม่ตรงนี้ — byRanger อ้างถึงตำแหน่งในอาเรย์นี้
-        //   ขยับลำดับเมื่อไหร่ ตัวกรองจะไปจับ ability ผิดตัวทันที
-        //   (การเรียงเพื่อแสดงผลทำใน abilityOptions ซึ่งใช้ code เป็นตัวอ้างอิง ไม่ใช่ index)
-        abilityCache = d
-        if (!cancelled) setAbilityData(d)
+        // ไฟล์ยังเป็นรุ่นเก่า/ไม่มี (ก่อน Daily Data รอบถัดไป) → หมวดเหล่านี้ใช้ไม่ได้ แต่หมวดพื้นฐานยังใช้ได้
+        if (!d?.units || !Array.isArray(d.abilities) || !Array.isArray(d.skillFx)) { if (!cancelled) setFError(true); return }
+        filtersCache = d
+        if (!cancelled) setFdata(d)
       })
-      .catch(() => {})
-      .finally(() => { if (!cancelled) setAbilityLoading(false) })
+      .catch(() => { if (!cancelled) setFError(true) })
+      .finally(() => { if (!cancelled) setFLoading(false) })
     return () => { cancelled = true }
   }, [filterOpen])
 
-  // เปลี่ยนภาษา = รายการเอฟเฟกต์คนละชุด (โค้ดไม่ตรงกัน) → ล้างตัวที่เลือกไว้แล้วโหลดใหม่เมื่อจำเป็น
-  useEffect(() => {
-    setSkillFxData(skillFxCache[lang] ?? null)
-    setFilters(f => (f.skillFx.length ? { ...f, skillFx: [] } : f))
-  }, [lang])
+  const prop = useCallback((key: string, en: string) => t('property', key, en).replace(/\\n|\n/g, ' ').trim(), [t])
+  const clean = (s: string) => s.replace(/\\n|\n/g, ' ').replace(/\s+/g, ' ').trim()
 
-  useEffect(() => {
-    if (!filterOpen || skillFxCache[lang]) return
-    setSkillFxLoading(true)
-    let cancelled = false
-    apiFetch(`/api/ranger-skill-effects?lang=${lang}&v=${SKILL_FX_RULES_VERSION}`)
-      .then(r => r.json() as Promise<SkillFxPayload>)
-      .then(d => {
-        if (!d?.abilities?.length) return
-        skillFxCache[lang] = d
-        if (!cancelled) setSkillFxData(d)
-      })
-      .catch(() => {})
-      .finally(() => { if (!cancelled) setSkillFxLoading(false) })
-    return () => { cancelled = true }
-  }, [filterOpen, lang])
-
-  useEffect(() => {
-    if (!filterOpen) return
-    if (!window.matchMedia('(max-width: 639px)').matches) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
-  }, [filterOpen])
-
-  const displayed = useMemo(() => {
-    let list = [...rangers].sort((a, b) => {
+  // แถวที่พร้อมกรอง: โค้ดของทุกหมวดต่อเรนเจอร์ (คำนวณครั้งเดียวเมื่อข้อมูลเปลี่ยน)
+  const rows = useMemo<Row[]>(() => {
+    const ab = fdata?.abilities ?? []
+    const abKey = ab.map(a => `${a.awaken ? 'a' : 'n'}:${a.nameCode}`)
+    const fx = fdata?.skillFx ?? []
+    const sorted = [...rangers].sort((a, b) => {
       const aSpecial = a.sortOrder > 2000
       const bSpecial = b.sortOrder > 2000
       if (aSpecial !== bSpecial) return aSpecial ? 1 : -1
       return b.sortOrder - a.sortOrder
     })
+    return sorted.map(r => {
+      const f = fdata?.units[r.id]
+      const has: string[] = []
+      if (f?.aw) has.push('aw')
+      if (f?.tl) has.push('tl')
+      return {
+        r,
+        v: {
+          kind: f ? [f.k] : NONE,
+          grade: r.grade != null ? [String(r.grade)] : NONE,
+          evo: [r.evolution ?? 'normal'],
+          type: r.type ? [r.type] : NONE,
+          element: [r.element ?? 'none'],
+          special: f?.sp ? [f.sp] : NONE,
+          mspd: f?.ms ? [f.ms] : NONE,
+          has,
+          ability: f?.a ? f.a.map(i => abKey[i]) : NONE,
+          fx: f?.s ? f.s.map(i => fx[i]?.code).filter(Boolean) : NONE,
+        },
+      }
+    })
+  }, [rangers, fdata])
+
+  // หมวดตัวกรอง — ป้ายใช้ชื่อในเกมก่อน (property / ability) ไม่มีจึงใช้ข้อความของเว็บ
+  const facets = useMemo<Facet<Row>[]>(() => {
+    const val = (k: string) => (row: Row) => row.v[k]
+    const waiting = !fdata
+    const abilityOpts = (fdata?.abilities ?? []).map(a => ({
+      code: `${a.awaken ? 'a' : 'n'}:${a.nameCode}`,
+      label: clean(tAbility(a.nameCode, a.name)),
+      icon: a.icon || undefined,
+      group: a.awaken ? T('ความสามารถตื่นพลัง', 'Awakening abilities') : a.group ? T('ความสามารถกลุ่ม', 'Group abilities') : T('ความสามารถ', 'Abilities'),
+      _o: a.awaken ? 1 : a.group ? 2 : 0,
+    })).sort((x, y) => x._o - y._o || x.label.localeCompare(y.label)).map(({ _o, ...o }) => { void _o; return o })
+    const fxGroupOrder = Object.keys(RANGER_FX_GROUP)
+    const fxLabel = (code: string) => {
+      const l = RANGER_FX_LABEL[code]
+      if (l) return T(l.th, l.en)
+      const sw = ELEMENT_SWAP.exec(code)
+      if (sw) {
+        const el = (x: string) => { const e = ELEMENT_LIST.find(o => o.key === `UNIT_ELEMENT_${x}`); return e ? prop(e.key, e.label) : x }
+        return `${T('เปลี่ยนธาตุศัตรู', 'Change enemy element')}: ${el(sw[1])} → ${el(sw[2])}`
+      }
+      return code
+    }
+    const fxGroupOf = (code: string) => RANGER_FX_LABEL[code]?.g ?? (ELEMENT_SWAP.test(code) ? 'ctrl' : 'other')
+    const fxOpts = (fdata?.skillFx ?? []).map(f => ({ code: f.code, label: fxLabel(f.code), icon: f.icon, g: fxGroupOf(f.code) }))
+      .sort((a, b) => fxGroupOrder.indexOf(a.g) - fxGroupOrder.indexOf(b.g) || a.label.localeCompare(b.label))
+      .map(({ g, ...o }) => ({ ...o, group: T(RANGER_FX_GROUP[g].th, RANGER_FX_GROUP[g].en) }))
+    const speedOpts = SPEED_LIST.map(s => ({ code: s.value, label: prop(`PROFILE_SPEED_${s.value}`, s.en) }))
+    return [
+      { key: 'kind', title: T('ประเภทยูนิต', 'Unit kind'), values: val('kind'), layout: 'chips', loading: waiting,
+        options: Object.entries(RANGER_KIND_LABEL).map(([code, l]) => ({ code, label: T(l.th, l.en) })) },
+      { key: 'grade', title: tStat('Grade'), values: val('grade'), layout: 'chips', iconOnly: true,
+        options: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(g => ({ code: String(g), label: `${g}★`, icon: gradeImg(g) })) },
+      { key: 'evo', title: tStat('Evolution'), values: val('evo'), layout: 'chips',
+        options: EVOLUTION_LIST.map(e => ({ code: e.value, label: tStat(e.label), tone: e.tone })) },
+      { key: 'type', title: tStat('Type'), values: val('type'), layout: 'chips',
+        options: TYPE_LIST.map(x => ({ code: x.value, label: prop(x.key, x.en).replace(/\s*Type$/i, ''), icon: x.img })) },
+      { key: 'element', title: tStat('Element'), values: val('element'), layout: 'chips',
+        options: [
+          ...ELEMENT_LIST.map(e => ({ code: e.value, label: prop(e.key, e.label), icon: e.img ?? undefined })),
+          { code: 'boss_1', label: 'BOSS 1' }, { code: 'boss_2', label: 'BOSS 2' },
+        ] },
+      { key: 'special', title: T('ชนิดพิเศษ', 'Special kind'), values: val('special'), layout: 'chips', loading: waiting,
+        options: [
+          { code: 'FLIGHT', label: clean(tAbility('ab201_flight', 'Flyer')) },
+          { code: 'COLOSSUS', label: clean(tAbility('ab236_colossus', 'Super Giant')) },
+        ] },
+      { key: 'mspd', title: T('ความเร็วเคลื่อนที่', 'Move speed'), values: val('mspd'), layout: 'chips', loading: waiting, options: speedOpts },
+      { key: 'has', title: T('มีระบบ', 'Has'), values: val('has'), layout: 'chips', loading: waiting, modes: true,
+        options: [
+          { code: 'aw', label: tStat('Awakening') },
+          { code: 'tl', label: T('ทาเลนต์', 'Talent') },
+        ] },
+      { key: 'ability', title: tStat('Ability'), values: val('ability'), layout: 'list', loading: waiting, modes: true, options: abilityOpts },
+      { key: 'fx', title: T('เอฟเฟกต์สกิล', 'Skill effects'), values: val('fx'), layout: 'list', loading: waiting, modes: true, options: fxOpts },
+    ]
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fdata, T, tStat, tAbility, prop])
+
+  // ค้นหาก่อน แล้วค่อยกรองด้วยหมวด
+  const searched = useMemo(() => {
     // ค้นได้ทั้งชื่อไทย ชื่ออังกฤษ และ id ไม่ว่าอยู่โหมดภาษาไหน
     const match = makeRangerMatcher(search, names)
-    if (match) list = list.filter(r => match(r.id, r.name, tRanger(r.id, r.name)))
-    if (filters.grades.length > 0)     list = list.filter(r => r.grade != null && filters.grades.includes(r.grade))
-    if (filters.evolutions.length > 0) list = list.filter(r => filters.evolutions.includes(r.evolution ?? 'normal'))
-    if (filters.types.length > 0)      list = list.filter(r => r.type != null && filters.types.includes(r.type))
-    if (filters.roles.length > 0)      list = list.filter(r => r.role != null && filters.roles.includes(r.role))
-    if (filters.elements.length > 0)   list = list.filter(r => filters.elements.includes(r.element ?? 'none'))
-    // ability เก็บเป็น code แต่ byRanger เก็บเป็น index — แปลงเป็น set ของ index ก่อนแล้วค่อยกรอง
-    // (เลือกได้หลายอัน = มีอันใดอันหนึ่งก็ผ่าน เหมือนตัวกรองกลุ่มอื่น)
-    if (filters.abilities.length > 0 && abilityData) {
-      const want = new Set<number>()
-      abilityData.abilities.forEach((a, i) => { if (filters.abilities.includes(a.code)) want.add(i) })
-      list = list.filter(r => {
-        const mine = abilityData.byRanger[r.id] ?? []
-        return filters.fxMode === 'and' ? [...want].every(i => mine.includes(i)) : mine.some(i => want.has(i))
-      })
-    }
-    // เอฟเฟกต์สกิล: OR = มีอันใดอันหนึ่ง / AND = ต้องมีครบทุกอัน
-    if (filters.skillFx.length > 0 && skillFxData) {
-      const want: number[] = []
-      skillFxData.abilities.forEach((a, i) => { if (filters.skillFx.includes(a.code)) want.push(i) })
-      list = list.filter(r => {
-        const mine = skillFxData.byRanger[r.id] ?? []
-        return filters.fxMode === 'and' ? want.every(i => mine.includes(i)) : want.some(i => mine.includes(i))
-      })
-    }
-    return list
-  }, [rangers, search, filters, names, tRanger, abilityData, skillFxData])
+    return match ? rows.filter(x => match(x.r.id, x.r.name, tRanger(x.r.id, x.r.name))) : rows
+  }, [rows, search, names, tRanger])
+  const { filtered, counts } = useFacets(searched, facets, sel, modes)
+  const displayed = useMemo(() => filtered.map(x => x.r), [filtered])
+  const activeFilterCount = countSelected(sel)
 
   const totalPages = Math.max(1, Math.ceil(displayed.length / pageSize))
   const safePage = Math.min(page, totalPages - 1)
   const pageRows = displayed.slice(safePage * pageSize, (safePage + 1) * pageSize)
   const startRow = safePage * pageSize + 1
   const endRow = Math.min((safePage + 1) * pageSize, displayed.length)
-  // ตัวเลือกในกล่องติ๊ก — เรียงเพื่อแสดงผลเท่านั้น (อ้างด้วย code ไม่ใช่ index)
-  // ability: ปกติ (เรียงชื่อ) → ability กลุ่มอยู่ล่างสุด / awakening มีป้ายกำกับเพราะชื่อซ้ำกับ ability ปกติ
-  const abilityOptions = useMemo(() => {
-    if (!abilityData) return []
-    return [...abilityData.abilities]
-      .map(a => ({ code: a.code, label: tAbility(a.nameCode, a.name), icon: a.icon || undefined, count: a.count, group: !!a.group, badge: a.awaken ? tStat('Awakening') : undefined }))
-      .sort((a, b) => (a.group !== b.group ? (a.group ? 1 : -1) : a.label.localeCompare(b.label, lang)))
-  }, [abilityData, tAbility, tStat, lang])
-
-  // แยกเป็นสกิลโจมตี / สกิลบัฟ + รูปสกิลตัวอย่าง (สกิลที่มีเอฟเฟกต์นี้บ่อยสุด)
-  const skillFxOptions = useMemo(() => {
-    type Opt = { code: string; label: string; icon: string; count: number }
-    const out = { atk: [] as Opt[], buff: [] as Opt[] }
-    for (const a of skillFxData?.abilities ?? []) out[a.kind === 'buff' ? 'buff' : 'atk'].push({ code: a.code, label: a.name, icon: a.icon, count: a.count })
-    out.atk.sort((a, b) => a.label.localeCompare(b.label, lang))
-    out.buff.sort((a, b) => a.label.localeCompare(b.label, lang))
-    return out
-  }, [skillFxData, lang])
-
-  const activeFilterCount = filters.grades.length + filters.evolutions.length + filters.types.length + filters.roles.length + filters.elements.length + filters.abilities.length + filters.skillFx.length
+  const closeFilter = useCallback(() => setFilterOpen(false), [])
 
   return (
     <div>
       {/* Header */}
-      <div className="mb-6">
+      <div className="mb-4">
         <h1 className="text-2xl font-black text-white flex items-center gap-2">
           <span className="material-icons-round text-yellow-400">menu_book</span>
           Ranger Book
@@ -370,180 +290,38 @@ export default function PublicRangerBookPage() {
         <p className="text-sm text-gray-400 mt-0.5">{tStat('All rangers')} {rangers.length} {tStat('rangers')}</p>
       </div>
 
-      {/* Sticky Search + Filter */}
-      <div className="sticky top-12 z-20 -mx-4 px-4 py-2.5 bg-[#1A0A2E]/95 backdrop-blur-md border-b border-white/10 mb-4">
+      {/* Search + Filter (ไม่ติดหัวจอ — ไม่บังรายการ) */}
+      <div className="mb-4">
         <div className="flex items-center gap-2">
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0">
             <span className="material-icons-round absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg pointer-events-none">search</span>
             <input
               type="text"
               placeholder={tStat('Search ranger name or ID...')}
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="w-full pl-10 pr-9 py-2 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-purple-500/50 transition-all"
+              className="w-full h-10 pl-10 pr-9 rounded-xl bg-[#231a3d] border border-white/15 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-purple-400 transition-all"
             />
             {search && (
-              <button onClick={() => setSearch('')}
+              <button onClick={() => setSearch('')} aria-label={T('ล้างคำค้น', 'Clear search')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors">
                 <span className="material-icons-round text-base">close</span>
               </button>
             )}
           </div>
-          <button
-            onClick={() => setFilterOpen(v => !v)}
-            className={`h-[38px] flex items-center gap-1 px-3 rounded-xl border text-xs font-bold transition-colors shrink-0 ${
-              activeFilterCount > 0
-                ? 'border-purple-400 bg-purple-500/20 text-purple-300'
-                : 'border-white/20 bg-white/5 text-gray-400 hover:border-purple-400/50 hover:text-purple-300'
-            }`}
-          >
-            <span className="material-icons-round leading-none" style={{ fontSize: 16 }}>tune</span>
-            <span className="hidden sm:inline">{tStat('Filter').toUpperCase()}</span>
-            {activeFilterCount > 0 && (
-              <span className="bg-purple-500 text-white text-[10px] leading-none rounded-full w-4 h-4 flex items-center justify-center shrink-0">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-          {activeFilterCount > 0 && (
-            <button
-              onClick={() => setFilters(EMPTY_FILTERS)}
-              className="h-[38px] w-[38px] flex items-center justify-center rounded-xl bg-white/5 border border-white/15 text-gray-400 hover:text-white transition-colors shrink-0"
-              aria-label="ล้าง filter"
-            >
-              <span className="material-icons-round leading-none" style={{ fontSize: 18 }}>filter_alt_off</span>
-            </button>
-          )}
+          <FilterButton count={activeFilterCount} onClick={() => setFilterOpen(true)} />
         </div>
+        <ActiveFilters facets={facets} sel={sel} onChange={setSel} />
       </div>
 
-      {/* Filter Modal */}
-      {filterOpen && (
-        <div
-          className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-          onClick={e => { if (e.target === e.currentTarget) setFilterOpen(false) }}
-        >
-          <div className="w-full max-w-4xl max-h-[85vh] overflow-y-auto rounded-2xl bg-[#1A0A2E] border border-white/15 shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <span className="material-icons-round text-purple-400 text-lg">tune</span>
-                <span className="font-bold text-white text-sm">{tStat('Filter')}</span>
-                {activeFilterCount > 0 && (
-                  <span className="bg-purple-500 text-white text-xs rounded-full px-1.5 py-0.5">{activeFilterCount}</span>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                {activeFilterCount > 0 && (
-                  <button onClick={() => setFilters(EMPTY_FILTERS)}
-                    className="text-xs text-gray-400 hover:text-white px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 transition-colors">
-                    {tStat('Clear all')}
-                  </button>
-                )}
-                <button onClick={() => setFilterOpen(false)} className="text-gray-400 hover:text-white transition-colors">
-                  <span className="material-icons-round text-xl">close</span>
-                </button>
-              </div>
-            </div>
-            <div className="p-5 space-y-5">
-              {/* Grade */}
-              <div>
-                <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider mb-2">{tStat('Grade')}</p>
-                <div className="flex flex-wrap gap-2">
-                  {GRADE_LIST.map(g => (
-                    <button key={g}
-                      onClick={() => setFilters(f => ({ ...f, grades: toggleItem(f.grades, g) }))}
-                      className={`p-1 rounded-lg border transition-colors ${filters.grades.includes(g) ? 'border-yellow-400 bg-yellow-400/20' : 'border-white/15 bg-white/5 hover:border-white/30'}`}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img loading="lazy" decoding="async" src={gradeImg(g)} alt={`${g}★`} className="h-4 object-contain"
-                        onError={e => { (e.target as HTMLImageElement).style.display='none' }} />
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {/* Evolution */}
-              <div>
-                <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider mb-2">{tStat('Evolution')}</p>
-                <div className="flex flex-wrap gap-2">
-                  {EVOLUTION_LIST.map(evo => (
-                    <button key={evo.value}
-                      onClick={() => setFilters(f => ({ ...f, evolutions: toggleItem(f.evolutions, evo.value) }))}
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors ${filters.evolutions.includes(evo.value) ? evo.color : 'border-white/15 bg-white/5 text-gray-400 hover:border-white/30'}`}
-                    >
-                      {tStat(evo.label)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {/* Type */}
-              <div>
-                <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider mb-2">{tStat('Type')}</p>
-                <div className="flex flex-wrap gap-2">
-                  {TYPE_LIST.map(t => (
-                    <button key={t.value}
-                      onClick={() => setFilters(f => ({ ...f, types: toggleItem(f.types, t.value) }))}
-                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-colors ${filters.types.includes(t.value) ? 'border-yellow-400 bg-yellow-400/20 text-yellow-200' : 'border-white/15 bg-white/5 text-gray-300 hover:border-white/30'}`}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img loading="lazy" decoding="async" src={t.img} alt={t.value} className="h-4 object-contain" />
-                      {t.value}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {/* Element */}
-              <div>
-                <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider mb-2">{tStat('Element')}</p>
-                <div className="flex flex-wrap gap-2">
-                  {ELEMENT_LIST.map(el => (
-                    <button key={el.value}
-                      onClick={() => setFilters(f => ({ ...f, elements: toggleItem(f.elements, el.value) }))}
-                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-colors ${filters.elements.includes(el.value) ? 'border-yellow-400 bg-yellow-400/20 text-yellow-200' : 'border-white/15 bg-white/5 text-gray-300 hover:border-white/30'}`}
-                    >
-                      {el.img
-                        // eslint-disable-next-line @next/next/no-img-element
-                        ? <img loading="lazy" decoding="async" src={el.img} alt={el.label} className="h-4 object-contain" />
-                        : null}
-                      {tStat(el.label)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {/* Ability + ความสามารถสกิล — กล่องติ๊กแบบเดียวกับค่าเกียร์ใน Gear Book */}
-              <CheckGrid
-                title={tStat('Ability')}
-                loading={abilityLoading} loadingText={tStat('Loading...')} searchText={tStat('Search')}
-                options={abilityOptions}
-                selected={filters.abilities}
-                onToggle={c => setFilters(f => ({ ...f, abilities: toggleItem(f.abilities, c) }))}
-                modeToggle={
-                  <div className="flex rounded-lg overflow-hidden border border-white/15 text-xs font-bold shrink-0">
-                    {(['or', 'and'] as const).map(m => (
-                      <button key={m}
-                        onClick={() => setFilters(f => ({ ...f, fxMode: m }))}
-                        title={tStat(m === 'or' ? 'Match any (OR)' : 'Match all (AND)')}
-                        className={`px-3 py-1 transition-colors ${filters.fxMode === m ? 'bg-purple-500 text-white' : 'bg-white/5 text-gray-400 hover:text-white'}`}
-                      >
-                        {m.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-                }
-              />
-              {/* ความสามารถสกิล — จากบรรทัด "* ..." ในคำอธิบายสกิล ตัดตัวเลขทิ้งแล้ว */}
-              {([['atk', 'Attack Skill Effect'], ['buff', 'Buff Skill Effect']] as const).map(([k, title]) => (
-                <CheckGrid key={k}
-                  title={tStat(title)}
-                  loading={skillFxLoading} loadingText={tStat('Loading...')} searchText={tStat('Search')}
-                  options={skillFxOptions[k]}
-                  selected={filters.skillFx.filter(c => skillFxOptions[k].some(o => o.code === c))}
-                  onToggle={c => setFilters(f => ({ ...f, skillFx: toggleItem(f.skillFx, c) }))}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      <FilterSheet open={filterOpen} onClose={closeFilter} facets={facets} sel={sel} modes={modes} counts={counts}
+        total={displayed.length} unit={tStat('rangers')} onChange={setSel}
+        onMode={(k, m) => setModes(x => ({ ...x, [k]: m }))}
+        note={fError && !fLoading ? (
+          <p className="rounded-lg border border-amber-400/40 bg-[#3a2a10] px-3 py-2 text-xs text-amber-200">
+            {T('ข้อมูลตัวกรองบางหมวดยังไม่พร้อม (รออัปเดตข้อมูลรอบถัดไป) — หมวดพื้นฐานยังใช้ได้', 'Some filter data is not ready yet (waiting for the next data update) — the basic filters still work')}
+          </p>
+        ) : null} />
 
       {/* Loading */}
       {loading && (
@@ -683,6 +461,10 @@ export default function PublicRangerBookPage() {
               </tbody>
             </table>
           </div>
+
+          {displayed.length === 0 && (
+            <p className="text-center text-sm text-gray-400 py-8">{T('ไม่พบเรนเจอร์ที่ตรงกับตัวกรอง', 'No rangers match these filters')}</p>
+          )}
 
           {/* Pagination */}
           {totalPages > 1 && <Pagination page={safePage} totalPages={totalPages} onChange={setPage} className="mt-5" />}

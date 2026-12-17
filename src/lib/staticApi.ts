@@ -63,7 +63,7 @@ export function dataFile(pathname: string, q: URLSearchParams): string | null {
     case 'top40': return 'top40.json'
     case 'ranger-book': return 'ranger-book.json'
     case 'gear-book': return 'gear-book.json'
-    case 'ranger-abilities': return 'ranger-abilities.json'
+    case 'ranger-filters': return 'ranger-filters.json'
     case 'ranger-faces': return 'ranger-faces.json'
     case 'infinity-tower': return b ? `infinity-tower/${enc(b)}.json` : 'infinity-tower.json'
     case 'main-stage': return b ? `main-stage/${enc(b)}.json` : 'main-stage.json'
@@ -89,11 +89,6 @@ export function dataFile(pathname: string, q: URLSearchParams): string | null {
       return `translations/${enc(b.toLowerCase())}${q.get('only') === 'names' ? '-names' : ''}.json`
     case 'search':
       return b === 'rangers' || b === 'gears' || b === 'items' ? `search/${b}.json` : null
-    case 'ranger-skill-effects':
-      {
-      const l = q.get('lang') ?? ''
-      return `ranger-skill-effects/${['th', 'ko', 'zh', 'ja'].includes(l) ? l : 'en'}.json`
-    }
     case 'meta':
       switch (b) {
         case 'rangers':

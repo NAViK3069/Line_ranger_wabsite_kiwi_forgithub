@@ -16,7 +16,7 @@
 // ====================================================
 
 import { NextResponse } from 'next/server'
-import { getRawAbility, translateAbility, abilityIconUrlFromRaw, ensureRangerBundle, skillIconUrlFromRaw } from '@/lib/rangerData'
+import { getRawAbility, translateAbility, abilityIconUrlFromRaw, ensureRangerBundle } from '@/lib/rangerData'
 import { gameAwakenAbilities, gameTable } from '@/lib/gameData'
 
 /** เพิ่มเลขนี้ทุกครั้งที่เปลี่ยนรูปแบบ/วิธีจัดกลุ่ม — อยู่ใน URL ของ client (กันแคชเก่า) */
@@ -116,7 +116,11 @@ function fxCode(s: Row): string {
   return type
 }
 
-export function buildRangerFilters(): RangerFiltersPayload {
+/**
+ * buildRangerFilters
+ * @param iconFiles รายชื่อไฟล์ใน res/skill_icon ของ lerico → ขนาดไฟล์ (ไม่มี = ไม่ตรวจว่ารูปมีจริง)
+ */
+export function buildRangerFilters(iconFiles?: Map<string, number> | null): RangerFiltersPayload {
   const skills = new Map(gameTable('skill').map(s => [str(s.skillCode), s]))
   const abilities = new Index<FilterAbility>()
   const fx = new Index<FilterSkillFx>()
@@ -188,28 +192,53 @@ export function buildRangerFilters(): RangerFiltersPayload {
     for (const v of [u.skillCode, u.skillCode2, u.skillCode3, u.passiveSkillCode]) {
       const root = usable(v)
       if (!root || !skills.has(root)) continue
-      const icon = skillIconUrlFromRaw(skills.get(root) as never, root)
+      // ไอคอนจริงของเกมเท่านั้น (ไม่มี iconResourcePath = เดาชื่อไฟล์ มักไม่มีรูป)
+      const file = str(skills.get(root)?.iconResourcePath)
       for (const k of treeFx(root)) {
-        const i = fx.slot(k, () => ({ code: k, icon, count: 0 }))
+        const i = fx.slot(k, () => ({ code: k, icon: '', count: 0 }))
         iconVotes[i] ??= new Map()
-        iconVotes[i].set(icon, (iconVotes[i].get(icon) ?? 0) + 1)
+        if (file && (!iconFiles || iconFiles.has(file))) iconVotes[i].set(file, (iconVotes[i].get(file) ?? 0) + 1)
         s.add(i)
       }
     }
     if (s.size) { row.s = [...s]; for (const i of s) fx.list[i].count++ }
     units[id] = row
   }
-  fx.list.forEach((o, i) => {
-    let best = 0
-    for (const [url, n] of iconVotes[i] ?? []) if (n > best) { best = n; o.icon = url }
-  })
+  // ไอคอนตัวอย่างของแต่ละเอฟเฟกต์ — ไม่ให้ซ้ำกันถ้าเลือกได้
+  //   หมวดที่มีตัวเลือกน้อยเลือกก่อน · ในหมวดเลือกสกิลที่มีเอฟเฟกต์นี้บ่อยที่สุดที่ยังไม่มีใครใช้
+  //   รูปที่ขนาดไฟล์เท่ากันถือว่าเป็นรูปเดียวกัน (เกมใช้รูปซ้ำในหลายชื่อไฟล์)
+  const look = (f: string) => { const n = iconFiles?.get(f); return n ? `#${n}` : f }
+  const used = new Set<string>()
+  const order = fx.list.map((_, i) => i).sort((a, b) => (iconVotes[a]?.size ?? 0) - (iconVotes[b]?.size ?? 0) || a - b)
+  for (const i of order) {
+    const ranked = [...(iconVotes[i] ?? [])].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([f]) => f)
+    const pick = ranked.find(f => !used.has(look(f))) ?? ranked[0]
+    if (!pick) continue
+    used.add(look(pick))
+    fx.list[i].icon = `https://rangers.lerico.net/res/skill_icon/${pick}`
+  }
   return { v: RANGER_FILTERS_VERSION, abilities: abilities.list, skillFx: fx.list, units }
+}
+
+/** รายชื่อรูปไอคอนสกิลที่มีจริงบน lerico (หน้า index ของโฟลเดอร์) → ชื่อไฟล์ → ขนาด · โหลดไม่ได้ = null */
+async function listSkillIcons(): Promise<Map<string, number> | null> {
+  try {
+    const res = await fetch('https://rangers.lerico.net/res/skill_icon/', { signal: AbortSignal.timeout(20000) })
+    if (!res.ok) return null
+    const out = new Map<string, number>()
+    for (const m of (await res.text()).matchAll(/<a href="([^"/]+)">[^<]*<\/a>\s+\S+\s+\S+\s+(\d+)/g)) {
+      out.set(decodeURIComponent(m[1]), Number(m[2]))
+    }
+    return out.size ? out : null
+  } catch {
+    return null
+  }
 }
 
 export async function GET() {
   try {
     await ensureRangerBundle()
-    const payload = buildRangerFilters()
+    const payload = buildRangerFilters(await listSkillIcons())
     // ข้อมูลเกมโหลดไม่สำเร็จ → ไม่เขียนไฟล์ว่าง
     if (!Object.keys(payload.units).length) return NextResponse.json({ error: 'no game data' }, { status: 503 })
     return NextResponse.json(payload)

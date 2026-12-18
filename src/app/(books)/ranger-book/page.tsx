@@ -64,11 +64,6 @@ const ELEMENT_LIST = [
   { value: 'dark',  key: 'UNIT_ELEMENT_DARK',  label: 'Dark',  img: '/gacha/images/Dark.png'  },
   { value: 'none',  key: 'UNIT_ELEMENT_NONE',  label: 'None',  img: null                       },
 ]
-// attackSpeedType / moveSpeedType — ป้าย = PROFILE_SPEED_<x>
-const SPEED_LIST = [
-  { value: 'VERYFAST', en: 'Very Fast' }, { value: 'FAST', en: 'Fast' }, { value: 'NORMAL', en: 'Normal' },
-  { value: 'SLOW', en: 'Slow' }, { value: 'VERYSLOW', en: 'Very Slow' },
-]
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100]
 
 // ─── Helpers ──────────────────────────────────────
@@ -195,7 +190,6 @@ export default function PublicRangerBookPage() {
           type: r.type ? [r.type] : NONE,
           element: [r.element ?? 'none'],
           special: f?.sp ? [f.sp] : NONE,
-          mspd: f?.ms ? [f.ms] : NONE,
           has,
           ability: f?.a ? f.a.map(i => abKey[i]) : NONE,
           fx: f?.s ? f.s.map(i => fx[i]?.code).filter(Boolean) : NONE,
@@ -230,7 +224,6 @@ export default function PublicRangerBookPage() {
     const fxOpts = (fdata?.skillFx ?? []).map(f => ({ code: f.code, label: fxLabel(f.code), icon: f.icon, g: fxGroupOf(f.code) }))
       .sort((a, b) => fxGroupOrder.indexOf(a.g) - fxGroupOrder.indexOf(b.g) || a.label.localeCompare(b.label))
       .map(({ g, ...o }) => ({ ...o, group: T(RANGER_FX_GROUP[g].th, RANGER_FX_GROUP[g].en) }))
-    const speedOpts = SPEED_LIST.map(s => ({ code: s.value, label: prop(`PROFILE_SPEED_${s.value}`, s.en) }))
     return [
       { key: 'kind', title: T('ประเภทยูนิต', 'Unit kind'), values: val('kind'), layout: 'chips', loading: waiting,
         options: Object.entries(RANGER_KIND_LABEL).map(([code, l]) => ({ code, label: T(l.th, l.en) })) },
@@ -250,7 +243,6 @@ export default function PublicRangerBookPage() {
           { code: 'FLIGHT', label: clean(tAbility('ab201_flight', 'Flyer')) },
           { code: 'COLOSSUS', label: clean(tAbility('ab236_colossus', 'Super Giant')) },
         ] },
-      { key: 'mspd', title: T('ความเร็วเคลื่อนที่', 'Move speed'), values: val('mspd'), layout: 'chips', loading: waiting, options: speedOpts },
       { key: 'has', title: T('มีระบบ', 'Has'), values: val('has'), layout: 'chips', loading: waiting, modes: true,
         options: [
           { code: 'aw', label: tStat('Awakening') },

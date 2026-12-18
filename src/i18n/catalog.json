@@ -1473,7 +1473,7 @@
  "Move enemies to the back": "ผลักศัตรูไปข้างหลัง",
  "Move every placed ranger back to the pool, rows stay": "ย้ายเรนเจอร์ในตารางกลับคลัง แถวและสีอยู่เหมือนเดิม",
  "Moves every ranger in the tiers back to the pool (rows and colours stay)": "ย้ายเรนเจอร์ทุกตัวในตารางกลับไปที่คลัง (แถวและสีเทียร์ยังอยู่)",
- "Move speed": "ความเร็วเคลื่อนที่",
+ "Move speed": "ความเร็วเดิน",
  "Move Speed": "ความเร็วการเคลื่อนที่",
  "Move Speed {0} (speed {1})": "ใส่ Move Speed {0} (เดิน {1})",
  "Move Speed is a flat bonus, not a % · Basic effects all add up · Switchable Move Speed (+15) only counts once": "Move Speed เป็นค่าบวกตรง ไม่ใช่ % · Basic ทุกชิ้นบวกกัน · Switchable Move Speed (+15) นับตัวสูงสุดตัวเดียว",
